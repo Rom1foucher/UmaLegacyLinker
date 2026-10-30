@@ -17,12 +17,13 @@ def test_every_dense_numeric_table_enables_tabular_figures() -> None:
         assert source.count("enable_tabular_numbers(self.table)") == expected_count
 
 
-def test_tabular_figures_keep_the_application_typeface() -> None:
+def test_tabular_figures_use_the_charte_mono_typeface() -> None:
     source = (PROJECT_DIR / "ui_qt/table_typography.py").read_text(
         encoding="utf-8"
     )
     assert 'TABULAR_NUMBERS_FEATURE = QFont.Tag("tnum")' in source
+    assert "font.setFamily(FONT_FAMILY_MONO)" in source
+    assert "font.setStretch(FONT_FAMILY_MONO_STRETCH)" in source
     assert "font.setFeature(TABULAR_NUMBERS_FEATURE, 1)" in source
     assert "widget.setFont(font)" in source
-    assert "setFamily(" not in source
     assert "setFixedPitch(" not in source

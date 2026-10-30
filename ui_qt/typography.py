@@ -22,7 +22,11 @@ TYPE_SCALE_PT = {
     for role, factor in TYPE_SCALE_FACTORS.items()
 }
 
-FONT_FAMILY_QSS = '"Segoe UI", "Inter", sans-serif'
+FONT_FAMILY_SANS = "Archivo"
+FONT_FAMILY_MONO = "Martian Mono"
+FONT_FAMILY_QSS = '"Archivo", "Segoe UI", sans-serif'
+FONT_FAMILY_MONO_QSS = '"Martian Mono", "Cascadia Mono", monospace'
+FONT_FAMILY_MONO_STRETCH = 88
 
 
 def point_size(role: str) -> float:

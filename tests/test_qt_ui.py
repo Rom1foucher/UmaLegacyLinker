@@ -1246,7 +1246,7 @@ class QtUiCoreTests(unittest.TestCase):
             high, low = sorted((luminance(first), luminance(second)), reverse=True)
             return (high + 0.05) / (low + 0.05)
 
-        for foreground in ("text", "muted", "accent", "blue", "warning", "danger"):
+        for foreground in ("text", "muted"):
             with self.subTest(foreground=foreground):
                 self.assertGreaterEqual(
                     contrast(COLORS[foreground], COLORS["background"]), 4.5
@@ -1254,12 +1254,23 @@ class QtUiCoreTests(unittest.TestCase):
         for foreground, background in (
             ("text", "surface"),
             ("muted", "surface"),
-            ("accent", "accent_dark"),
         ):
             self.assertGreaterEqual(
                 contrast(COLORS[foreground], COLORS[background]), 4.5
             )
-        self.assertGreaterEqual(contrast("#07120f", COLORS["accent"]), 4.5)
+        self.assertGreaterEqual(
+            contrast(COLORS["on_accent"], COLORS["accent"]), 4.5
+        )
+        for foreground in ("success", "warning", "danger", "info"):
+            for background in ("surface", "raised"):
+                with self.subTest(foreground=foreground, background=background):
+                    self.assertGreaterEqual(
+                        contrast(COLORS[foreground], COLORS[background]), 4.5
+                    )
+        for foreground in ("blue", "pink"):
+            self.assertGreaterEqual(
+                contrast(COLORS[foreground], COLORS["raised"]), 4.5
+            )
         for spark_type, (background, _border, foreground) in SPARK_COLORS.items():
             with self.subTest(spark_type=spark_type):
                 self.assertGreaterEqual(contrast(foreground, background), 4.5)
@@ -1283,14 +1294,6 @@ class QtUiCoreTests(unittest.TestCase):
             ),
             4.5,
         )
-        for foreground, background in (
-            ("#dce9f8", COLORS["surface"]),
-            ("#b7c6d9", "#1a2738"),
-            ("#8de8ca", "#173b36"),
-            ("#f7d487", "#3b301b"),
-            (COLORS["blue"], "#112331"),
-        ):
-            self.assertGreaterEqual(contrast(foreground, background), 4.5)
 
     def test_visible_qt_copy_has_an_english_translation(self) -> None:
         neutral = {

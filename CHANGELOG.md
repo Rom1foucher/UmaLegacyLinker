@@ -4,6 +4,14 @@ This project uses feature-level semantic versioning. Small internal iterations a
 
 ## Unreleased
 
+### Changed
+
+- Apply the v0.5 light/aluminium and dark/graphite design tokens across the Qt
+  shell, tables, lineage/calendar canvases, diagnostics and charts. Bundle
+  Archivo and Martian Mono variable fonts under their OFL notices.
+- Open Transfer Helper on strictly safe and recommended candidates, sorted by
+  in-game score descending; keep every verdict available from the view filter.
+
 ## 1.9.0 - Desktop hardening and faster lineage searches
 
 ### Added

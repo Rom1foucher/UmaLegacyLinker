@@ -23,7 +23,7 @@ def _set_windows_app_user_model_id() -> None:
 def main() -> int:
     try:
         from PySide6.QtCore import Qt
-        from PySide6.QtGui import QGuiApplication
+        from PySide6.QtGui import QFont, QGuiApplication
         from PySide6.QtWidgets import QApplication
     except ImportError:
         print(
@@ -32,11 +32,6 @@ def main() -> int:
             file=sys.stderr,
         )
         return 2
-
-    from ui_qt.app_icon import application_icon
-    from ui_qt.components import install_no_wheel_filter
-    from ui_qt.main_window import MainWindow
-    from ui_qt.theme import application_stylesheet
 
     # Qt 6 already follows per-monitor Windows scaling. Keep fractional DPRs
     # explicitly instead of silently rounding 125/150/175% displays to a very
@@ -48,11 +43,26 @@ def main() -> int:
     application = QApplication(sys.argv)
     application.setApplicationName("Uma Legacy Linker")
     application.setOrganizationName("UmaLegacyLinker")
+
+    from ui_qt.theme import application_stylesheet, configure_theme, load_application_fonts
+    from ui_qt.typography import FONT_FAMILY_SANS, point_size
+
+    scheme = "dark" if application.styleHints().colorScheme() == Qt.ColorScheme.Dark else "light"
+    configure_theme(scheme)
+    load_application_fonts()
+    application.setFont(QFont(FONT_FAMILY_SANS, round(point_size("body"))))
+    application.setStyle("Fusion")
+    application.setStyleSheet(application_stylesheet())
+
+    # Load UI modules only after the shared theme is selected. A few custom
+    # painters and diagnostic panels capture token colours when imported.
+    from ui_qt.app_icon import application_icon
+    from ui_qt.components import install_no_wheel_filter
+    from ui_qt.main_window import MainWindow
+
     app_icon = application_icon()
     if not app_icon.isNull():
         application.setWindowIcon(app_icon)
-    application.setStyle("Fusion")
-    application.setStyleSheet(application_stylesheet())
     install_no_wheel_filter(application)
     window = MainWindow()
     window.show()

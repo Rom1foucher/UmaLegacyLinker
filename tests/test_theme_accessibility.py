@@ -8,6 +8,7 @@ from ui_qt.theme import (
     SPARK_COLORS,
     SPARK_SEMANTIC_LABELS,
     application_stylesheet,
+    configure_theme,
 )
 
 
@@ -36,6 +37,23 @@ def _contrast(first: str, second: str) -> float:
 
 
 class ThemeAccessibilityTests(unittest.TestCase):
+    def test_light_and_dark_palettes_use_v05_tokens_without_effects(self) -> None:
+        try:
+            light = application_stylesheet("light")
+            self.assertEqual(COLORS["background"], "#dcdfdf")
+            self.assertEqual(COLORS["accent"], "#b8bd3f")
+            self.assertIn("#eef0ef", light)
+            dark = application_stylesheet("dark")
+            self.assertEqual(COLORS["background"], "#0e1012")
+            self.assertEqual(COLORS["surface"], "#171a1d")
+            self.assertIn("#1f2327", dark)
+            for stylesheet in (light, dark):
+                self.assertNotIn("box-shadow", stylesheet)
+                self.assertNotIn("gradient", stylesheet)
+                self.assertIn("border-radius: 0px", stylesheet)
+        finally:
+            configure_theme("light")
+
     def test_structural_boundaries_meet_non_text_contrast(self) -> None:
         for surface in ("background", "sidebar", "surface", "surface_alt"):
             with self.subTest(surface=surface):

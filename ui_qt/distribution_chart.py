@@ -4,18 +4,19 @@ from PySide6.QtCore import QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
+from ui_qt.theme import COLORS
 from ui_qt.typography import point_size
 
 
 SEGMENT_COLORS = (
-    "#68d3b1",
-    "#70a8ff",
-    "#f2c166",
-    "#ff7b88",
-    "#b596ff",
-    "#59c9e8",
-    "#ec9360",
-    "#91a3bb",
+    COLORS["blue"],
+    COLORS["pink"],
+    COLORS["green"],
+    COLORS["warning"],
+    COLORS["info"],
+    COLORS["danger"],
+    COLORS["success"],
+    COLORS["muted"],
 )
 
 
@@ -71,9 +72,9 @@ class DistributionDonut(QWidget):
             span = int(round(max(0.0, share) * 360.0 * 16.0))
             painter.setBrush(QColor(SEGMENT_COLORS[index % len(SEGMENT_COLORS)]))
             painter.setPen(
-                QPen(QColor("#edf4ff"), 2.0)
+                QPen(QColor(COLORS["text"]), 2.0)
                 if index == self._selected_index
-                else QPen(QColor("#101824"), 1.0)
+                else QPen(QColor(COLORS["raised"]), 1.0)
             )
             painter.drawPie(chart_rect, start_angle, -span)
             start_angle -= span
@@ -82,7 +83,7 @@ class DistributionDonut(QWidget):
         inner_rect = chart_rect.adjusted(
             inner_margin, inner_margin, -inner_margin, -inner_margin
         )
-        painter.setBrush(QColor("#101824"))
+        painter.setBrush(QColor(COLORS["raised"]))
         painter.setPen(Qt.PenStyle.NoPen)
         painter.drawEllipse(inner_rect)
 
@@ -95,13 +96,13 @@ class DistributionDonut(QWidget):
         center_font.setPointSizeF(point_size("section"))
         center_font.setBold(True)
         painter.setFont(center_font)
-        painter.setPen(QColor("#edf4ff"))
+        painter.setPen(QColor(COLORS["text"]))
         center_top = QRectF(inner_rect.left(), inner_rect.top() + 5, inner_rect.width(), 25)
         painter.drawText(center_top, Qt.AlignmentFlag.AlignCenter, f"{selected_share * 100:.1f}%")
         caption_font = QFont(self.font())
         caption_font.setPointSizeF(point_size("micro"))
         painter.setFont(caption_font)
-        painter.setPen(QColor("#91a3bb"))
+        painter.setPen(QColor(COLORS["muted"]))
         caption_rect = QRectF(
             inner_rect.left() - 5,
             inner_rect.center().y() + 5,
@@ -121,10 +122,10 @@ class DistributionDonut(QWidget):
             y = legend_y + index * row_height
             painter.setBrush(QColor(SEGMENT_COLORS[index % len(SEGMENT_COLORS)]))
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.drawRoundedRect(QRectF(legend_x, y + 5, 10, 10), 3, 3)
+            painter.drawRect(QRectF(legend_x, y + 5, 10, 10))
 
             painter.setFont(selected_font if index == self._selected_index else normal_font)
-            painter.setPen(QColor("#edf4ff") if index == self._selected_index else QColor("#b7c6d9"))
+            painter.setPen(QColor(COLORS["text"]) if index == self._selected_index else QColor(COLORS["muted"]))
             percentage_width = 50.0
             label_rect = QRectF(
                 legend_x + 17,

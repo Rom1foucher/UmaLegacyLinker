@@ -75,6 +75,7 @@ from ui_qt.components import (
     muted_label,
     section_label,
 )
+from ui_qt.theme import COLORS
 from ui_qt.accessibility import describe_control, label_control
 from ui_qt.context import AppContext, LineageContextState
 from ui_qt.distribution_chart import DistributionDonut
@@ -745,13 +746,13 @@ class WeightsPage(QWidget):
         item.setFont(0, font)
         is_category = key.startswith("category:")
         item.setSizeHint(0, QSize(0, 32 if is_category else 28))
-        background = QColor("#17263a" if is_category else "#131f2f")
-        foreground = QColor("#dce9f8" if is_category else "#aebfd3")
+        background = QColor(COLORS["surface"] if is_category else COLORS["raised"])
+        foreground = QColor(COLORS["text"] if is_category else COLORS["muted"])
         for column in range(3):
             item.setBackground(column, QBrush(background))
             item.setForeground(column, QBrush(foreground))
         if changed_count:
-            accent = QColor("#8de8ca")
+            accent = QColor(COLORS["success"])
             item.setForeground(0, QBrush(accent))
             item.setToolTip(
                 0,
@@ -778,10 +779,10 @@ class WeightsPage(QWidget):
                 font = item.font(column)
                 font.setBold(True)
                 item.setFont(column, font)
-            item.setForeground(0, QBrush(QColor("#8de8ca")))
-            item.setForeground(2, QBrush(QColor("#8de8ca")))
+            item.setForeground(0, QBrush(QColor(COLORS["success"])))
+            item.setForeground(2, QBrush(QColor(COLORS["success"])))
         else:
-            item.setForeground(2, QBrush(QColor("#8192a8")))
+            item.setForeground(2, QBrush(QColor(COLORS["muted"])))
         self._tree_items[tuple(row["path_tuple"])] = item
         return item
 

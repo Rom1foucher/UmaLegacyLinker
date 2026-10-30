@@ -15,6 +15,12 @@ data_files = [
 ]
 for icon_file in sorted((resources_dir / "icons").glob("*.svg")):
     data_files.append((str(icon_file), "resources/icons"))
+charte_dir = resources_dir / "charte-v0.5"
+if (charte_dir / "tokens.json").is_file():
+    data_files.append((str(charte_dir / "tokens.json"), "resources/charte-v0.5"))
+for charte_file in sorted((charte_dir / "fonts").glob("*")):
+    if charte_file.is_file():
+        data_files.append((str(charte_file), "resources/charte-v0.5/fonts"))
 branding_dir = resources_dir / "branding"
 windows_icon = branding_dir / "app.ico"
 for filename in ("app.ico", "app.png"):

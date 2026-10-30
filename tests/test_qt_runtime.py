@@ -408,21 +408,82 @@ class QtRuntimeSmokeTests(unittest.TestCase):
                 Qt.SortOrder.DescendingOrder,
             )
 
-    def test_tabular_numbers_use_the_open_type_feature_without_font_swap(self) -> None:
+    def test_tabular_numbers_use_brand_mono_with_open_type_figures(self) -> None:
         from PySide6.QtWidgets import QTableView
 
         from ui_qt.table_typography import (
             TABULAR_NUMBERS_FEATURE,
             enable_tabular_numbers,
         )
+        from ui_qt.typography import FONT_FAMILY_MONO, FONT_FAMILY_MONO_STRETCH
 
         table = QTableView()
-        original_family = table.font().family()
 
         enable_tabular_numbers(table)
 
         self.assertEqual(table.font().featureValue(TABULAR_NUMBERS_FEATURE), 1)
-        self.assertEqual(table.font().family(), original_family)
+        self.assertEqual(table.font().family(), FONT_FAMILY_MONO)
+        self.assertEqual(table.font().stretch(), FONT_FAMILY_MONO_STRETCH)
+
+    def test_shared_charte_fonts_are_registered_from_app_resources(self) -> None:
+        from PySide6.QtGui import QFontDatabase
+        from ui_qt.theme import load_application_fonts
+        from ui_qt.typography import FONT_FAMILY_MONO, FONT_FAMILY_SANS
+
+        load_application_fonts()
+
+        self.assertTrue(QFontDatabase.hasFamily(FONT_FAMILY_SANS))
+        self.assertTrue(QFontDatabase.hasFamily(FONT_FAMILY_MONO))
+
+    def test_transfer_workspace_starts_with_candidates_sorted_by_game_score(self) -> None:
+        from PySide6.QtCore import Qt
+        from ui_qt.context import AppContext
+        from ui_qt.layout_audit import _dispose_widget
+        from uma_legacy_linker.application import SettingsStore
+        from ui_qt.pages_transfer import TransferPage
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            context = AppContext(SettingsStore(Path(temp_dir) / "config.json"))
+            page = TransferPage(context)
+            page.set_records(
+                [
+                    {"status": "recommended_transfer", "rank_score": 15400, "trained_chara_id": 1, "card_name": "A"},
+                    {"status": "review", "rank_score": 24000, "trained_chara_id": 2, "card_name": "B"},
+                    {"status": "safe_transfer", "rank_score": 12100, "trained_chara_id": 3, "card_name": "C"},
+                ]
+            )
+            self.application.processEvents()
+
+            self.assertEqual(page.status_combo.currentData(), "candidates")
+            self.assertEqual(page.model.rowCount(), 2)
+            self.assertEqual(page.model.row(0)["rank_score"], 15400)
+            self.assertEqual(page.model.row(1)["rank_score"], 12100)
+            self.assertEqual(
+                page.model.data(
+                    page.model.index(0, 1), Qt.ItemDataRole.DisplayRole
+                ),
+                "Reco.",
+            )
+            self.assertEqual(
+                page.model.data(
+                    page.model.index(0, 1), Qt.ItemDataRole.ToolTipRole
+                ),
+                "Transfert recommandé",
+            )
+            self.assertEqual(
+                [index for index in range(page.model.columnCount()) if not page.table.isColumnHidden(index)],
+                [0, 1, 2, 3, 8],
+            )
+            self.assertEqual(page.table.horizontalHeader().sortIndicatorSection(), 0)
+            self.assertEqual(
+                page.table.horizontalHeader().sortIndicatorOrder(),
+                Qt.SortOrder.DescendingOrder,
+            )
+
+            page.status_combo.setCurrentIndex(page.status_combo.findData("all"))
+            self.application.processEvents()
+            self.assertEqual(page.model.rowCount(), 3)
+            _dispose_widget(page, self.application)
 
     def test_data_hierarchy_and_transfer_help_are_exposed_at_runtime(self) -> None:
         from ui_qt.context import AppContext

@@ -100,8 +100,8 @@ def _apply_combo_popup_palette(view: QAbstractItemView) -> None:
     palette.setColor(QPalette.ColorRole.Window, QColor(COLORS["surface_alt"]))
     palette.setColor(QPalette.ColorRole.Text, QColor(COLORS["text"]))
     palette.setColor(QPalette.ColorRole.WindowText, QColor(COLORS["text"]))
-    palette.setColor(QPalette.ColorRole.Highlight, QColor("#27564f"))
-    palette.setColor(QPalette.ColorRole.HighlightedText, QColor(COLORS["text"]))
+    palette.setColor(QPalette.ColorRole.Highlight, QColor(COLORS["accent"]))
+    palette.setColor(QPalette.ColorRole.HighlightedText, QColor(COLORS["on_accent"]))
     view.setPalette(palette)
 
 
@@ -253,12 +253,12 @@ class StatusCard(QFrame):
             detail,
         )
         color = {
-            "ok": "#68d3b1",
-            "warning": "#f2c166",
-            "error": "#ff7b88",
-            "info": "#70a8ff",
-            "neutral": "#edf4ff",
-        }.get(state, "#edf4ff")
+            "ok": COLORS["success"],
+            "warning": COLORS["warning"],
+            "error": COLORS["danger"],
+            "info": COLORS["info"],
+            "neutral": COLORS["text"],
+        }.get(state, COLORS["text"])
         self.value_label.setStyleSheet(f"color: {color};")
 
 

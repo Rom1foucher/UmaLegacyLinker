@@ -63,8 +63,9 @@ from ui_qt.table_typography import enable_tabular_numbers
 from ui_qt.view_state import bind_splitter_state, bind_table_view_state
 from uma_legacy_linker.veteran_identity import (
     canonical_veteran_label,
-    canonical_veteran_labels,
+    format_rank_score,
     technical_veteran_tooltip,
+    veteran_name,
 )
 
 
@@ -214,7 +215,7 @@ class TransferPage(QWidget):
         self.model = ResultTableModel([], self._columns())
         self.table.setModel(self.model)
         self.table.setSortingEnabled(True)
-        self.table.sortByColumn(-1, Qt.SortOrder.AscendingOrder)
+        self.table.sortByColumn(0, Qt.SortOrder.DescendingOrder)
         self.detail = QTextBrowser()
         self.detail.setMinimumWidth(520)
         self.splitter.addWidget(self.table)
@@ -232,8 +233,8 @@ class TransferPage(QWidget):
         self._save_table_state = bind_table_view_state(
             self.table,
             self.context.store,
-            "ui_table_transfer",
-            default_hidden=(6, 9, 10),
+            "ui_table_transfer_charte_v05",
+            default_hidden=(4, 5, 6, 7, 9, 10, 11),
         )
         root.addWidget(self.splitter, 1)
 
@@ -271,38 +272,47 @@ class TransferPage(QWidget):
             "keep": t("Conserver"),
             "protected": t("Protégé"),
         }
+        short_labels = {
+            "safe_transfer": t("Sûr"),
+            "recommended_transfer": t("Reco."),
+            "review": t("Vérifier"),
+            "keep": t("Garder"),
+            "protected": t("Protégé"),
+        }
 
         def coverage_label(row: dict[str, Any]) -> str:
             replacement = row.get("dominated_by") or {}
             if replacement:
-                return canonical_veteran_label(replacement)
+                return veteran_name(replacement)
             coverage = list(row.get("covered_by_portfolio") or [])
-            return ", ".join(
-                canonical_veteran_labels(
-                    coverage,
-                    rank_label=t("Rang").casefold(),
-                    blue_label=t("Bleues").casefold(),
-                )
-            ) or "—"
+            return ", ".join(veteran_name(item) for item in coverage) or "—"
 
         def coverage_tooltip(row: dict[str, Any]) -> str:
             replacement = row.get("dominated_by") or {}
             if replacement:
-                return technical_veteran_tooltip(replacement)
+                label = canonical_veteran_label(replacement)
+                technical_id = technical_veteran_tooltip(replacement)
+                return " · ".join(part for part in (label, technical_id) if part)
             return ", ".join(
-                tooltip
-                for tooltip in (
-                    technical_veteran_tooltip(item)
-                    for item in row.get("covered_by_portfolio") or []
-                )
-                if tooltip
+                canonical_veteran_label(item)
+                for item in row.get("covered_by_portfolio") or []
             )
 
         return [
-            Column(t("Verdict"), lambda row: labels.get(str(row.get("status")), row.get("status") or "—")),
+            Column(
+                t("Score en jeu"),
+                lambda row: format_rank_score(row.get("rank_score")),
+                RIGHT,
+                sort_getter=number("rank_score", default=-1.0),
+            ),
+            Column(
+                t("Verdict"),
+                lambda row: short_labels.get(str(row.get("status")), row.get("status") or "—"),
+                tooltip_getter=lambda row: labels.get(str(row.get("status")), row.get("status") or "—"),
+            ),
             Column(
                 t("Vétéran"),
-                canonical_veteran_label,
+                veteran_name,
                 sort_getter=nested("rank_score"),
                 tooltip_getter=technical_veteran_tooltip,
             ),
@@ -337,7 +347,7 @@ class TransferPage(QWidget):
         for index in range(self.model.columnCount()):
             header.setSectionResizeMode(index, QHeaderView.ResizeMode.Interactive)
         self.table.resizeColumnsToContents()
-        for index in (1, 7):
+        for index in (2, 8):
             if index < self.model.columnCount():
                 header.setSectionResizeMode(index, QHeaderView.ResizeMode.Stretch)
 
@@ -397,7 +407,7 @@ class TransferPage(QWidget):
             t("Ouvre le dossier contenant le rapport JSON, le CSV et le résumé.")
         )
         self.status_combo.setToolTip(
-            t("Filtre le tableau selon le niveau de confiance du diagnostic.")
+            t("Les candidats affichent uniquement les transferts strictement sûrs et recommandés. « Tous les verdicts » rétablit aussi les vétérans à examiner, à conserver et protégés.")
         )
         self.table.setToolTip(
             t("La couverture désigne le remplaçant ou l’ensemble de vétérans qui préserve les rôles compétitifs de la copie.")
@@ -426,12 +436,13 @@ class TransferPage(QWidget):
         selected = (
             self.status_combo.currentData()
             if self.status_combo.count()
-            else self.context.store.get("ui_transfer_status_filter") or None
+            else self.context.store.get("ui_transfer_view_v05", "candidates")
         )
         self.status_combo.blockSignals(True)
         self.status_combo.clear()
         for label, value in (
-            ("Tous les verdicts", None),
+            ("Candidats de transfert", "candidates"),
+            ("Tous les verdicts", "all"),
             ("Transfert strictement sûr", "safe_transfer"),
             ("Transfert recommandé", "recommended_transfer"),
             ("À examiner", "review"),
@@ -520,7 +531,7 @@ class TransferPage(QWidget):
 
     def _status_filter_changed(self, *_args: object) -> None:
         self.context.store.update(
-            {"ui_transfer_status_filter": self.status_combo.currentData() or ""}
+            {"ui_transfer_view_v05": self.status_combo.currentData() or "candidates"}
         )
         self.apply_filters()
 
@@ -606,11 +617,17 @@ class TransferPage(QWidget):
         self._update_compare_button()
 
     def apply_filters(self, *_args: object) -> None:
-        status = self.status_combo.currentData()
+        status = self.status_combo.currentData() or "candidates"
         query = self.search.text().strip().casefold()
         rows = []
         for record in self._records:
-            if status is not None and record.get("status") != status:
+            record_status = record.get("status")
+            if status == "candidates" and record_status not in {
+                "safe_transfer",
+                "recommended_transfer",
+            }:
+                continue
+            if status not in {"candidates", "all"} and record_status != status:
                 continue
             replacement = record.get("dominated_by") or {}
             coverage = record.get("covered_by_portfolio") or []

@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 
 from ui_qt.accessibility import describe_control
 from ui_qt.table_typography import enable_tabular_numbers
+from ui_qt.theme import COLORS
 from ui_qt.typography import point_size
 
 
@@ -80,7 +81,7 @@ class CurveCanvas(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         rect = self._plot_rect()
 
-        grid_pen = QPen(QColor("#26384d"), 1)
+        grid_pen = QPen(QColor(COLORS["line"]), 1)
         painter.setPen(grid_pen)
         for step in range(6):
             ratio = step / 5.0
@@ -89,11 +90,11 @@ class CurveCanvas(QWidget):
             painter.drawLine(QPointF(x, rect.top()), QPointF(x, rect.bottom()))
             painter.drawLine(QPointF(rect.left(), y), QPointF(rect.right(), y))
 
-        painter.setPen(QPen(QColor("#62758d"), 1))
+        painter.setPen(QPen(QColor(COLORS["border"]), 1))
         painter.drawLine(rect.bottomLeft(), rect.bottomRight())
         painter.drawLine(rect.bottomLeft(), rect.topLeft())
 
-        painter.setPen(QColor("#8ea1b7"))
+        painter.setPen(QColor(COLORS["muted"]))
         font = painter.font()
         font.setPointSizeF(point_size("micro"))
         painter.setFont(font)
@@ -107,14 +108,14 @@ class CurveCanvas(QWidget):
             path.moveTo(first)
             for point in self._points[1:]:
                 path.lineTo(self._to_screen(*point))
-            painter.setPen(QPen(QColor("#65c9ae"), 2.2))
+            painter.setPen(QPen(QColor(COLORS["info"]), 2.2))
             painter.drawPath(path)
 
         for index, point in enumerate(self._points):
             screen = self._to_screen(*point)
             radius = 6.0 if index in {self._hover_index, self._drag_index} else 4.5
-            painter.setPen(QPen(QColor("#d7f7ee"), 1.2))
-            painter.setBrush(QColor("#65c9ae") if index != self._drag_index else QColor("#f0c86a"))
+            painter.setPen(QPen(QColor(COLORS["text"]), 1.2))
+            painter.setBrush(QColor(COLORS["info"]) if index != self._drag_index else QColor(COLORS["warning"]))
             painter.drawEllipse(screen, radius, radius)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:

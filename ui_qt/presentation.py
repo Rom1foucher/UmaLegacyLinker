@@ -52,23 +52,25 @@ DISTANCE_STATUS = {
 }
 
 
-# Palette locale du panneau de diagnostic.  Elle reprend le thème Qt mais reste
-# indépendante : le rendu se fait dans un QTextDocument qui ne voit pas la
-# feuille de style de l'application.
+# Palette du panneau de diagnostic. Le QTextDocument ne reçoit pas la feuille
+# QSS de Qt : il lit donc la même palette de tokens dans ce rendu HTML.
 PANEL = {
-    "text": "#e9f1fb",
-    "text_soft": "#c3d2e4",
-    "muted": "#8b9db5",
-    "faint": "#6f8199",
-    "surface": "#16202e",
-    "surface_alt": "#111a26",
-    "surface_deep": "#0d151f",
+    "text": COLORS["text"],
+    "text_soft": COLORS["muted"],
+    "muted": COLORS["muted"],
+    "faint": COLORS["subtle"],
+    "surface": COLORS["surface"],
+    "surface_alt": COLORS["raised"],
+    "surface_deep": COLORS["background"],
     "border": COLORS["border"],
-    "border_soft": "#1d2939",
-    "accent": "#6fdcb8",
-    "accent_soft": "#8af0d0",
-    "pink": "#ff9dbb",
-    "gold": "#f4d179",
+    "border_soft": COLORS["line"],
+    # Small diagnostic labels use ink; the ULL olive is reserved for action
+    # surfaces and selected navigation where its dark foreground is explicit.
+    "accent": COLORS["text"],
+    "accent_soft": COLORS["text"],
+    "pink": COLORS["pink"],
+    "gold": COLORS["warning"],
+    "blue": COLORS["blue"],
 }
 
 FONT_SIZE = {
@@ -1000,7 +1002,7 @@ def _detail_styles() -> str:
     return f"""
     <style>
       body {{ color:{text}; font-size:{FONT_SIZE['body']}; line-height:1.45; }}
-      h2 {{ margin:1px 0 4px 0; color:#f5f9ff; font-size:{FONT_SIZE['heading']}; font-weight:800; }}
+      h2 {{ margin:1px 0 4px 0; color:{text}; font-size:{FONT_SIZE['heading']}; font-weight:800; }}
       p {{ margin:7px 0; }}
       table {{ width:100%; border-collapse:collapse; }}
       .eyebrow {{ color:{accent}; font-weight:750; font-size:{FONT_SIZE['micro']}; }}
@@ -1009,7 +1011,7 @@ def _detail_styles() -> str:
 
       .section-head {{ margin:17px 0 7px 0; border-collapse:separate; }}
       .section-mark {{ padding:0; }}
-      .section-title {{ color:#dce8f6; font-size:{FONT_SIZE['body']}; font-weight:750; padding:0 0 0 8px; }}
+      .section-title {{ color:{text}; font-size:{FONT_SIZE['body']}; font-weight:750; padding:0 0 0 8px; }}
 
       .metric-row {{ border-collapse:separate; margin:13px 0 4px 0; }}
       .metric-card {{ text-align:left; }}
@@ -1018,9 +1020,9 @@ def _detail_styles() -> str:
       .metric-badge {{ text-align:left; padding:0 10px 0 0; }}
       .metric-label {{ font-size:{FONT_SIZE['micro']}; font-weight:800; }}
       .metric-value {{ color:{text}; font-size:{FONT_SIZE['brand']}; font-weight:800; }}
-      .score-value {{ color:#8af0d0; }}
-      .affinity-value {{ color:#ff9dbb; }}
-      .rank-value {{ color:#f4d179; }}
+      .score-value {{ color:{text}; }}
+      .affinity-value {{ color:{PANEL['pink']}; }}
+      .rank-value {{ color:{PANEL['gold']}; }}
 
       .rank-badge-table {{ width:auto; border-collapse:separate; }}
       .rank-badge-table td {{ line-height:1; }}
@@ -1038,7 +1040,7 @@ def _detail_styles() -> str:
       .aptitude-table .rank-transition td {{ background-color:transparent; border:0; padding:0; }}
       .aptitude-table .rank-badge-table td {{ border:1px solid; padding:3px 5px; }}
       .s-chance-value {{ color:{soft}; font-size:{FONT_SIZE['body']}; font-weight:700; }}
-      .s-chance-strong {{ color:#f4d179; font-size:{FONT_SIZE['body']}; font-weight:800; }}
+      .s-chance-strong {{ color:{PANEL['gold']}; font-size:{FONT_SIZE['body']}; font-weight:800; }}
       .no-chance {{ color:{faint}; }}
 
       .facts-table {{ margin:0 0 4px 0; }}
@@ -1050,7 +1052,7 @@ def _detail_styles() -> str:
       .component-table th {{ color:{muted}; text-align:left; font-size:{FONT_SIZE['micro']}; font-weight:800; padding:6px 8px 6px 1px; border-bottom:1px solid {border}; }}
       .component-table td {{ color:{soft}; font-size:{FONT_SIZE['body']}; padding:6px 8px 6px 1px; border-bottom:1px solid {border_soft}; vertical-align:middle; }}
       .component-name {{ color:{text}; }}
-      .component-points {{ color:#8af0d0; }}
+      .component-points {{ color:{text}; }}
       .component-bar {{ padding:7px 0 7px 10px; }}
       .share-bar {{ border-collapse:collapse; }}
       .share-bar td {{ padding:0; border:0; height:5px; }}
@@ -1080,7 +1082,7 @@ def _detail_styles() -> str:
       .generation-gain {{ color:{accent}; font-weight:750; }}
       .diagnostic-note {{ color:{muted}; font-size:{FONT_SIZE['micro']}; margin:6px 1px 9px 1px; }}
       .spark-legend {{ margin:2px 0 7px 0; color:{muted}; font-size:{FONT_SIZE['micro']}; }}
-      .parent-marker {{ color:#140e02; background-color:#ffd36b; padding:1px 5px; font-size:{FONT_SIZE['caption']}; font-weight:900; }}
+      .parent-marker {{ color:{PANEL['blue']}; background-color:{surface_alt}; border:1px solid {border}; padding:1px 5px; font-size:{FONT_SIZE['caption']}; font-weight:900; }}
     </style>
     """
 
@@ -1606,10 +1608,10 @@ def transfer_detail_html(row: dict[str, Any] | None, language: str) -> str:
     <style>
       body {{ color:{PANEL['text']}; font-size:{FONT_SIZE['body']}; line-height:1.45; }}
       h2 {{ margin:0 0 4px; font-size:{FONT_SIZE['heading']}; font-weight:800; }}
-      h3 {{ color:#dce8f6; margin:17px 0 7px; font-size:{FONT_SIZE['section']}; font-weight:750; }}
+      h3 {{ color:{PANEL['text']}; margin:17px 0 7px; font-size:{FONT_SIZE['section']}; font-weight:750; }}
       .eyebrow {{ color:{PANEL['accent']}; font-weight:750; font-size:{FONT_SIZE['micro']}; }}
       .muted {{ color:{PANEL['muted']}; font-size:{FONT_SIZE['caption']}; }}
-      .replacement {{ background:{PANEL['surface']}; border-left:3px solid {PANEL['accent']}; padding:9px 11px; margin-top:8px; }}
+      .replacement {{ background:{PANEL['surface']}; border-left:3px solid {PANEL['border']}; padding:9px 11px; margin-top:8px; }}
       .protection {{ background:{PANEL['surface_alt']}; border-left:3px solid {PANEL['gold']}; padding:9px 11px; margin-top:8px; }}
       table {{ width:100%; border-collapse:collapse; }}
       td {{ color:{PANEL['text_soft']}; padding:6px 1px; border-bottom:1px solid {PANEL['border_soft']}; }}

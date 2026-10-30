@@ -78,9 +78,9 @@ def _state_icon(state: str) -> QIcon:
     circle = QRectF(1.5, 1.5, size - 3.0, size - 3.0)
 
     muted = QColor(COLORS["muted"])
-    accent = QColor(COLORS["accent"])
+    accent = QColor(COLORS["success"])
     warning = QColor(COLORS["warning"])
-    blue = QColor(COLORS["blue"])
+    blue = QColor(COLORS["info"])
 
     if state == STATE_READY:
         painter.setPen(Qt.PenStyle.NoPen)
@@ -103,7 +103,7 @@ def _state_icon(state: str) -> QIcon:
         pen = QPen(blue, 1.6)
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawRoundedRect(QRectF(2, 2, size - 4, size - 4), 1.5, 1.5)
+        painter.drawRect(QRectF(2, 2, size - 4, size - 4))
     else:
         pen = QPen(muted, 1.6)
         painter.setPen(pen)

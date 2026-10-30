@@ -9,7 +9,6 @@ from PySide6.QtGui import (
     QFont,
     QFontMetrics,
     QKeySequence,
-    QLinearGradient,
     QPainter,
     QPainterPath,
     QPen,
@@ -572,7 +571,7 @@ class LineageTree(ZoomableCanvas):
         ends = [QPointF(target.center().x(), target.top() - 2.0) for target in targets]
         trunk_y = start.y() + max(24.0, (min(end.y() for end in ends) - start.y()) * 0.47)
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.setPen(QPen(QColor(color), 1.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        painter.setPen(QPen(QColor(color), 1.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.SquareCap))
         painter.drawLine(start, QPointF(start.x(), trunk_y))
         painter.drawLine(QPointF(min(end.x() for end in ends), trunk_y), QPointF(max(end.x() for end in ends), trunk_y))
         for end in ends:
@@ -595,9 +594,9 @@ class LineageTree(ZoomableCanvas):
             painter,
             rects["target"],
             [rects[position] for position in direct_positions],
-            "#4d645f",
+            COLORS["border"],
         )
-        for direct, color in (("p1", "#426e65"), ("p2", "#46658f")):
+        for direct, color in (("p1", COLORS["pink"]), ("p2", COLORS["blue"])):
             if direct not in rects:
                 continue
             children = [
@@ -611,7 +610,7 @@ class LineageTree(ZoomableCanvas):
                 if gp not in rects:
                     continue
                 children = [rects[position] for position in (f"{gp}-1", f"{gp}-2") if position in rects]
-                self._draw_branch(painter, rects[gp], children, "#394451")
+                self._draw_branch(painter, rects[gp], children, COLORS["line"])
 
         self._draw_generation_label(painter, rects["target"].top() - 30.0, self._generation_labels["target"])
         if "p1" in rects:
@@ -633,7 +632,7 @@ class LineageTree(ZoomableCanvas):
         font.setPointSizeF(point_size("micro"))
         font.setBold(True)
         painter.setFont(font)
-        painter.setPen(QColor("#72849d"))
+        painter.setPen(QColor(COLORS["muted"]))
         painter.drawText(
             QRectF(0.0, y, self._logical_canvas_width(), 22.0),
             Qt.AlignmentFlag.AlignCenter,
@@ -646,7 +645,7 @@ class LineageTree(ZoomableCanvas):
         if affinity is None or position == "target" or position in GREAT_GRANDPARENT_POSITIONS:
             return
         value_text = f"{affinity:.0f}"
-        color = "#ff7ca5" if position in PARENT_POSITIONS else "#77b6ff"
+        color = COLORS["pink"] if position in PARENT_POSITIONS else COLORS["blue"]
         font = QFont(self.font())
         font.setPointSizeF(point_size("body"))
         font.setBold(True)
@@ -655,9 +654,9 @@ class LineageTree(ZoomableCanvas):
         icon_gap = 4.0
         width = metrics.horizontalAdvance(value_text) + icon_size + icon_gap + 24.0
         tag = QRectF(rect.center().x() - width / 2.0, rect.top() - 29.0, width, 24.0)
-        painter.setBrush(QColor("#111923"))
-        painter.setPen(QPen(QColor("#3d5675"), 1.0))
-        painter.drawRoundedRect(tag, 11.0, 11.0)
+        painter.setBrush(QColor(COLORS["raised"]))
+        painter.setPen(QPen(QColor(COLORS["border"]), 1.0))
+        painter.drawRect(tag)
         icon_rect = QRectF(
             tag.left() + 12.0, tag.center().y() - icon_size / 2.0, icon_size, icon_size
         )
@@ -683,18 +682,14 @@ class LineageTree(ZoomableCanvas):
     ) -> None:
         compact = position in GREAT_GRANDPARENT_POSITIONS
         border = {
-            "target": COLORS["accent"],
-            "p1": "#4aa58c",
-            "p2": "#4e82c4",
+            "target": COLORS["text"],
+            "p1": COLORS["pink"],
+            "p2": COLORS["blue"],
         }.get(position, COLORS["border"])
-        fill = {
-            "target": "#162724",
-            "p1": "#171f1e",
-            "p2": "#171e29",
-        }.get(position, "#171c24")
+        fill = COLORS["surface"] if position == "target" else COLORS["raised"]
         painter.setBrush(QColor(fill))
         painter.setPen(QPen(QColor(border), 1.4 if position in {"target", "p1", "p2"} else 1.0))
-        painter.drawRoundedRect(rect, 11.0, 11.0)
+        painter.drawRect(rect)
 
         if not node:
             self._draw_missing_card(painter, position, rect)
@@ -774,7 +769,7 @@ class LineageTree(ZoomableCanvas):
         if position == "target":
             return
         divider_y = rect.top() + 111.0
-        painter.setPen(QPen(QColor("#283442"), 1.0))
+        painter.setPen(QPen(QColor(COLORS["line"]), 1.0))
         painter.drawLine(
             QPointF(rect.left() + 12.0, divider_y),
             QPointF(rect.right() - 12.0, divider_y),
@@ -783,7 +778,7 @@ class LineageTree(ZoomableCanvas):
         section_font.setPointSizeF(point_size("micro"))
         section_font.setBold(True)
         painter.setFont(section_font)
-        painter.setPen(QColor("#73839a"))
+        painter.setPen(QColor(COLORS["muted"]))
         painter.drawText(
             QRectF(rect.left() + 13.0, divider_y + 6.0, 100.0, 17.0),
             Qt.AlignmentFlag.AlignVCenter,
@@ -803,7 +798,7 @@ class LineageTree(ZoomableCanvas):
         role_font.setPointSizeF(point_size("micro"))
         role_font.setBold(True)
         painter.setFont(role_font)
-        painter.setPen(QColor("#65758b"))
+        painter.setPen(QColor(COLORS["subtle"]))
         painter.drawText(
             rect.adjusted(12.0, 8.0, -12.0, -8.0),
             Qt.AlignmentFlag.AlignCenter,
@@ -853,9 +848,9 @@ class LineageTree(ZoomableCanvas):
         rect: QRectF,
         node: dict[str, Any],
     ) -> None:
-        painter.setBrush(QColor("#0d131c"))
-        painter.setPen(QPen(QColor("#303c4e"), 1.0))
-        painter.drawRoundedRect(rect, 8.0, 8.0)
+        painter.setBrush(QColor(COLORS["surface"]))
+        painter.setPen(QPen(QColor(COLORS["border"]), 1.0))
+        painter.drawRect(rect)
         url = self._node_urls.get(position)
         pixmap = self._pixmaps.get(url or "")
         if pixmap is None or pixmap.isNull():
@@ -873,7 +868,7 @@ class LineageTree(ZoomableCanvas):
             float(scaled.height()),
         )
         clip = QPainterPath()
-        clip.addRoundedRect(rect.adjusted(1.0, 1.0, -1.0, -1.0), 7.0, 7.0)
+        clip.addRect(rect.adjusted(1.0, 1.0, -1.0, -1.0))
         painter.save()
         painter.setClipPath(clip)
         painter.drawPixmap(target, scaled, QRectF(scaled.rect()))
@@ -886,22 +881,16 @@ class LineageTree(ZoomableCanvas):
         node: dict[str, Any] | None,
         position: str,
     ) -> None:
-        colors = ("#28584f", "#2d4d76", "#554467", "#735044")
-        card_id = int((node or {}).get("card_id") or 0)
-        color = colors[(card_id or sum(map(ord, position))) % len(colors)]
-        gradient = QLinearGradient(rect.topLeft(), rect.bottomRight())
-        gradient.setColorAt(0.0, QColor(color))
-        gradient.setColorAt(1.0, QColor("#111a27"))
-        painter.setBrush(gradient)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.drawRoundedRect(rect.adjusted(1.0, 1.0, -1.0, -1.0), 7.0, 7.0)
+        painter.setBrush(QColor(COLORS["surface"]))
+        painter.setPen(QPen(QColor(COLORS["line"]), 1.0))
+        painter.drawRect(rect.adjusted(1.0, 1.0, -1.0, -1.0))
         name = str((node or {}).get("uma_name") or (node or {}).get("card_name") or "?")
         initials = "".join(part[0] for part in name.split()[:2] if part)[:2].upper() or "?"
         font = QFont(self.font())
         font.setPointSizeF(point_size("heading"))
         font.setBold(True)
         painter.setFont(font)
-        painter.setPen(QColor("#edf4ff"))
+        painter.setPen(QColor(COLORS["text"]))
         painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, initials)
 
     def _draw_spark_chip(
@@ -922,7 +911,7 @@ class LineageTree(ZoomableCanvas):
             else 1.0
         )
         painter.setPen(QPen(QColor(border), border_width))
-        painter.drawRoundedRect(rect, 5.0, 5.0)
+        painter.drawRect(rect)
         left = rect.left() + 7.0
         icon_url = self._skill_urls.get((position, index))
         icon = self._pixmaps.get(icon_url or "")
@@ -962,15 +951,15 @@ class LineageTree(ZoomableCanvas):
                 probability_width - 4.0,
                 rect.height() - 6.0,
             )
-            painter.setBrush(QColor("#111821"))
+            painter.setBrush(QColor(COLORS["raised"]))
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.drawRoundedRect(probability_rect, 4.0, 4.0)
+            painter.drawRect(probability_rect)
             if factor.get("is_score_priority"):
-                probability_color = "#ffe9a3"
+                probability_color = COLORS["on_accent"]
             elif factor.get("is_score_useful"):
-                probability_color = "#bfe9ff"
+                probability_color = COLORS["info"]
             else:
-                probability_color = "#f0f5fb"
+                probability_color = COLORS["text"]
             painter.setPen(QColor(probability_color))
             painter.drawText(probability_rect, Qt.AlignmentFlag.AlignCenter, probability_text)
 
@@ -1069,17 +1058,17 @@ class RaceCalendarWidget(ZoomableCanvas):
         "Déc.",
     )
     YEAR_COLORS = {
-        1: ("#17283a", COLORS["blue"]),
-        2: ("#301a27", COLORS["warning"]),
-        3: ("#17301D", COLORS["accent"]),
+        1: (COLORS["raised"], COLORS["blue"]),
+        2: (COLORS["raised"], COLORS["pink"]),
+        3: (COLORS["raised"], COLORS["success"]),
     }
     SOURCE_COLORS = {
-        "shared": ("#3a3015", "#e6bd55", "#ffe5a0"),
-        "local": ("#142943", "#5d9ee8", "#b9d9ff"),
-        "remote": ("#29203f", "#9b7adb", "#ddceff"),
-        "planned": ("#163039", "#55aebe", "#c1edf4"),
-        "objective": ("#3a2025", "#d87b86", "#ffd1d6"),
-        "other": ("#1b2736", "#63758d", "#d5dfeb"),
+        "shared": (COLORS["raised"], COLORS["success"], COLORS["success"]),
+        "local": (COLORS["raised"], COLORS["blue"], COLORS["blue"]),
+        "remote": (COLORS["raised"], COLORS["pink"], COLORS["pink"]),
+        "planned": (COLORS["raised"], COLORS["info"], COLORS["info"]),
+        "objective": (COLORS["raised"], COLORS["danger"], COLORS["danger"]),
+        "other": (COLORS["surface"], COLORS["border"], COLORS["muted"]),
     }
 
     def __init__(
@@ -1360,10 +1349,10 @@ class RaceCalendarWidget(ZoomableCanvas):
                 42.0 + sum(row_heights),
             )
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QColor("#101722"))
-            painter.drawRoundedRect(panel, 10.0, 10.0)
+            painter.setBrush(QColor(COLORS["surface"]))
+            painter.drawRect(panel)
             painter.setBrush(QColor(background))
-            painter.drawRoundedRect(rect, 7.0, 7.0)
+            painter.drawRect(rect)
             painter.setPen(QColor(foreground))
             painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, year_names[year])
 
@@ -1390,10 +1379,10 @@ class RaceCalendarWidget(ZoomableCanvas):
                             column_width - 3.0,
                             row_height - 3.0,
                         )
-                        shade = "#111923" if (month + half) % 2 else "#131c27"
+                        shade = COLORS["raised"] if (month + half) % 2 else COLORS["surface"]
                         painter.setBrush(QColor(shade))
                         painter.setPen(QPen(QColor(COLORS["border"]), 0.75))
-                        painter.drawRoundedRect(cell, 3.0, 3.0)
+                        painter.drawRect(cell)
                         period = self.context.t("Début") if half == 1 else self.context.t("Fin")
                         header = f"{period} {self.context.t(self.MONTHS[month - 1])}"
                         painter.setFont(label_font)
@@ -1452,10 +1441,10 @@ class RaceCalendarWidget(ZoomableCanvas):
         risky_streak = bool(race.get("long_streak_warning"))
         background, border, foreground = self.SOURCE_COLORS[source_kind]
         if risky_streak:
-            background, border, foreground = ("#24282e", "#727b86", "#d2d7dd")
+            background, border, foreground = (COLORS["surface"], COLORS["border"], COLORS["muted"])
         painter.setBrush(QColor(background))
         painter.setPen(QPen(QColor(border), 1.5))
-        painter.drawRoundedRect(rect, 5.0, 5.0)
+        painter.drawRect(rect)
 
         url = self._race_urls.get(race_index)
         pixmap = self._pixmaps.get(url or "")
@@ -1501,7 +1490,7 @@ class RaceCalendarWidget(ZoomableCanvas):
             )
             painter.save()
             clip = QPainterPath()
-            clip.addRoundedRect(target, 4.0, 4.0)
+            clip.addRect(target)
             painter.setClipPath(clip)
             painter.drawPixmap(destination, scaled, source)
             painter.restore()
@@ -1509,7 +1498,7 @@ class RaceCalendarWidget(ZoomableCanvas):
         if risky_streak:
             painter.setBrush(QColor(77, 83, 92, 174))
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.drawRoundedRect(rect.adjusted(1.0, 1.0, -1.0, -1.0), 4.0, 4.0)
+            painter.drawRect(rect.adjusted(1.0, 1.0, -1.0, -1.0))
 
         bonus_value = int(
             race.get("effective_affinity_bonus", race.get("affinity_bonus")) or 0
@@ -1528,10 +1517,10 @@ class RaceCalendarWidget(ZoomableCanvas):
                 badge_width,
                 18.0,
             )
-            painter.setBrush(QColor("#10221d"))
-            painter.setPen(QPen(QColor(COLORS["accent"]), 1.0))
-            painter.drawRoundedRect(badge, 7.0, 7.0)
-            painter.setPen(QColor("#9aefd2"))
+            painter.setBrush(QColor(COLORS["accent"]))
+            painter.setPen(QPen(QColor(COLORS["text"]), 1.0))
+            painter.drawRect(badge)
+            painter.setPen(QColor(COLORS["on_accent"]))
             painter.drawText(badge, Qt.AlignmentFlag.AlignCenter, bonus)
 
         source_label = self._source_label(source_kind)
@@ -1544,7 +1533,7 @@ class RaceCalendarWidget(ZoomableCanvas):
         )
         painter.setBrush(QColor(background))
         painter.setPen(QPen(QColor(border), 1.0))
-        painter.drawRoundedRect(source_badge, 7.0, 7.0)
+        painter.drawRect(source_badge)
         painter.setPen(QColor(foreground))
         painter.drawText(source_badge, Qt.AlignmentFlag.AlignCenter, source_label)
 
@@ -1571,7 +1560,7 @@ class RaceCalendarWidget(ZoomableCanvas):
                 Qt.TextElideMode.ElideRight,
                 available,
             )
-            painter.setPen(QColor("#f3f7fc"))
+            painter.setPen(QColor(COLORS["text"]))
             painter.drawText(
                 text_rect.adjusted(0.0, 0.0, -badge_width - 4.0, 0.0),
                 Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
@@ -1744,23 +1733,24 @@ class GameRankGlyph(QWidget):
         width = metrics.horizontalAdvance(self.rank)
         baseline = (self.height() + metrics.ascent() - metrics.descent()) / 2.0
         path.addText((self.width() - width) / 2.0, baseline, font, self.rank)
-        painter.setBrush(QColor("#fff4a8"))
-        painter.setPen(QPen(QColor("#7b5514"), 3.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        painter.setBrush(QColor(COLORS["warning"]))
+        painter.setPen(QPen(QColor(COLORS["text"]), 3.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.SquareCap))
         painter.drawPath(path)
-        painter.setPen(QPen(QColor("#f2bd31"), 1.0))
+        painter.setPen(QPen(QColor(COLORS["warning"]), 1.0))
         painter.drawPath(path)
 
 
 class GameMetricCard(QFrame):
-    def __init__(self, *, accent: str = "#68d3b1", rank: str = "", parent=None) -> None:
+    def __init__(self, *, accent: str | None = None, rank: str = "", parent=None) -> None:
         super().__init__(parent)
+        accent = accent or COLORS["text"]
         self.accent = accent
         self.setObjectName("gameMetricCard")
         self.setMinimumWidth(126)
         self.setMinimumHeight(58)
         self.setStyleSheet(
             "QFrame#gameMetricCard {"
-            " background:#121d2a; border:1px solid #30445e; border-radius:9px;"
+            f" background:{COLORS['raised']}; border:1px solid {COLORS['line']}; border-radius:0;"
             "}"
         )
         layout = QHBoxLayout(self)
@@ -1773,7 +1763,7 @@ class GameMetricCard(QFrame):
         text.setSpacing(0)
         self.label = QLabel()
         self.label.setStyleSheet(
-            f"color:#91a3bb; font-size:{css_point_size('micro')}; font-weight:650;"
+            f"color:{COLORS['muted']}; font-size:{css_point_size('micro')}; font-weight:650;"
         )
         self.value = QLabel()
         self.value.setStyleSheet(
@@ -1830,9 +1820,9 @@ class LineageDialog(QDialog):
         heading_text.addWidget(self.title_label)
         heading_text.addWidget(self.subtitle_label)
         heading.addLayout(heading_text, 1)
-        self.score_badge = GameMetricCard(accent="#8af0d0")
-        self.affinity_badge = GameMetricCard(accent="#ff82aa")
-        self.distance_badge = GameMetricCard(accent="#f3ca59", rank="S")
+        self.score_badge = GameMetricCard(accent=COLORS["text"])
+        self.affinity_badge = GameMetricCard(accent=COLORS["pink"])
+        self.distance_badge = GameMetricCard(accent=COLORS["warning"], rank="S")
         heading.addWidget(self.score_badge)
         heading.addWidget(self.affinity_badge)
         heading.addWidget(self.distance_badge)
@@ -1921,7 +1911,7 @@ class LineageDialog(QDialog):
                 "QFrame#planningHeader {"
                 f" background:{COLORS['surface']};"
                 f" border:1px solid {COLORS['border']};"
-                " border-radius:10px;"
+                " border-radius:0;"
                 "}"
                 "QLabel#planningTitle {"
                 f" color:{COLORS['text']}; font-size:{css_point_size('section')}; font-weight:700;"
@@ -1930,13 +1920,13 @@ class LineageDialog(QDialog):
                 f" color:{COLORS['text']};"
                 f" background:{COLORS['surface_alt']};"
                 f" border:1px solid {COLORS['border']};"
-                " border-radius:8px; padding:7px 11px;"
+                " border-radius:0; padding:7px 11px;"
                 "}"
                 "QCheckBox#trackblazerToggle:checked {"
-                f" color:{COLORS['accent']};"
-                " background:#16342f; border-color:#34705f;"
+                f" color:{COLORS['on_accent']};"
+                f" background:{COLORS['accent']}; border-color:{COLORS['text']};"
                 "}"
-                "QCheckBox#trackblazerToggle:disabled { color:#647287; }"
+                f"QCheckBox#trackblazerToggle:disabled {{ color:{COLORS['subtle']}; }}"
             )
             header_layout = QVBoxLayout(planning_header)
             header_layout.setContentsMargins(13, 10, 13, 10)
@@ -2177,7 +2167,8 @@ class LineageDialog(QDialog):
             )
             self.affinity_badge.set_metric(t("Affinité"), f"{affinity:.0f}")
             self.distance_badge.set_metric("P(S)", f"{probability:.1f}%", rank="S")
-        self.online_toggle.setText(t("Illustrations en ligne (cache local)"))
+        self.online_toggle.setText(t("Images en ligne"))
+        self.online_toggle.setToolTip(t("Illustrations en ligne, avec cache local"))
         self.clear_cache_button.setText(t("Vider le cache d’images"))
         self.tabs.setTabText(self.tabs.indexOf(self.visual_page), t("Vue de lignée"))
         self.tree_zoom_control.retranslate(t("Zoom de la lignée"))
@@ -2201,14 +2192,12 @@ class LineageDialog(QDialog):
                 )
         if self.planning_key is not None:
             self.planning_key.setText(
-                t(
-                    '<span style="color:#e6bd55">● Commune</span> &nbsp; '
-                    '<span style="color:#5d9ee8">● Locale</span> &nbsp; '
-                    '<span style="color:#9b7adb">● Distante</span> &nbsp; '
-                    '<span style="color:#55aebe">● Projetée</span> &nbsp; '
-                    '<span style="color:#d87b86">● Objectif obligatoire</span> &nbsp; '
-                    '<span style="color:#8a929d">● Série de 4+ (risquée)</span>'
-                )
+                f'<span style="color:{COLORS["success"]}">● {t("Commune")}</span> &nbsp; '
+                f'<span style="color:{COLORS["blue"]}">● {t("Locale")}</span> &nbsp; '
+                f'<span style="color:{COLORS["pink"]}">● {t("Distante")}</span> &nbsp; '
+                f'<span style="color:{COLORS["info"]}">● {t("Projetée")}</span> &nbsp; '
+                f'<span style="color:{COLORS["danger"]}">● {t("Objectif obligatoire")}</span> &nbsp; '
+                f'<span style="color:{COLORS["muted"]}">● {t("Série de 4+ (risquée)")}</span>'
             )
         self.tabs.setTabText(self.tabs.indexOf(self.details), t("Diagnostic"))
         component_details = self.row.get("component_details") or {}

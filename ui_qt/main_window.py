@@ -125,7 +125,7 @@ class MainWindow(QMainWindow):
                     stateful_icon(
                         NAV_ICON_KEYS[key],
                         off_color=COLORS["muted"],
-                        on_color=COLORS["accent"],
+                        on_color=COLORS["on_accent"],
                         size=NAV_ICON_SIZE.width(),
                     )
                 )

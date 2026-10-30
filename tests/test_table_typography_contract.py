@@ -23,7 +23,9 @@ def test_tabular_figures_use_the_charte_mono_typeface() -> None:
     )
     assert 'TABULAR_NUMBERS_FEATURE = QFont.Tag("tnum")' in source
     assert "font.setFamily(FONT_FAMILY_MONO)" in source
-    assert "font.setStretch(FONT_FAMILY_MONO_STRETCH)" in source
+    assert "setVariableAxis(" not in source
+    assert "setStretch(" not in source
+    assert "apply_text_rendering(font)" in source
     assert "font.setFeature(TABULAR_NUMBERS_FEATURE, 1)" in source
     assert "widget.setFont(font)" in source
     assert "setFixedPitch(" not in source

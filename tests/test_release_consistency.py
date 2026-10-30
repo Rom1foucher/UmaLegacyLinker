@@ -162,8 +162,30 @@ class ReleaseConsistencyTests(unittest.TestCase):
 
     def test_run_bat_launches_without_a_lingering_console(self) -> None:
         script = (ROOT / "run.bat").read_text(encoding="utf-8")
-        self.assertIn("where pyw", script)
-        self.assertIn('start "" pyw qt_app.py', script)
+        self.assertIn('start "" "%ULL_PYTHON_DIR%pythonw.exe" "%~dp0qt_app.py"', script)
+        self.assertLess(script.index("where python"), script.index("where py >"))
+        self.assertNotIn("where pyw", script)
+
+    def test_windows_font_backend_default_respects_explicit_platform(self) -> None:
+        import os
+        from unittest.mock import patch
+        from qt_app import configure_windows_font_backend
+
+        with patch("qt_app.sys.platform", "win32"):
+            with patch.dict(os.environ, {}, clear=True):
+                configure_windows_font_backend()
+                self.assertEqual(os.environ["QT_QPA_PLATFORM"], "windows:fontengine=freetype")
+            for before, after in (
+                ("windows", "windows:fontengine=freetype"),
+                ("windows:darkmode=2", "windows:darkmode=2,fontengine=freetype"),
+                ("windows:fontengine=directwrite", "windows:fontengine=directwrite"),
+            ):
+                with patch.dict(os.environ, {"QT_QPA_PLATFORM": before}, clear=True):
+                    configure_windows_font_backend()
+                    self.assertEqual(os.environ["QT_QPA_PLATFORM"], after)
+            with patch.dict(os.environ, {"QT_QPA_PLATFORM": "offscreen"}, clear=True):
+                configure_windows_font_backend()
+                self.assertEqual(os.environ["QT_QPA_PLATFORM"], "offscreen")
 
     def test_qt_entrypoint_supports_spawned_frozen_workers(self) -> None:
         entrypoint = (ROOT / "qt_app.py").read_text(encoding="utf-8")
@@ -181,7 +203,7 @@ class ReleaseConsistencyTests(unittest.TestCase):
         self.assertIn('"Rom1foucher.UmaLegacyLinker"', entrypoint)
         self.assertLess(
             entrypoint.index("_set_windows_app_user_model_id()"),
-            entrypoint.index("application = QApplication(sys.argv)"),
+            entrypoint.index("application = QApplication(arguments)"),
         )
 
     def test_release_docs_and_dependencies_are_qt_only(self) -> None:

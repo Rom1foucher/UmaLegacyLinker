@@ -38,7 +38,6 @@ from ui_qt.presentation import (
 from ui_qt.theme import (
     APTITUDE_COLORS,
     COLORS,
-    RANK_BADGE_COLORS,
     SPARK_COLORS,
 )
 from ui_qt.weight_controls import (
@@ -544,7 +543,7 @@ class QtUiCoreTests(unittest.TestCase):
             "en",
             {"surface": "dirt", "distance": "medium", "style": "pace_chaser"},
         )
-        self.assertIn("rank-S", rendered)
+        self.assertIn('alt="S"', rendered)
         self.assertIn("Spark summary by parent", rendered)
         self.assertIn("Dirt", rendered)
         self.assertIn("Medium", rendered)
@@ -571,7 +570,7 @@ class QtUiCoreTests(unittest.TestCase):
         self.assertNotIn("class='spark-chip'", rendered)
         self.assertIn("class='aptitude-table' width='100%'", rendered)
         self.assertIn("class='aptitude-heading'", rendered)
-        self.assertIn("class='rank-badge-table'", rendered)
+        self.assertIn('width="24" height="24"', rendered)
         self.assertLess(rendered.index("Blue Sparks"), rendered.index("Pink Sparks"))
         self.assertLess(rendered.index("Pink Sparks"), rendered.index("Green Sparks"))
         self.assertLess(rendered.index("Green Sparks"), rendered.index("Other Sparks"))
@@ -695,7 +694,7 @@ class QtUiCoreTests(unittest.TestCase):
         self.assertIn("class='aptitude-name'", rendered)
         self.assertIn("class='metric-row' width='100%'", rendered)
         self.assertIn("class='facts-table' width='100%'", rendered)
-        self.assertIn("class='component-table' width='100%'", rendered)
+        self.assertIn("class='component-table' width='99%'", rendered)
         self.assertNotIn("display:flex", rendered)
         self.assertNotIn("display:grid", rendered)
 
@@ -1274,9 +1273,14 @@ class QtUiCoreTests(unittest.TestCase):
         for spark_type, (background, _border, foreground) in SPARK_COLORS.items():
             with self.subTest(spark_type=spark_type):
                 self.assertGreaterEqual(contrast(foreground, background), 4.5)
-        for rank, (background, _border, foreground) in RANK_BADGE_COLORS.items():
+        ranks = json.loads((Path(__file__).resolve().parents[1] / "resources/rank-badges/couleurs.json").read_text())
+        for rank, variants in ranks.items():
             with self.subTest(rank=rank):
-                self.assertGreaterEqual(contrast(foreground, background), 4.5)
+                small = variants["clair_petit"]
+                large = variants["clair_grand"]
+                self.assertGreaterEqual(contrast(small["lettre"], small["plaque"]), 4.5)
+                # The supplied metadata reports ratios rounded to one decimal.
+                self.assertGreaterEqual(round(contrast(large["contour"], large["plaque"]), 1), 5.9)
         self.assertGreaterEqual(contrast("#171104", "#f3c85b"), 4.5)
         for foreground in ("cell_foreground", "name", "S", "A", "B", "C", "D", "other"):
             with self.subTest(aptitude=foreground):

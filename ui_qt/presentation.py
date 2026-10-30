@@ -7,12 +7,12 @@ from uma_legacy_linker.i18n import profile_label, translate_text
 from ui_qt.lineage_nodes import build_result_lineage_nodes
 from ui_qt.theme import (
     COLORS,
-    RANK_BADGE_COLORS,
     SPARK_COLORS,
     spark_semantic_label,
     spark_style_key,
 )
-from ui_qt.typography import TYPE_SCALE_PT, css_point_size
+from ui_qt.typography import TYPE_SCALE_PT, css_point_size, FONT_FAMILY_MONO
+from ui_qt.rank_badges import rank_html, accent_square_uri
 from uma_legacy_linker.veteran_identity import (
     canonical_veteran_label,
     canonical_veteran_labels,
@@ -54,24 +54,33 @@ DISTANCE_STATUS = {
 
 # Palette du panneau de diagnostic. Le QTextDocument ne reçoit pas la feuille
 # QSS de Qt : il lit donc la même palette de tokens dans ce rendu HTML.
-PANEL = {
-    "text": COLORS["text"],
-    "text_soft": COLORS["muted"],
-    "muted": COLORS["muted"],
-    "faint": COLORS["subtle"],
-    "surface": COLORS["surface"],
-    "surface_alt": COLORS["raised"],
-    "surface_deep": COLORS["background"],
-    "border": COLORS["border"],
-    "border_soft": COLORS["line"],
-    # Small diagnostic labels use ink; the ULL olive is reserved for action
-    # surfaces and selected navigation where its dark foreground is explicit.
-    "accent": COLORS["text"],
-    "accent_soft": COLORS["text"],
-    "pink": COLORS["pink"],
-    "gold": COLORS["warning"],
-    "blue": COLORS["blue"],
-}
+def _panel_theme_colors() -> dict[str, str]:
+    return {
+        "text": COLORS["text"],
+        "text_soft": COLORS["muted"],
+        "muted": COLORS["muted"],
+        "faint": COLORS["subtle"],
+        "surface": COLORS["surface"],
+        "surface_alt": COLORS["raised"],
+        "surface_deep": COLORS["background"],
+        "border": COLORS["border"],
+        "border_soft": COLORS["line"],
+        # Diagnostic labels keep ink contrast; the chosen accent is reserved
+        # for action surfaces and selection states.
+        "accent": COLORS["text"],
+        "accent_soft": COLORS["text"],
+        "pink": COLORS["pink"],
+        "gold": COLORS["warning"],
+        "blue": COLORS["blue"],
+    }
+
+
+PANEL = _panel_theme_colors()
+
+
+def refresh_theme_palette() -> None:
+    PANEL.clear()
+    PANEL.update(_panel_theme_colors())
 
 FONT_SIZE = {
     role: css_point_size(role)
@@ -84,13 +93,9 @@ def _t(text: object, language: str) -> str:
 
 
 def _section(title: str) -> str:
-    """Titre de section : filet d'accent + libellé, avec un rythme constant."""
     return (
-        "<table class='section-head' width='100%' cellspacing='0' cellpadding='0'><tr>"
-        f"<td class='section-mark' width='3' bgcolor='{PANEL['accent']}' "
-        f"style='background-color:{PANEL['accent']};'>&nbsp;</td>"
-        f"<td class='section-title'>{escape(str(title))}</td>"
-        "</tr></table>"
+        "<table class='section-head' width='100%' cellspacing='0' cellpadding='0'>"
+        f"<tr><td class='section-title' style='border-bottom:1px solid {PANEL['border']};'>{escape(str(title))}</td></tr></table>"
     )
 
 
@@ -141,40 +146,28 @@ def distance_status(row: dict[str, Any], language: str) -> str:
 
 
 def _rank_badge(rank: object, *, large: bool = False) -> str:
-    value = str(rank or "—").upper()
-    css_class = value if value in RANK_BADGE_COLORS else "unknown"
-    background, border, foreground = RANK_BADGE_COLORS[css_class]
-    width = 38 if large else 29
-    font_size = FONT_SIZE["brand" if large else "section"]
-    return (
-        "<table class='rank-badge-table' cellspacing='0' cellpadding='0'>"
-        "<tr>"
-        f"<td class='rank rank-{css_class}' width='{width}' "
-        f"style='color:{foreground}; background-color:{background}; "
-        f"border:1px solid {border}; padding:3px 5px; "
-        f"font-size:{font_size}; font-weight:900; font-style:italic; "
-        "text-align:center;'>"
-        f"{escape(value)}</td>"
-        "</tr></table>"
-    )
+    return rank_html(str(rank or ""), 32 if large else 24)
 
 
 def _metric_cell(
     label: str,
     value: str,
-    accent: str,
     value_class: str,
     *,
     rank: str | None = None,
 ) -> str:
+    marker = (
+        f"<td width='12'><img src='{accent_square_uri()}' width='7' height='7'></td>"
+        if label == "P(S)" else ""
+    )
     badge = (
-        f"<td class='metric-badge' width='38'>{_rank_badge(rank)}</td>" if rank else ""
+        f"<td class='metric-badge' width='38'>{_rank_badge(rank, large=True)}</td>" if rank else ""
     )
     content = (
         "<table class='metric-content' width='100%' cellspacing='0' cellpadding='0'><tr>"
-        f"{badge}"
+        f"{marker}{badge}"
         f"<td class='metric-copy'>"
-        f"<span class='metric-label' style='color:{accent};'>"
+        f"<span class='metric-label' style='color:{PANEL['muted']};'>"
         f"{escape(label.upper())}</span><br>"
         f"<span class='metric-value {value_class}'>{escape(value)}</span>"
         "</td>"
@@ -228,19 +221,16 @@ def _metric_strip(row: dict[str, Any], kind: str, language: str) -> str:
     score_cell = _metric_cell(
         _t("Score de lignée", language),
         score,
-        PANEL["accent"],
         "score-value",
     )
     affinity_cell = _metric_cell(
         second_label,
         second_value,
-        PANEL["pink"],
         "affinity-value",
     )
     third_cell = _metric_cell(
         third_label,
         third_value,
-        PANEL["gold"],
         "rank-value",
         rank="S" if rank else None,
     )
@@ -295,8 +285,8 @@ def _component_table(row: dict[str, Any], language: str) -> str:
         ratio = (points_by_key.get(str(key), 0.0) / peak) if peak > 0 else 0.0
         body.append(
             f"<tr><td class='component-name'>{escape(label)}</td>"
-            f"<td align='right'>{score}</td>"
-            f"<td align='right'>{weight}</td>"
+            f"<td align='right' class='numeric-value'>{score}</td>"
+            f"<td align='right' class='numeric-value'>{weight}</td>"
             f"<td align='right' class='component-points'><b>{points}</b></td>"
             f"<td class='component-bar' width='88'>{_share_bar(ratio)}</td></tr>"
         )
@@ -305,10 +295,10 @@ def _component_table(row: dict[str, Any], language: str) -> str:
             label = _t(COMPONENT_LABELS.get(str(key), str(key)), language)
             body.append(
                 f"<tr><td class='component-name'>{escape(label)}</td>"
-                f"<td colspan='4' align='right'>{_number(value, 2)}</td></tr>"
+                f"<td colspan='4' align='right' class='numeric-value'>{_number(value, 2)}</td></tr>"
             )
     return (
-        "<table class='component-table' width='100%' cellspacing='0' cellpadding='0'>"
+        "<table class='component-table' width='99%' cellspacing='0' cellpadding='0'>"
         "<thead><tr>"
         f"<th>{escape(_t('Composante', language).upper())}</th>"
         f"<th align='right'>{escape(_t('Brut', language).upper())}</th>"
@@ -1011,19 +1001,20 @@ def _detail_styles() -> str:
 
       .section-head {{ margin:17px 0 7px 0; border-collapse:separate; }}
       .section-mark {{ padding:0; }}
-      .section-title {{ color:{text}; font-size:{FONT_SIZE['body']}; font-weight:750; padding:0 0 0 8px; }}
+      .section-title {{ color:{text}; font-size:{FONT_SIZE['body']}; font-weight:750; padding:0 0 5px 0; }}
 
       .metric-row {{ border-collapse:separate; margin:13px 0 4px 0; }}
       .metric-card {{ text-align:left; }}
       .metric-content td {{ border:0; padding:0; vertical-align:middle; }}
       .metric-copy {{ text-align:left; }}
       .metric-badge {{ text-align:left; padding:0 10px 0 0; }}
-      .metric-label {{ font-size:{FONT_SIZE['micro']}; font-weight:800; }}
-      .metric-value {{ color:{text}; font-size:{FONT_SIZE['brand']}; font-weight:800; }}
+      .metric-label {{ font-size:{FONT_SIZE['micro']}; font-weight:600; }}
+      .metric-value {{ color:{text}; font-size:{FONT_SIZE['heading']}; font-weight:600; }}
       .score-value {{ color:{text}; }}
-      .affinity-value {{ color:{PANEL['pink']}; }}
-      .rank-value {{ color:{PANEL['gold']}; }}
+      .affinity-value {{ color:{text}; }}
+      .rank-value {{ color:{text}; }}
 
+      .numeric-value, .metric-value, .facts-table td, .component-points, .s-chance-value, .s-chance-strong {{ font-family:"{FONT_FAMILY_MONO}"; }}
       .rank-badge-table {{ width:auto; border-collapse:separate; }}
       .rank-badge-table td {{ line-height:1; }}
       .rank-transition {{ width:auto; }}
@@ -1031,16 +1022,16 @@ def _detail_styles() -> str:
       .rank-arrow {{ color:{faint}; text-align:center; font-size:{FONT_SIZE['body']}; }}
 
       .aptitude-table {{ margin:0 0 4px 0; border:1px solid {border}; }}
-      .aptitude-table .aptitude-heading th {{ color:{muted}; background-color:{surface}; border-bottom:1px solid {border}; padding:7px 11px; font-size:{FONT_SIZE['micro']}; font-weight:800; text-align:left; }}
+      .aptitude-table .aptitude-heading th {{ color:{muted}; background-color:{surface}; border-bottom:1px solid {border}; padding:7px 11px; font-size:{FONT_SIZE['micro']}; font-weight:600; text-align:left; }}
       .aptitude-table th {{ color:{muted}; background-color:{surface_alt}; border-bottom:1px solid {border_soft}; padding:7px 10px; font-size:{FONT_SIZE['caption']}; font-weight:650; text-align:left; }}
       .aptitude-table td {{ background-color:{surface_alt}; border-bottom:1px solid {border_soft}; padding:6px 10px; vertical-align:middle; }}
       .aptitude-name {{ color:{text}; font-size:{FONT_SIZE['body']}; font-weight:700; text-align:left; }}
       .aptitude-ranks {{ text-align:center; white-space:nowrap; }}
       .aptitude-chance {{ white-space:nowrap; }}
       .aptitude-table .rank-transition td {{ background-color:transparent; border:0; padding:0; }}
-      .aptitude-table .rank-badge-table td {{ border:1px solid; padding:3px 5px; }}
-      .s-chance-value {{ color:{soft}; font-size:{FONT_SIZE['body']}; font-weight:700; }}
-      .s-chance-strong {{ color:{PANEL['gold']}; font-size:{FONT_SIZE['body']}; font-weight:800; }}
+      .aptitude-table .rank-badge-table td {{ border:0; padding:0; }}
+      .s-chance-value {{ color:{soft}; font-size:{FONT_SIZE['body']}; font-weight:600; }}
+      .s-chance-strong {{ color:{text}; font-size:{FONT_SIZE['body']}; font-weight:600; }}
       .no-chance {{ color:{faint}; }}
 
       .facts-table {{ margin:0 0 4px 0; }}
@@ -1049,7 +1040,7 @@ def _detail_styles() -> str:
       .facts-table .facts-last {{ border-bottom:0; }}
 
       .component-table {{ margin:0 0 4px 0; }}
-      .component-table th {{ color:{muted}; text-align:left; font-size:{FONT_SIZE['micro']}; font-weight:800; padding:6px 8px 6px 1px; border-bottom:1px solid {border}; }}
+      .component-table th {{ color:{muted}; text-align:left; font-size:{FONT_SIZE['micro']}; font-weight:600; padding:6px 8px 6px 1px; border-bottom:1px solid {border}; }}
       .component-table td {{ color:{soft}; font-size:{FONT_SIZE['body']}; padding:6px 8px 6px 1px; border-bottom:1px solid {border_soft}; vertical-align:middle; }}
       .component-name {{ color:{text}; }}
       .component-points {{ color:{text}; }}
@@ -1068,7 +1059,7 @@ def _detail_styles() -> str:
       .spark-families {{ margin:0 0 4px 0; background-color:{surface_alt}; border:1px solid {border}; border-top:0; }}
       .spark-families-body {{ padding:6px 8px 7px 8px; }}
       .spark-family {{ margin:6px 0 2px 0; border-bottom:1px solid {border_soft}; }}
-      .spark-family th {{ padding:4px 1px; text-align:left; font-size:{FONT_SIZE['micro']}; font-weight:800; }}
+      .spark-family th {{ padding:4px 1px; text-align:left; font-size:{FONT_SIZE['micro']}; font-weight:600; }}
       .spark-count {{ color:{faint}; font-size:{FONT_SIZE['micro']}; font-weight:600; }}
       .spark-grid {{ width:100%; margin:2px 0 3px 0; border-collapse:separate; }}
       .spark-grid-cell {{ padding:0; border:0; }}

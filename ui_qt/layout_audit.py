@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QEvent, Qt
-from PySide6.QtGui import QFont, QPainter, QPixmap, QTextTable
+from PySide6.QtGui import QPainter, QPixmap, QTextTable
 from PySide6.QtWidgets import (
     QApplication,
     QAbstractButton,
@@ -30,8 +30,8 @@ from ui_qt.lineage_view import LineageDialog
 from ui_qt.main_window import MainWindow
 from ui_qt.result_panes import OnlineResultsPane, ResultPane
 from ui_qt.presentation import online_detail_html, result_detail_html
-from ui_qt.theme import application_stylesheet, load_application_fonts
-from ui_qt.typography import FONT_FAMILY_SANS, point_size
+from ui_qt.theme import apply_application_theme, load_application_fonts
+from ui_qt.typography import application_font
 
 
 SIZES = ((1120, 720), (1366, 768), (1600, 900))
@@ -161,8 +161,7 @@ def run_audit(output_dir: Path) -> dict[str, object]:
     application = QApplication.instance() or QApplication([])
     application.setStyle("Fusion")
     load_application_fonts()
-    application.setFont(QFont(FONT_FAMILY_SANS, round(point_size("body"))))
-    application.setStyleSheet(application_stylesheet())
+    application.setFont(application_font())
     output_dir.mkdir(parents=True, exist_ok=True)
     report: dict[str, object] = {"screens": [], "issues": []}
     with tempfile.TemporaryDirectory() as temporary:
@@ -176,6 +175,11 @@ def run_audit(output_dir: Path) -> dict[str, object]:
             }
         )
         context = AppContext(store)
+        apply_application_theme(
+            application,
+            *context.appearance_preferences(),
+            application.styleHints().colorScheme(),
+        )
         window = MainWindow(context)
         window.show()
         application.processEvents()

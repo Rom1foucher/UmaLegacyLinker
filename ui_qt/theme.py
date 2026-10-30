@@ -8,7 +8,9 @@ from collections.abc import Mapping
 from functools import lru_cache
 from pathlib import Path
 
-from ui_qt.typography import FONT_FAMILY_QSS, css_point_size
+from PySide6.QtGui import QColor, QPalette
+
+from ui_qt.typography import FONT_FAMILY_QSS, FONT_FAMILY_MONO_QSS, css_point_size
 from uma_legacy_linker.paths import resource_base_dir
 
 
@@ -45,12 +47,77 @@ _RADIUS = _tokens_in("radius")
 _SIZES = _tokens_in("size")
 
 
-def _theme_colors(scheme: str) -> dict[str, str]:
+INK, WHITE = "#14171a", "#ffffff"
+
+# User accents are fixed liveries, independent of theme and semantic tokens.
+_ACCENT_CANDIDATES = {
+    "olive": "#b8bd3f",
+    "violet": "#c88ef1",
+    "cyan": "#3ebfc6",
+    "pink": "#ff2e93",
+    "red": "#c43d30",
+    "blue": "#5b93ee",
+}
+
+
+def _relative_luminance(colour: str) -> float:
+    linear = []
+    for index in (1, 3, 5):
+        channel = int(colour[index:index + 2], 16) / 255
+        linear.append(
+            channel / 12.92
+            if channel <= 0.04045
+            else ((channel + 0.055) / 1.055) ** 2.4
+        )
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def _contrast(first: str, second: str) -> float:
+    high, low = sorted(
+        (_relative_luminance(first), _relative_luminance(second)), reverse=True
+    )
+    return (high + 0.05) / (low + 0.05)
+
+
+ACCENT_PRESETS = {
+    name: colour for name, colour in _ACCENT_CANDIDATES.items()
+    if max(_contrast(INK, colour), _contrast(WHITE, colour)) >= 4.5
+}
+
+
+def _mix(first: str, second: str, weight: float) -> str:
+    return "#" + "".join(
+        f"{round(int(first[index:index + 2], 16) * weight + int(second[index:index + 2], 16) * (1 - weight)):02x}"
+        for index in (1, 3, 5)
+    )
+
+
+def accent_tokens(accent: str, theme: str) -> dict[str, str]:
+    """Derive a readable accent foreground and a theme-aware row selection."""
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", accent):
+        raise ValueError("Accent must be a six-digit hex colour.")
+    if theme not in {"light", "dark"}:
+        raise ValueError("Theme must be 'light' or 'dark'.")
+    accent = accent.lower()
+    on_accent = max((INK, WHITE), key=lambda colour: _contrast(colour, accent))
+    if _contrast(on_accent, accent) < 4.5:
+        raise ValueError("Accent must reach 4.5:1 against ink or white.")
+    return {
+        "accent": accent,
+        "on_accent": on_accent,
+        "selection": _mix(accent, _token_value("raised", theme), 0.18),
+    }
+
+
+def _theme_colors(scheme: str, accent: str = "olive") -> dict[str, str]:
     if scheme not in {"light", "dark"}:
         raise ValueError("Theme must be 'light' or 'dark'.")
+    if accent not in ACCENT_PRESETS:
+        accent = "olive"
     ink = _token_value("ink", scheme)
     surface = _token_value("surface", scheme)
     raised = _token_value("raised", scheme)
+    accents = accent_tokens(ACCENT_PRESETS[accent], scheme)
     return {
         "background": _token_value("bg", scheme),
         "sidebar": surface,
@@ -63,10 +130,9 @@ def _theme_colors(scheme: str) -> dict[str, str]:
         "text": ink,
         "muted": _token_value("ink-2", scheme),
         "subtle": _token_value("ink-3", scheme),
-        "accent": _token_value("livery-ull", scheme),
-        "accent_hover": _token_value("livery-ull", scheme),
-        "accent_dark": _token_value("livery-ull", scheme),
-        "on_accent": _token_value("on-livery", scheme),
+        **accents,
+        "accent_hover": accents["accent"],
+        "accent_dark": accents["accent"],
         "blue": _token_value("fac-blue", scheme),
         "pink": _token_value("fac-pink", scheme),
         "green": _token_value("fac-green", scheme),
@@ -94,7 +160,8 @@ def _spark_colors(colors: Mapping[str, str]) -> dict[str, tuple[str, str, str]]:
 
 
 CURRENT_SCHEME = "light"
-COLORS = _theme_colors(CURRENT_SCHEME)
+CURRENT_ACCENT = "olive"
+COLORS = _theme_colors(CURRENT_SCHEME, CURRENT_ACCENT)
 SPARK_COLORS = _spark_colors(COLORS)
 
 # Text labels make Spark semantics independent from colour perception.  The
@@ -113,33 +180,89 @@ SPARK_SEMANTIC_LABELS = {
 }
 
 
-def configure_theme(scheme: str) -> str:
+def configure_theme(scheme: str, accent: str = "olive") -> str:
     """Select one token palette before constructing application widgets."""
-    global CURRENT_SCHEME
+    global CURRENT_SCHEME, CURRENT_ACCENT
     selected = scheme if scheme in {"light", "dark"} else "light"
+    selected_accent = accent if accent in ACCENT_PRESETS else "olive"
     COLORS.clear()
-    COLORS.update(_theme_colors(selected))
+    COLORS.update(_theme_colors(selected, selected_accent))
     SPARK_COLORS.clear()
     SPARK_COLORS.update(_spark_colors(COLORS))
     CURRENT_SCHEME = selected
+    CURRENT_ACCENT = selected_accent
     return selected
+
+
+def resolve_theme_scheme(mode: str, system_scheme: object) -> str:
+    """Resolve a saved appearance mode against the operating system setting."""
+    if mode in {"light", "dark"}:
+        return mode
+    value = getattr(system_scheme, "value", system_scheme)
+    return "dark" if str(value).lower() in {"dark", "2"} else "light"
+
+
+def accent_color_for(preset: str, scheme: str | None = None) -> str:
+    """Return the fixed swatch colour; scheme is kept for API compatibility."""
+    selected = preset if preset in ACCENT_PRESETS else "olive"
+    return ACCENT_PRESETS[selected]
+
+
+def application_palette() -> QPalette:
+    """Provide semantic palette roles to Qt controls outside the QSS rules."""
+    c = COLORS
+    palette = QPalette()
+    for role, key in (
+        (QPalette.ColorRole.Window, "background"),
+        (QPalette.ColorRole.WindowText, "text"),
+        (QPalette.ColorRole.Base, "raised"),
+        (QPalette.ColorRole.AlternateBase, "surface"),
+        (QPalette.ColorRole.ToolTipBase, "raised"),
+        (QPalette.ColorRole.ToolTipText, "text"),
+        (QPalette.ColorRole.Text, "text"),
+        (QPalette.ColorRole.Button, "surface"),
+        (QPalette.ColorRole.ButtonText, "text"),
+        (QPalette.ColorRole.Highlight, "selection"),
+        (QPalette.ColorRole.HighlightedText, "text"),
+        (QPalette.ColorRole.PlaceholderText, "muted"),
+    ):
+        palette.setColor(role, QColor(c[key]))
+    return palette
+
+
+def apply_application_theme(
+    app,
+    mode: str,
+    accent: str,
+    system_scheme: object,
+) -> str:
+    """Apply a saved appearance and accent to the live Qt application."""
+    scheme = resolve_theme_scheme(mode, system_scheme)
+    configure_theme(scheme, accent)
+    app.setPalette(application_palette())
+    app.setStyleSheet(application_stylesheet())
+    return scheme
 
 
 @lru_cache(maxsize=1)
 def load_application_fonts() -> tuple[str, ...]:
-    """Register the bundled Archivo and Martian Mono variable fonts."""
+    """Register real static faces so Qt selects genuine weight outlines.
+
+    Qt 6.8 can report the requested weight of a variable face while rendering
+    its default outlines. QSS and rich text do not set explicit variable axes,
+    so use baked instances consistently across widgets, HTML and painters.
+    """
     from PySide6.QtGui import QFontDatabase
 
     font_root = resource_base_dir() / "charte-v0.5" / "fonts"
     loaded: list[str] = []
-    for filename in ("archivo.ttf", "martian-mono.ttf"):
-        path = font_root / filename
-        if not path.is_file():
-            continue
+    paths = sorted(font_root.glob("archivo-[0-9]*.ttf"))
+    paths += sorted(font_root.glob("martian-mono-[0-9]*.ttf"))
+    for path in paths:
         font_id = QFontDatabase.addApplicationFont(str(path))
         if font_id >= 0:
             loaded.extend(QFontDatabase.applicationFontFamilies(font_id))
-    return tuple(loaded)
+    return tuple(dict.fromkeys(loaded))
 
 
 def spark_style_key(factor: Mapping[str, object]) -> str:
@@ -169,24 +292,19 @@ APTITUDE_COLORS = {
     "other": "#6c6870",
 }
 
-# Rank badges are game data, not application chrome.  They keep their familiar
-# rank colours while the surrounding panels follow the selected theme.
-RANK_BADGE_COLORS = {
-    "S": ("#e6b72c", "#7a5200", "#2b1b00"),
-    "A": ("#b84b17", "#74300e", "#fff7ec"),
-    "B": ("#9b2b59", "#661a39", "#fff4f8"),
-    "C": ("#39772b", "#23551a", "#f6fff1"),
-    "D": ("#2d6f9f", "#1b4c72", "#f2f9ff"),
-    "E": ("#5c4b99", "#3d326d", "#faf7ff"),
-    "F": ("#4b426e", "#302947", "#f8f6ff"),
-    "G": ("#555d68", "#343a42", "#ffffff"),
-    "unknown": ("#59616d", "#363d46", "#ffffff"),
-}
-
-
-def application_stylesheet(scheme: str | None = None) -> str:
+def application_stylesheet(
+    scheme: str | None = None,
+    accent: str | None = None,
+) -> str:
     if scheme is not None:
-        configure_theme(scheme)
+        configure_theme(scheme, accent or CURRENT_ACCENT)
+    elif accent is not None:
+        configure_theme(CURRENT_SCHEME, accent)
+    icons = resource_base_dir() / "control-icons"
+    up_arrow = (icons / f"control-up-{CURRENT_SCHEME}.svg").as_posix()
+    down_arrow = (icons / f"control-down-{CURRENT_SCHEME}.svg").as_posix()
+    up_disabled = (icons / f"control-up-{CURRENT_SCHEME}-disabled.svg").as_posix()
+    down_disabled = (icons / f"control-down-{CURRENT_SCHEME}-disabled.svg").as_posix()
     c = COLORS
     radius_control = _RADIUS["radius-1"]
     radius_panel = _RADIUS["radius-0"]
@@ -236,7 +354,7 @@ def application_stylesheet(scheme: str | None = None) -> str:
         font-size: {css_point_size("body_large")};
         padding: 2px 1px 5px 1px;
     }}
-    QLabel#pill, QLabel#pillAccent, QLabel#pillWarning {{
+    QLabel#pill, QLabel#pillAccent, QLabel#pillWarning, QLabel#pillInfo {{
         background: {c['raised']};
         border: 1px solid {c['border']};
         border-radius: {radius_panel};
@@ -245,8 +363,15 @@ def application_stylesheet(scheme: str | None = None) -> str:
         font-weight: 650;
     }}
     QLabel#pill {{ color: {c['muted']}; }}
-    QLabel#pillAccent {{ color: {c['success']}; }}
+    QFrame#statusPlate {{ background: {c['raised']}; border: 1px solid {c['border']}; }}
+    QLabel#statusPlateCode, QLabel#statusPlateValue {{ padding: 3px 6px; font-size: {css_point_size('micro')}; }}
+    QLabel#statusPlateCode {{ color: {c['muted']}; }}
+    QFrame#statusPlateSeparator {{ background: {c['border']}; border: 0; }}
+    QLabel#statusPlateValue {{ color: {c['text']}; font-family: {FONT_FAMILY_MONO_QSS}; }}
+    QLabel#pillAccent {{ color: {c['text']}; }}
+    QLabel#pillInfo {{ color: {c['info']}; border: 1px solid {c['border']}; padding: 3px 7px 3px 18px; }}
     QLabel#pillWarning {{ color: {c['warning']}; }}
+    QLabel#pillWarning[squareBadge="true"] {{ padding-left: 18px; }}
     QLabel#metric {{ font-size: {css_point_size("brand")}; font-weight: 700; }}
     QFrame#card, QFrame#panel, QGroupBox {{
         background: {c['surface']};
@@ -320,17 +445,37 @@ def application_stylesheet(scheme: str | None = None) -> str:
     QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled {{
         color: {c['subtle']}; background: {c['surface']}; border-color: {c['line']};
     }}
+    QSpinBox, QDoubleSpinBox {{ padding-right: 32px; }}
+    QSpinBox::up-button, QDoubleSpinBox::up-button {{
+        subcontrol-origin: border; subcontrol-position: top right; width: 26px;
+        background: {c['surface']}; border-left: 1px solid {c['border']}; border-bottom: 1px solid {c['line']};
+    }}
+    QSpinBox::down-button, QDoubleSpinBox::down-button {{
+        subcontrol-origin: border; subcontrol-position: bottom right; width: 26px;
+        background: {c['surface']}; border-left: 1px solid {c['border']};
+    }}
+    QSpinBox::up-button:hover, QSpinBox::down-button:hover,
+    QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover {{ background: {c['selection']}; }}
+    QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {{ image: url("{up_arrow}"); width: 16px; height: 16px; }}
+    QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {{ image: url("{down_arrow}"); width: 16px; height: 16px; }}
+    QSpinBox::up-arrow:disabled, QSpinBox::up-arrow:off,
+    QDoubleSpinBox::up-arrow:disabled, QDoubleSpinBox::up-arrow:off {{ image: url("{up_disabled}"); }}
+    QSpinBox::down-arrow:disabled, QSpinBox::down-arrow:off,
+    QDoubleSpinBox::down-arrow:disabled, QDoubleSpinBox::down-arrow:off {{ image: url("{down_disabled}"); }}
+    QHeaderView::up-arrow {{ image: url("{up_arrow}"); width: 16px; height: 16px; }}
+    QHeaderView::down-arrow {{ image: url("{down_arrow}"); width: 16px; height: 16px; }}
+    QComboBox::down-arrow {{ image: url("{down_arrow}"); width: 16px; height: 16px; }}
     QComboBox::drop-down {{ border: none; width: 24px; }}
     QComboBox QAbstractItemView, QAbstractItemView#comboPopup {{
         background: {c['raised']}; color: {c['text']};
-        border: 1px solid {c['border']}; selection-background-color: {c['accent']};
-        selection-color: {c['on_accent']}; outline: none;
+        border: 1px solid {c['border']}; selection-background-color: {c['selection']};
+        selection-color: {c['text']}; outline: none;
     }}
     QComboBox QAbstractItemView::item, QAbstractItemView#comboPopup::item {{
         min-height: 25px; padding: 4px 7px; background: {c['raised']}; color: {c['text']};
     }}
     QComboBox QAbstractItemView::item:selected, QAbstractItemView#comboPopup::item:selected {{
-        background: {c['accent']}; color: {c['on_accent']};
+        background: {c['selection']}; color: {c['text']};
     }}
     QCheckBox, QRadioButton {{
         spacing: 7px; color: {c['text']}; border: 1px solid transparent;
@@ -359,7 +504,7 @@ def application_stylesheet(scheme: str | None = None) -> str:
         border: 1px solid {c['border']}; border-radius: {radius_panel}; padding: 4px;
     }}
     QListWidget::item {{ padding: 7px; border-bottom: 1px solid {c['line']}; }}
-    QListWidget::item:selected {{ background: {c['accent']}; color: {c['on_accent']}; }}
+    QListWidget::item:selected {{ background: {c['selection']}; color: {c['text']}; }}
     QListWidget:focus {{ border: 2px solid {c['focus']}; }}
     QTabWidget::pane {{ border: 1px solid {c['line']}; background: {c['surface']}; top: -1px; }}
     QTabBar::tab {{
@@ -375,14 +520,14 @@ def application_stylesheet(scheme: str | None = None) -> str:
     }}
     QTabBar#resultFamilyTabs::tab:hover {{ color: {c['text']}; background: {c['raised']}; border-color: {c['border']}; }}
     QTabBar#resultFamilyTabs::tab:selected {{
-        color: {c['on_accent']}; background: {c['accent']}; border-color: {c['text']};
-        border-bottom: 2px solid {c['text']}; font-weight: 700;
+        color: {c['text']}; background: {c['raised']}; border-color: {c['line']};
+        border-bottom: 3px solid {c['accent']}; font-weight: 700;
     }}
-    QTabBar#resultFamilyTabs::tab:selected:focus {{ border: 2px solid {c['focus']}; border-bottom: 2px solid {c['focus']}; }}
+    QTabBar#resultFamilyTabs::tab:selected:focus {{ border: 2px solid {c['focus']}; border-bottom: 3px solid {c['accent']}; }}
     QTableView {{
         color: {c['text']}; background: {c['raised']}; alternate-background-color: {c['surface']};
         border: 1px solid {c['border']}; gridline-color: {c['line']};
-        selection-background-color: {c['accent']}; selection-color: {c['on_accent']}; outline: none;
+        selection-background-color: {c['selection']}; selection-color: {c['text']}; outline: none;
     }}
     QTableView::item {{ padding: 5px 7px; border-bottom: 1px solid {c['line']}; }}
     QTableView:focus {{ border: 2px solid {c['focus']}; }}
@@ -392,7 +537,7 @@ def application_stylesheet(scheme: str | None = None) -> str:
     }}
     QTreeWidget#weightsTree::item {{ min-height: 25px; padding: 2px 5px; border-bottom: 1px solid {c['line']}; }}
     QTreeWidget#weightsTree::item:hover {{ background: {c['surface']}; }}
-    QTreeWidget#weightsTree::item:selected {{ background: {c['accent']}; color: {c['on_accent']}; }}
+    QTreeWidget#weightsTree::item:selected {{ background: {c['selection']}; color: {c['text']}; }}
     QTreeWidget#weightsTree::branch {{ background: transparent; }}
     QTreeWidget#weightsTree:focus {{ border: 2px solid {c['focus']}; }}
     QFrame#weightsToolbar {{ background: {c['surface']}; border: 1px solid {c['line']}; border-radius: {radius_panel}; }}
@@ -400,9 +545,10 @@ def application_stylesheet(scheme: str | None = None) -> str:
         background: {c['surface']}; border: 1px solid {c['line']}; border-radius: {radius_panel};
     }}
     QHeaderView::section {{
+        font-size: {css_point_size("micro")};
         background: {c['surface']}; color: {c['text']}; border: none;
         border-right: 1px solid {c['line']}; border-bottom: 2px solid {c['text']};
-        padding: 8px 7px; font-weight: 650;
+        padding: 8px 7px; font-weight: 600;
     }}
     QTableCornerButton::section {{ background: {c['surface']}; border: none; border-bottom: 2px solid {c['text']}; }}
     QTextBrowser, QPlainTextEdit {{
@@ -414,7 +560,7 @@ def application_stylesheet(scheme: str | None = None) -> str:
     QToolButton:hover {{ background: {c['surface']}; border-color: {c['line']}; }}
     QMenu {{ color: {c['text']}; background: {c['raised']}; border: 1px solid {c['border']}; padding: 3px; }}
     QMenu::item {{ padding: 5px 24px 5px 8px; }}
-    QMenu::item:selected {{ background: {c['accent']}; color: {c['on_accent']}; }}
+    QMenu::item:selected {{ background: {c['selection']}; color: {c['text']}; }}
     QProgressBar {{
         background: {c['raised']}; border: 1px solid {c['border']}; border-radius: {radius_panel};
         text-align: center; min-height: 8px; max-height: 8px;

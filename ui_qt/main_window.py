@@ -8,6 +8,7 @@ from PySide6.QtCore import QSize, QThreadPool, Slot
 from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QButtonGroup,
+    QApplication,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -29,7 +30,8 @@ from ui_qt.components import ThemedComboBox
 from ui_qt.context import AppContext
 from uma_legacy_linker.application import APP_NAME, APP_VERSION
 from ui_qt.icon_catalog import stateful_icon
-from ui_qt.theme import COLORS
+from ui_qt.presentation import refresh_theme_palette
+from ui_qt.theme import COLORS, apply_application_theme
 
 NAV_ICON_SIZE = QSize(18, 18)
 NAV_ICON_KEYS = {
@@ -73,6 +75,14 @@ class MainWindow(QMainWindow):
             "tools": ToolsPage,
         }
         self._shortcuts: list[QShortcut] = []
+        self.context.appearance_changed.connect(self._appearance_changed)
+        self._apply_appearance()
+        application = QApplication.instance()
+        if application is not None:
+            style_hints = application.styleHints()
+            color_scheme_changed = getattr(style_hints, "colorSchemeChanged", None)
+            if color_scheme_changed is not None:
+                color_scheme_changed.connect(self._system_color_scheme_changed)
 
         self.setWindowTitle(f"{APP_NAME} {APP_VERSION}")
         self.resize(1460, 940)
@@ -209,6 +219,38 @@ class MainWindow(QMainWindow):
 
     def _language_changed(self, _language: str) -> None:
         self.retranslate()
+
+    @Slot(str, str)
+    def _appearance_changed(self, _mode: str, _accent: str) -> None:
+        self._apply_appearance()
+
+    @Slot(object)
+    def _system_color_scheme_changed(self, _scheme: object) -> None:
+        if self.context.ui_theme_mode == "system":
+            self._apply_appearance()
+
+    def _apply_appearance(self) -> None:
+        application = QApplication.instance()
+        if application is None:
+            return
+        scheme = application.styleHints().colorScheme()
+        mode, accent = self.context.appearance_preferences()
+        apply_application_theme(application, mode, accent, scheme)
+        refresh_theme_palette()
+        for key, button in self._nav_buttons.items():
+            button.setIcon(
+                stateful_icon(
+                    NAV_ICON_KEYS[key],
+                    off_color=COLORS["muted"],
+                    on_color=COLORS["on_accent"],
+                    size=NAV_ICON_SIZE.width(),
+                )
+            )
+        for page in self._pages.values():
+            refresh = getattr(page, "retranslate", None)
+            if callable(refresh):
+                refresh()
+        self.update()
 
     def _ensure_page(self, key: str) -> QWidget:
         existing = self._pages.get(key)

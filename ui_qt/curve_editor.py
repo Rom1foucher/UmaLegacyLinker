@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 from ui_qt.accessibility import describe_control
 from ui_qt.table_typography import enable_tabular_numbers
 from ui_qt.theme import COLORS
-from ui_qt.typography import point_size
+from ui_qt.typography import enable_text_antialiasing, point_size
 
 
 class CurveCanvas(QWidget):
@@ -79,6 +79,7 @@ class CurveCanvas(QWidget):
     def paintEvent(self, _event) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        enable_text_antialiasing(painter)
         rect = self._plot_rect()
 
         grid_pen = QPen(QColor(COLORS["line"]), 1)

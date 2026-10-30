@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Sequence
 
 from PySide6.QtCore import QEvent, QObject, Qt, Signal
-from PySide6.QtGui import QColor, QPalette, QPixmap
+from PySide6.QtGui import QColor, QPalette, QPixmap, QPainter
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QAbstractScrollArea,
@@ -26,6 +26,55 @@ from PySide6.QtWidgets import (
 
 from ui_qt.accessibility import describe_control
 from ui_qt.theme import COLORS
+
+
+class InfoBadge(QLabel):
+    """State label with a geometric square independent of font fallback."""
+    def paintEvent(self, event):  # noqa: N802
+        super().paintEvent(event)
+        painter = QPainter(self)
+        key = "warning" if self.objectName() == "pillWarning" else "info"
+        painter.fillRect(6, self.height() // 2 - 3, 7, 7, QColor(COLORS[key]))
+        painter.end()
+
+
+class StatusPlate(QFrame):
+    """Compact code/value plate; retain the original status for accessibility."""
+    def __init__(self, code: str, parent=None):
+        super().__init__(parent)
+        self.code = code
+        self._text = ""
+        self.setObjectName("statusPlate")
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        self.code_label = QLabel(code)
+        self.code_label.setObjectName("statusPlateCode")
+        self.value_label = QLabel()
+        self.value_label.setObjectName("statusPlateValue")
+        layout.addWidget(self.code_label)
+        divider = QFrame(self)
+        divider.setObjectName("statusPlateSeparator")
+        divider.setFixedWidth(1)
+        layout.addWidget(divider)
+        layout.addWidget(self.value_label)
+
+    def setText(self, text: str):  # noqa: N802
+        self._text = text
+        parts = text.split(" · ")
+        value = parts[0] if self.code == "source" else parts[-1]
+        if self.code == "màj":
+            from datetime import datetime
+            try:
+                value = datetime.fromisoformat(value).strftime("%d/%m %H:%M")
+            except ValueError:
+                pass
+        self.value_label.setText(value)
+        self.setAccessibleName(f"{self.code}: {text}")
+        self.setToolTip(text)
+
+    def text(self):
+        return self._text
 
 
 class NoWheelFilter(QObject):
@@ -100,8 +149,8 @@ def _apply_combo_popup_palette(view: QAbstractItemView) -> None:
     palette.setColor(QPalette.ColorRole.Window, QColor(COLORS["surface_alt"]))
     palette.setColor(QPalette.ColorRole.Text, QColor(COLORS["text"]))
     palette.setColor(QPalette.ColorRole.WindowText, QColor(COLORS["text"]))
-    palette.setColor(QPalette.ColorRole.Highlight, QColor(COLORS["accent"]))
-    palette.setColor(QPalette.ColorRole.HighlightedText, QColor(COLORS["on_accent"]))
+    palette.setColor(QPalette.ColorRole.Highlight, QColor(COLORS["selection"]))
+    palette.setColor(QPalette.ColorRole.HighlightedText, QColor(COLORS["text"]))
     view.setPalette(palette)
 
 
@@ -401,8 +450,9 @@ class SummarySection(CollapsibleSection):
 
     def __init__(self, title: str, parent=None, *, resettable: bool = False):
         super().__init__(title, parent)
-        self.modified = QLabel("")
-        self.modified.setObjectName("pillAccent")
+        self.modified = InfoBadge("")
+        self.modified.setProperty("squareBadge", True)
+        self.modified.setObjectName("pillInfo")
         self.modified.setVisible(False)
         # Visibility is configured before layout insertion. A parentless
         # visible widget becomes a native top-level window during construction.
@@ -501,7 +551,7 @@ class SummarySection(CollapsibleSection):
         """
         self.modified.setText(label)
         self.modified.setVisible(bool(modified and label))
-        object_name = "pillWarning" if warning else "pillAccent"
+        object_name = "pillWarning" if warning else "pillInfo"
         if self.modified.objectName() != object_name:
             self.modified.setObjectName(object_name)
             self.modified.style().unpolish(self.modified)

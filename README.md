@@ -128,7 +128,17 @@ py -m pip install -r requirements-qt.txt
 py qt_app.py
 ```
 
-`run.bat` starts the same interface. Headless linking, catalogue generation, local ranking and Transfer Helper are available through:
+`run.bat` starts the same interface using the Python on PATH (including an activated
+virtual environment), then its `pythonw.exe` sibling to avoid a lingering console.
+Source and packaged Windows launches use DirectWrite by default; explicit Qt
+platform overrides are respected. To inspect font loading, the actual TTF weights,
+Python/Qt versions, Windows smoothing settings and screen DPI:
+
+```powershell
+python qt_app.py --diagnose-fonts > font-diagnostics.json
+```
+
+Headless linking, catalogue generation, local ranking and Transfer Helper are available through:
 
 ```powershell
 py cli.py --help

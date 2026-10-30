@@ -51,6 +51,7 @@ from ui_qt.accessibility import describe_control, label_control
 from ui_qt.asset_catalog import trainee_image_url
 from ui_qt.avatar import circular_avatar
 from ui_qt.components import (
+    StatusPlate,
     PageHeader,
     SearchableComboBox,
     SummarySection,
@@ -305,8 +306,7 @@ class SearchPage(QWidget):
         self.local_gp_pairs_button = QPushButton("")
         self.options_button = QPushButton("")
         self.open_button = QPushButton("")
-        self.result_badge = QLabel("")
-        self.result_badge.setObjectName("pillAccent")
+        self.result_badge = StatusPlate("source")
         self.result_badge.setVisible(False)
         # Stated in words next to the result, not only as a tab glyph: the
         # question "does this still match my settings?" is asked while reading
@@ -314,8 +314,7 @@ class SearchPage(QWidget):
         self.stale_badge = QLabel("")
         self.stale_badge.setObjectName("pillWarning")
         self.stale_badge.setVisible(False)
-        self.provenance_badge = QLabel("")
-        self.provenance_badge.setObjectName("pill")
+        self.provenance_badge = StatusPlate("màj")
         self.provenance_badge.setVisible(False)
         self.results_context = muted_label("")
         self.online_badge = QLabel("")
@@ -1579,6 +1578,7 @@ class SearchPage(QWidget):
 
     def retranslate(self) -> None:
         t = self.context.t
+        self.provenance_badge.code_label.setText("màj" if self.context.language == "fr" else "upd")
         self.header.set_text(
             t("Recherche de lignées"),
             t(

@@ -86,7 +86,7 @@ def _raw_svg(key: str) -> bytes:
 
 
 @lru_cache(maxsize=None)
-def tinted_pixmap(key: str, color: str, size: int = DEFAULT_SIZE) -> QPixmap:
+def tinted_pixmap(key: str, color: str, size: int = DEFAULT_SIZE, dpr: float = 1.0) -> QPixmap:
     """Render a tintable SVG for ``key`` at ``size`` px in ``color``.
 
     Lucide draws with ``stroke="currentColor"``; Qt's SVG renderer does not
@@ -98,7 +98,8 @@ def tinted_pixmap(key: str, color: str, size: int = DEFAULT_SIZE) -> QPixmap:
     if key not in ICON_FILES:
         raise KeyError(f"{key!r} is not a tintable icon; use native_icon() instead")
     renderer = QSvgRenderer(QByteArray(_raw_svg(key)))
-    pixmap = QPixmap(size, size)
+    pixmap = QPixmap(round(size * dpr), round(size * dpr))
+    pixmap.setDevicePixelRatio(dpr)
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -111,17 +112,21 @@ def tinted_pixmap(key: str, color: str, size: int = DEFAULT_SIZE) -> QPixmap:
 
 def icon(key: str, color: str, size: int = DEFAULT_SIZE) -> QIcon:
     """A flat, single-colour :class:`QIcon` for ``key``."""
-    return QIcon(tinted_pixmap(key, color, size))
+    result = QIcon()
+    for dpr in (1.0, 1.25, 1.5, 1.75, 2.0, 3.0):
+        result.addPixmap(tinted_pixmap(key, color, size, dpr))
+    return result
 
 
 @lru_cache(maxsize=None)
-def native_pixmap(key: str, size: int = DEFAULT_SIZE) -> QPixmap:
+def native_pixmap(key: str, size: int = DEFAULT_SIZE, dpr: float = 1.0) -> QPixmap:
     """Render a fixed-palette SVG exactly as authored."""
 
     if key not in FIXED_ICON_FILES:
         raise KeyError(f"{key!r} is not a fixed-palette icon; use icon() instead")
     renderer = QSvgRenderer(QByteArray(_raw_svg(key)))
-    pixmap = QPixmap(size, size)
+    pixmap = QPixmap(round(size * dpr), round(size * dpr))
+    pixmap.setDevicePixelRatio(dpr)
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -133,7 +138,10 @@ def native_pixmap(key: str, size: int = DEFAULT_SIZE) -> QPixmap:
 def native_icon(key: str, size: int = DEFAULT_SIZE) -> QIcon:
     """Return a :class:`QIcon` for a fixed-palette domain badge."""
 
-    return QIcon(native_pixmap(key, size))
+    result = QIcon()
+    for dpr in (1.0, 1.25, 1.5, 1.75, 2.0, 3.0):
+        result.addPixmap(native_pixmap(key, size, dpr))
+    return result
 
 
 def stateful_icon(
@@ -151,6 +159,7 @@ def stateful_icon(
     icon carries both.
     """
     result = QIcon()
-    result.addPixmap(tinted_pixmap(key, off_color, size), QIcon.Mode.Normal, QIcon.State.Off)
-    result.addPixmap(tinted_pixmap(key, on_color, size), QIcon.Mode.Normal, QIcon.State.On)
+    for dpr in (1.0, 1.25, 1.5, 1.75, 2.0, 3.0):
+        result.addPixmap(tinted_pixmap(key, off_color, size, dpr), QIcon.Mode.Normal, QIcon.State.Off)
+        result.addPixmap(tinted_pixmap(key, on_color, size, dpr), QIcon.Mode.Normal, QIcon.State.On)
     return result

@@ -11,6 +11,7 @@ from PySide6.QtCore import QObject, Signal
 from uma_legacy_linker.i18n import normalise_language, translate_text
 from uma_legacy_linker.secret_store import resolve_api_key, save_api_key
 from uma_legacy_linker.uma_moe import DEFAULT_API_BASE
+from ui_qt.theme import ACCENT_PRESETS
 from uma_legacy_linker.application import (
     SettingsStore,
     active_course_overrides_path,
@@ -206,6 +207,7 @@ class AppContext(QObject):
     online_options_changed = Signal()
     lineage_changed = Signal(object)
     language_changed = Signal(str)
+    appearance_changed = Signal(str, str)
 
     def __init__(self, store: SettingsStore | None = None, parent=None):
         super().__init__(parent)
@@ -224,6 +226,10 @@ class AppContext(QObject):
         resolved_course = active_course_overrides_path(configured_course)
         self.course_overrides_path = str(resolved_course) if resolved_course else ""
         self.language = normalise_language(self.store.get("ui_language"))
+        mode = self.store.get("ui_theme_mode", "system")
+        self.ui_theme_mode = mode if mode in {"system", "light", "dark"} else "system"
+        accent = self.store.get("ui_theme_accent", "olive")
+        self.ui_theme_accent = accent if accent in ACCENT_PRESETS else "olive"
         self.uma_moe_api_base = (
             self.store.get("uma_moe_base", DEFAULT_API_BASE) or DEFAULT_API_BASE
         ).strip()
@@ -261,6 +267,24 @@ class AppContext(QObject):
 
     def t(self, text: object) -> str:
         return str(translate_text(str(text), self.language))
+
+    def appearance_preferences(self) -> tuple[str, str]:
+        return self.ui_theme_mode, self.ui_theme_accent
+
+    def update_appearance(
+        self,
+        *,
+        theme_mode: str | None = None,
+        accent: str | None = None,
+    ) -> None:
+        mode = theme_mode if theme_mode in {"system", "light", "dark"} else self.ui_theme_mode
+        selected_accent = accent if accent in ACCENT_PRESETS else self.ui_theme_accent
+        if (mode, selected_accent) == self.appearance_preferences():
+            return
+        self.ui_theme_mode = mode
+        self.ui_theme_accent = selected_accent
+        self.store.update({"ui_theme_mode": mode, "ui_theme_accent": selected_accent})
+        self.appearance_changed.emit(mode, selected_accent)
 
     def update_paths(
         self,

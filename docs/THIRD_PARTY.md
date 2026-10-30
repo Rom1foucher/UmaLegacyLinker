@@ -30,7 +30,7 @@ third-party material.
 | PyInstaller | Build tool | Installed only for builds | Bootloader and runtime support are embedded; the build package itself is not shipped | GPL-2.0-or-later with Bootloader Exception; runtime hooks under Apache-2.0 |
 | Lucide icons | Vendored SVG UI chrome | Nine SVG files | The same nine SVG files | ISC, with four Feather-derived icons under MIT |
 | Domain badges | Project-maintained SVGs | Twelve SVG files | The same twelve SVG files | Project-authored; GPL-3.0-only |
-| Archivo and Martian Mono | UI typefaces from the shared v0.5 design tokens | Variable TTFs plus OFL notices | The same TTFs and notices | SIL Open Font License 1.1 |
+| Archivo and Martian Mono | UI typefaces from the shared v0.5 design tokens | Source variable TTFs, static instances and OFL notices | The same TTFs and notices | SIL Open Font License 1.1 |
 | GameTora images | Remote, on-demand artwork | No images vendored | No images pre-bundled; requested files may enter the user's cache | Game and image rights remain with their respective holders |
 | uma.moe | Remote API and optional imported data | No service code or dataset vendored | No service code or dataset pre-bundled | Service-controlled terms and availability |
 | UmaExtractor / umadump | Separately installed extraction tools | Not vendored | Not bundled | Each project's own licence and warnings |
@@ -117,10 +117,12 @@ separate from the Lucide/Feather SVG assets below.
 
 ## Bundled typefaces
 
-The Qt interface uses the variable Archivo sans-serif and Martian Mono typefaces from the shared
-v0.5 design package. Their WOFF2 source files were converted to TrueType containers for Qt font
-loading. Variable axes and outlines are retained; family-name records are normalized to expose the
-intended font families in Qt. The applicable SIL Open Font License 1.1 texts are shipped beside the
+The Qt interface uses Archivo sans-serif and Martian Mono from the shared v0.5 design package.
+The original variable TTFs are retained as sources. The runtime loads static weight instances,
+generated with `python scripts/build_charte_static_fonts.py` (requires fontTools for generation
+only), to ensure genuine outlines are selected by Qt widgets, QSS and rich text on Windows.
+Archivo text uses native width 100; Martian Mono uses the charter's native width 87.5.
+No runtime font stretching is applied. The applicable SIL Open Font License 1.1 texts are shipped beside the
 font files in [`resources/charte-v0.5/fonts/`](../resources/charte-v0.5/fonts/).
 
 ## Vendored SVG icons
@@ -358,3 +360,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+The rank badges in `resources/rank-badges/` are the supplied charter SVG artwork.
+Their Archivo 800 letters are converted to paths; rendering requires no additional
+font. The supplied README and `couleurs.json` document the dark, small light and
+large light variants and their contrast values. The SVGs and metadata are shipped
+in the Qt bundle alongside the Archivo OFL notice.

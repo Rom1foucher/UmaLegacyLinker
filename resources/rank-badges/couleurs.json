@@ -1,0 +1,194 @@
+{
+  "S": {
+    "jeu": "#e9bc41",
+    "sombre": {
+      "plaque": "#14171a",
+      "liseré": "#89722f",
+      "lettre": "#e9bc41"
+    },
+    "clair_petit": {
+      "plaque": "#f8ebc6",
+      "lettre": "#7a662d",
+      "contraste": 4.7
+    },
+    "clair_grand": {
+      "plaque": "#f8ebc6",
+      "lettre": "#e9bc41",
+      "contour": "#655629",
+      "contraste_contour": 6.1
+    },
+    "sombre_petit": {
+      "plaque": "#37352a",
+      "lettre": "#e9bc41",
+      "contraste": 6.9
+    }
+  },
+  "A": {
+    "jeu": "#fa924e",
+    "sombre": {
+      "plaque": "#14171a",
+      "liseré": "#925b37",
+      "lettre": "#fa924e"
+    },
+    "clair_petit": {
+      "plaque": "#fedeca",
+      "lettre": "#905936",
+      "contraste": 4.5
+    },
+    "clair_grand": {
+      "plaque": "#fedeca",
+      "lettre": "#fa924e",
+      "contour": "#6b462e",
+      "contraste_contour": 6.5
+    },
+    "sombre_petit": {
+      "plaque": "#39302c",
+      "lettre": "#fa924e",
+      "contraste": 5.7
+    }
+  },
+  "B": {
+    "jeu": "#f981a8",
+    "sombre": {
+      "plaque": "#14171a",
+      "liseré": "#925168",
+      "lettre": "#f981a8"
+    },
+    "clair_petit": {
+      "plaque": "#fdd9e5",
+      "lettre": "#905067",
+      "contraste": 4.6
+    },
+    "clair_grand": {
+      "plaque": "#fdd9e5",
+      "lettre": "#f981a8",
+      "contour": "#6b3f50",
+      "contraste_contour": 6.6
+    },
+    "sombre_petit": {
+      "plaque": "#392e36",
+      "lettre": "#f981a8",
+      "contraste": 5.4
+    }
+  },
+  "C": {
+    "jeu": "#89df6e",
+    "sombre": {
+      "plaque": "#14171a",
+      "liseré": "#548548",
+      "lettre": "#89df6e"
+    },
+    "clair_petit": {
+      "plaque": "#dcf5d4",
+      "lettre": "#4a7341",
+      "contraste": 4.7
+    },
+    "clair_grand": {
+      "plaque": "#dcf5d4",
+      "lettre": "#89df6e",
+      "contour": "#40633a",
+      "contraste_contour": 5.9
+    },
+    "sombre_petit": {
+      "plaque": "#2c3a30",
+      "lettre": "#89df6e",
+      "contraste": 7.3
+    }
+  },
+  "D": {
+    "jeu": "#73c3f9",
+    "sombre": {
+      "plaque": "#14171a",
+      "liseré": "#487695",
+      "lettre": "#73c3f9"
+    },
+    "clair_petit": {
+      "plaque": "#d5edfd",
+      "lettre": "#446d8a",
+      "contraste": 4.6
+    },
+    "clair_grand": {
+      "plaque": "#d5edfd",
+      "lettre": "#73c3f9",
+      "contour": "#38586f",
+      "contraste_contour": 6.2
+    },
+    "sombre_petit": {
+      "plaque": "#293640",
+      "lettre": "#73c3f9",
+      "contraste": 6.4
+    }
+  },
+  "E": {
+    "jeu": "#da81f4",
+    "sombre": {
+      "plaque": "#14171a",
+      "liseré": "#815192",
+      "lettre": "#da81f4"
+    },
+    "clair_petit": {
+      "plaque": "#f4d9fc",
+      "lettre": "#7f5090",
+      "contraste": 4.7
+    },
+    "clair_grand": {
+      "plaque": "#f4d9fc",
+      "lettre": "#da81f4",
+      "contour": "#5f3f6d",
+      "contraste_contour": 6.7
+    },
+    "sombre_petit": {
+      "plaque": "#352e40",
+      "lettre": "#da81f4",
+      "contraste": 5.2
+    }
+  },
+  "F": {
+    "jeu": "#ac9fe7",
+    "sombre": {
+      "plaque": "#14171a",
+      "liseré": "#68628b",
+      "lettre": "#ac9fe7"
+    },
+    "clair_petit": {
+      "plaque": "#e6e2f8",
+      "lettre": "#666089",
+      "contraste": 4.6
+    },
+    "clair_grand": {
+      "plaque": "#e6e2f8",
+      "lettre": "#ac9fe7",
+      "contour": "#4e4b68",
+      "contraste_contour": 6.6
+    },
+    "sombre_petit": {
+      "plaque": "#30323e",
+      "lettre": "#ac9fe7",
+      "contraste": 5.4
+    }
+  },
+  "G": {
+    "jeu": "#b5b5b5",
+    "sombre": {
+      "plaque": "#14171a",
+      "liseré": "#6d6e6f",
+      "lettre": "#b5b5b5"
+    },
+    "clair_petit": {
+      "plaque": "#e9e9e9",
+      "lettre": "#68696b",
+      "contraste": 4.5
+    },
+    "clair_grand": {
+      "plaque": "#e9e9e9",
+      "lettre": "#b5b5b5",
+      "contour": "#515355",
+      "contraste_contour": 6.4
+    },
+    "sombre_petit": {
+      "plaque": "#313538",
+      "lettre": "#b5b5b5",
+      "contraste": 6.0
+    }
+  }
+}

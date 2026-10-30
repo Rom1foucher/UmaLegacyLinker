@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import os
 
+from PySide6.QtGui import QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
     QCheckBox,
+    QComboBox,
     QLabel,
     QLineEdit,
     QMessageBox,
@@ -20,6 +22,7 @@ from uma_legacy_linker.secret_store import SecretStoreError
 from ui_qt.accessibility import describe_control, label_control
 from ui_qt.components import PageHeader, muted_label, section_label
 from ui_qt.context import AppContext
+from ui_qt.theme import ACCENT_PRESETS, accent_color_for
 
 
 class ToolsPage(QWidget):
@@ -37,6 +40,30 @@ class ToolsPage(QWidget):
         root.setSpacing(14)
         self.header = PageHeader("", "")
         root.addWidget(self.header)
+
+        self.appearance_panel = QFrame()
+        self.appearance_panel.setObjectName("panel")
+        appearance = QGridLayout(self.appearance_panel)
+        appearance.setContentsMargins(18, 16, 18, 16)
+        appearance.setHorizontalSpacing(12)
+        appearance.setVerticalSpacing(8)
+        self.appearance_title = section_label("")
+        self.appearance_hint = muted_label("")
+        self.theme_label = QLabel("")
+        self.theme_combo = QComboBox()
+        self.theme_combo.setObjectName("themeMode")
+        self.accent_label = QLabel("")
+        self.accent_combo = QComboBox()
+        self.accent_combo.setObjectName("themeAccent")
+        self.accent_combo.setIconSize(QPixmap(14, 14).size())
+        appearance.addWidget(self.appearance_title, 0, 0, 1, 2)
+        appearance.addWidget(self.appearance_hint, 1, 0, 1, 2)
+        appearance.addWidget(self.theme_label, 2, 0)
+        appearance.addWidget(self.theme_combo, 2, 1)
+        appearance.addWidget(self.accent_label, 3, 0)
+        appearance.addWidget(self.accent_combo, 3, 1)
+        appearance.setColumnStretch(1, 1)
+        root.addWidget(self.appearance_panel)
 
         self.integration_panel = QFrame()
         self.integration_panel.setObjectName("panel")
@@ -76,6 +103,8 @@ class ToolsPage(QWidget):
 
         self.show_key.clicked.connect(self._toggle_key)
         self.save_integration_button.clicked.connect(self.save_integration)
+        self.theme_combo.currentIndexChanged.connect(self._theme_selected)
+        self.accent_combo.currentIndexChanged.connect(self._accent_selected)
         context.integration_changed.connect(self._sync_integration)
         context.language_changed.connect(self._language_changed)
         self.retranslate()
@@ -89,6 +118,45 @@ class ToolsPage(QWidget):
             t("Paramètres"),
             t("Configure les intégrations stables et retrouve les outils techniques secondaires."),
         )
+        self.appearance_title.setText(t("Apparence"))
+        self.appearance_hint.setText(
+            t("Choisis le thème visuel et sa couleur d’accent. Les changements sont appliqués immédiatement.")
+        )
+        self.theme_label.setText(t("Thème"))
+        self.accent_label.setText(t("Couleur d’accent"))
+        self.theme_combo.blockSignals(True)
+        self.theme_combo.clear()
+        for label, code in (
+            ("Suivre le système", "system"),
+            ("Clair", "light"),
+            ("Sombre", "dark"),
+        ):
+            self.theme_combo.addItem(t(label), code)
+        self.theme_combo.setCurrentIndex(
+            max(0, self.theme_combo.findData(self.context.ui_theme_mode))
+        )
+        self.theme_combo.blockSignals(False)
+        self.accent_combo.blockSignals(True)
+        self.accent_combo.clear()
+        for label, code in (
+            ("Chromate — UmaLegacyLinker", "olive"),
+            ("Violet", "violet"),
+            ("Cyan", "cyan"),
+            ("Magenta", "pink"),
+            ("Rouge", "red"),
+            ("Bleu", "blue"),
+        ):
+            if code not in ACCENT_PRESETS:
+                continue
+            pixmap = QPixmap(14, 14)
+            pixmap.fill(QColor(accent_color_for(code)))
+            self.accent_combo.addItem(QIcon(pixmap), t(label), code)
+        self.accent_combo.setCurrentIndex(
+            max(0, self.accent_combo.findData(self.context.ui_theme_accent))
+        )
+        self.accent_combo.blockSignals(False)
+        label_control(self.theme_label, self.theme_combo, self.appearance_hint.text())
+        label_control(self.accent_label, self.accent_combo, self.appearance_hint.text())
         self.integration_title.setText(t("Intégration uma.moe"))
         self.integration_hint.setText(
             t("L’URL et la clé sont utilisées par toutes les recherches distantes. Elles ne modifient jamais les pondérations du score.")
@@ -133,6 +201,14 @@ class ToolsPage(QWidget):
             self.integration_status.text(),
         )
         self._update_integration_status()
+
+    def _theme_selected(self, _index: int) -> None:
+        mode = str(self.theme_combo.currentData() or "system")
+        self.context.update_appearance(theme_mode=mode)
+
+    def _accent_selected(self, _index: int) -> None:
+        accent = str(self.accent_combo.currentData() or "olive")
+        self.context.update_appearance(accent=accent)
 
     def _toggle_key(self) -> None:
         hidden = self.api_key.echoMode() == QLineEdit.EchoMode.Password

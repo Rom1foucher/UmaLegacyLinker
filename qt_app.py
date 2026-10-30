@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import sys
 from multiprocessing import freeze_support
 
@@ -20,10 +21,22 @@ def _set_windows_app_user_model_id() -> None:
         return
 
 
+def configure_windows_font_backend() -> None:
+    """Use FreeType grayscale rendering for source and packaged launches."""
+    if sys.platform == "win32":
+        platform = os.environ.get("QT_QPA_PLATFORM", "")
+        if not platform:
+            os.environ["QT_QPA_PLATFORM"] = "windows:fontengine=freetype"
+        elif platform == "windows" or (platform.startswith("windows:") and "fontengine=" not in platform):
+            separator = ":" if ":" not in platform else ","
+            os.environ["QT_QPA_PLATFORM"] = platform + separator + "fontengine=freetype"
+
+
 def main() -> int:
+    configure_windows_font_backend()
     try:
         from PySide6.QtCore import Qt
-        from PySide6.QtGui import QFont, QGuiApplication
+        from PySide6.QtGui import QGuiApplication
         from PySide6.QtWidgets import QApplication
     except ImportError:
         print(
@@ -40,19 +53,31 @@ def main() -> int:
         Qt.HighDpiScaleFactorRoundingPolicy.PassThrough
     )
     _set_windows_app_user_model_id()
-    application = QApplication(sys.argv)
+    arguments = [argument for argument in sys.argv if argument != "--diagnose-fonts"]
+    application = QApplication(arguments)
     application.setApplicationName("Uma Legacy Linker")
     application.setOrganizationName("UmaLegacyLinker")
 
-    from ui_qt.theme import application_stylesheet, configure_theme, load_application_fonts
-    from ui_qt.typography import FONT_FAMILY_SANS, point_size
-
-    scheme = "dark" if application.styleHints().colorScheme() == Qt.ColorScheme.Dark else "light"
-    configure_theme(scheme)
-    load_application_fonts()
-    application.setFont(QFont(FONT_FAMILY_SANS, round(point_size("body"))))
     application.setStyle("Fusion")
-    application.setStyleSheet(application_stylesheet())
+    from ui_qt.context import AppContext
+    from ui_qt.theme import apply_application_theme, load_application_fonts
+    from ui_qt.typography import application_font
+
+    context = AppContext()
+    load_application_fonts()
+    application.setFont(application_font())
+    apply_application_theme(
+        application,
+        *context.appearance_preferences(),
+        application.styleHints().colorScheme(),
+    )
+
+    if "--diagnose-fonts" in sys.argv:
+        import json
+        from ui_qt.font_diagnostics import font_diagnostics
+
+        print(json.dumps(font_diagnostics(application), ensure_ascii=False, indent=2))
+        return 0
 
     # Load UI modules only after the shared theme is selected. A few custom
     # painters and diagnostic panels capture token colours when imported.
@@ -64,7 +89,7 @@ def main() -> int:
     if not app_icon.isNull():
         application.setWindowIcon(app_icon)
     install_no_wheel_filter(application)
-    window = MainWindow()
+    window = MainWindow(context)
     window.show()
     return application.exec()
 

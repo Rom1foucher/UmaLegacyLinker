@@ -56,6 +56,53 @@ class QtRuntimeSmokeTests(unittest.TestCase):
             )
             window.close()
 
+    def test_appearance_choices_apply_live_and_are_persisted(self) -> None:
+        from PySide6.QtGui import QPalette
+        from ui_qt.context import AppContext
+        from ui_qt.main_window import MainWindow
+        from ui_qt.theme import COLORS, application_stylesheet, configure_theme
+        from uma_legacy_linker.application import SettingsStore
+
+        self.application.setStyle("Fusion")
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            store = SettingsStore(root / "config.json")
+            store.update({"output_dir": str(root / "output")})
+            window = MainWindow(AppContext(store))
+            window.show_page("tools")
+            tools = window._pages["tools"]
+            tools.accent_combo.setCurrentIndex(tools.accent_combo.findData("blue"))
+            self.assertEqual(window.context.ui_theme_accent, "blue")
+            self.assertEqual(store.get("ui_theme_accent"), "blue")
+            self.assertEqual(COLORS["accent"], "#5b93ee")
+            self.assertEqual(
+                self.application.palette().color(QPalette.ColorRole.Highlight).name(),
+                COLORS["selection"],
+            )
+
+            tools.theme_combo.setCurrentIndex(tools.theme_combo.findData("dark"))
+            self.assertEqual(window.context.ui_theme_mode, "dark")
+            self.assertEqual(store.get("ui_theme_mode"), "dark")
+            self.assertEqual(COLORS["background"], "#0e1012")
+            self.assertEqual(COLORS["accent"], "#5b93ee")
+            self.assertIn("#5b93ee", self.application.styleSheet())
+
+            tools.accent_combo.setCurrentIndex(tools.accent_combo.findData("pink"))
+            self.assertEqual(COLORS["accent"], "#ff2e93")
+            self.assertEqual(store.get("ui_theme_accent"), "pink")
+            tools.accent_combo.setCurrentIndex(tools.accent_combo.findData("red"))
+            self.assertEqual(COLORS["accent"], "#c43d30")
+            self.assertEqual(store.get("ui_theme_accent"), "red")
+            reloaded = AppContext(SettingsStore(root / "config.json"))
+            self.assertEqual(reloaded.appearance_preferences(), ("dark", "red"))
+            tools.accent_combo.setCurrentIndex(tools.accent_combo.findData("violet"))
+            self.assertEqual(COLORS["accent"], "#c88ef1")
+            self.assertEqual(COLORS["on_accent"], "#14171a")
+            self.assertEqual(tools.accent_combo.count(), 6)
+            window.close()
+        configure_theme("light", "olive")
+        self.application.setStyleSheet(application_stylesheet())
+
     def test_first_search_navigation_never_shows_a_detached_control(self) -> None:
         from PySide6.QtCore import QEvent, QObject
         from PySide6.QtWidgets import QWidget
@@ -409,13 +456,14 @@ class QtRuntimeSmokeTests(unittest.TestCase):
             )
 
     def test_tabular_numbers_use_brand_mono_with_open_type_figures(self) -> None:
+        from PySide6.QtGui import QFont
         from PySide6.QtWidgets import QTableView
 
         from ui_qt.table_typography import (
             TABULAR_NUMBERS_FEATURE,
             enable_tabular_numbers,
         )
-        from ui_qt.typography import FONT_FAMILY_MONO, FONT_FAMILY_MONO_STRETCH
+        from ui_qt.typography import FONT_FAMILY_MONO
 
         table = QTableView()
 
@@ -423,7 +471,231 @@ class QtRuntimeSmokeTests(unittest.TestCase):
 
         self.assertEqual(table.font().featureValue(TABULAR_NUMBERS_FEATURE), 1)
         self.assertEqual(table.font().family(), FONT_FAMILY_MONO)
-        self.assertEqual(table.font().stretch(), FONT_FAMILY_MONO_STRETCH)
+        self.assertFalse(table.font().isVariableAxisSet(QFont.Tag("wdth")))
+        self.assertEqual(table.font().stretch(), 0)
+
+    def test_charter_font_weight_changes_real_glyph_outlines(self) -> None:
+        from PySide6.QtGui import QFont, QRawFont
+        from PySide6.QtWidgets import QLabel
+        from ui_qt.theme import load_application_fonts
+        from ui_qt.typography import FONT_FAMILY_SANS
+
+        load_application_fonts()
+        outlines = []
+        for weight in (400, 600, 700, 750, 800):
+            font = QFont(FONT_FAMILY_SANS)
+            font.setPointSizeF(10)
+            font.setWeight(QFont.Weight(weight))
+            raw = QRawFont.fromFont(font)
+            self.assertFalse(raw.fontTable("fvar"))
+            self.assertEqual(
+                int.from_bytes(bytes(raw.fontTable("OS/2"))[4:6], "big"),
+                weight,
+            )
+            glyph = raw.glyphIndexesForString("H")[0]
+            path = raw.pathForGlyph(glyph)
+            outlines.append(tuple(
+                (path.elementAt(index).x, path.elementAt(index).y)
+                for index in range(path.elementCount())
+            ))
+        self.assertEqual(len(set(outlines)), len(outlines))
+
+        # QSS titles must select a real face too, rather than a synthetic bold.
+        title = QLabel("Affinité")
+        title.setObjectName("pageTitle")
+        title.ensurePolished()
+        raw = QRawFont.fromFont(title.font())
+        self.assertEqual(int.from_bytes(bytes(raw.fontTable("OS/2"))[4:6], "big"), 750)
+
+    def test_smooth_font_policy_reaches_qss_controls_and_rich_text(self) -> None:
+        from PySide6.QtGui import QFont
+        from PySide6.QtWidgets import QPushButton, QTextBrowser
+        from ui_qt.typography import application_font
+
+        self.application.setFont(application_font())
+        button = QPushButton("Home")
+        browser = QTextBrowser()
+        browser.setHtml("<b>Affinité</b> — 123,45")
+        for widget in (button, browser):
+            widget.ensurePolished()
+            font = widget.font()
+            self.assertTrue(font.styleStrategy() & QFont.StyleStrategy.PreferAntialias)
+            self.assertTrue(font.styleStrategy() & QFont.StyleStrategy.NoSubpixelAntialias)
+            self.assertFalse(font.styleStrategy() & QFont.StyleStrategy.NoAntialias)
+            self.assertEqual(font.hintingPreference(), QFont.HintingPreference.PreferVerticalHinting)
+        self.assertTrue(
+            browser.document().defaultFont().styleStrategy()
+            & QFont.StyleStrategy.NoSubpixelAntialias
+        )
+
+    def test_result_tabs_keep_state_descriptions_without_icons(self) -> None:
+        from PySide6.QtWidgets import QWidget
+        from ui_qt.context import AppContext
+        from ui_qt.result_families import (
+            FAMILY_ORDER, STATE_LABELS, ResultFamilyTabs,
+        )
+        from ui_qt.theme import ACCENT_PRESETS, configure_theme
+        from uma_legacy_linker.application import SettingsStore
+        try:
+            with tempfile.TemporaryDirectory() as folder:
+                context = AppContext(SettingsStore(Path(folder) / "config.json"))
+                tabs = ResultFamilyTabs(context, {key: QWidget() for key in FAMILY_ORDER})
+                for scheme in ("light", "dark"):
+                    for accent in ACCENT_PRESETS:
+                        configure_theme(scheme, accent)
+                        for state in STATE_LABELS:
+                            for index, family in enumerate(FAMILY_ORDER):
+                                tabs.view(family).state = state
+                            tabs.retranslate()
+                            for index, family in enumerate(FAMILY_ORDER):
+                                tabs.set_current_family(family)
+                                self.assertTrue(tabs.bar.tabIcon(index).isNull())
+                                self.assertIn(context.t(STATE_LABELS[state]), tabs.bar.tabToolTip(index))
+                tabs.deleteLater()
+        finally:
+            configure_theme("light", "olive")
+
+    def test_rank_artwork_uses_logical_size_and_loads_in_rich_text(self) -> None:
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QTextDocument
+        from PySide6.QtWidgets import QTextBrowser
+        from ui_qt.rank_badges import rank_asset, rank_html, rank_pixmap
+        from ui_qt.theme import configure_theme
+        try:
+            for scheme in ("light", "dark"):
+                configure_theme(scheme)
+                for rank in "SABCDEFG":
+                    for size in (16, 22, 24, 27, 28, 32):
+                        suffix = ("" if size >= 28 else "-sm") if scheme == "dark" else ("-light" if size >= 28 else "-light-sm")
+                        asset = rank_asset(rank, size)
+                        self.assertEqual(asset.name, f"rank-{rank}{suffix}.svg")
+                        self.assertTrue(asset.is_file())
+                        for dpr in (1, 2):
+                            image = rank_pixmap(rank, size, dpr).toImage()
+                            self.assertEqual(image.width(), size * dpr)
+                            self.assertGreater(image.pixelColor(image.width() // 2, image.height() // 2).alpha(), 0)
+                    browser = QTextBrowser()
+                    html = rank_html(rank)
+                    browser.setHtml(html)
+                    uri = html.split('src="', 1)[1].split('"', 1)[0]
+                    image = browser.document().resource(QTextDocument.ResourceType.ImageResource, QUrl(uri))
+                    self.assertIsNotNone(image)
+                    self.assertFalse(image.isNull())
+                    self.assertEqual(image.width(), 24 * 3)
+                    browser.deleteLater()
+        finally:
+            configure_theme("light", "olive")
+
+    def test_numeric_results_and_detail_values_use_martian_mono(self) -> None:
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QTextBrowser
+        from ui_qt.models import Column, ResultTableModel, nested
+        from ui_qt.presentation import result_detail_html
+        from ui_qt.typography import FONT_FAMILY_MONO
+        row = {"score": 87.42, "name": "Gold Ship", "affinity": {"total": 293},
+               "distance_s_summary": {"probability_reach_s": 0.449}}
+        model = ResultTableModel([row], [Column("Name", nested("name")),
+                                 Column("Score", nested("score"), Qt.AlignmentFlag.AlignRight)])
+        self.assertIsNone(model.index(0, 0).data(Qt.ItemDataRole.FontRole))
+        self.assertEqual(model.index(0, 1).data(Qt.ItemDataRole.FontRole).family(), FONT_FAMILY_MONO)
+        browser = QTextBrowser()
+        browser.setHtml(result_detail_html(row, "pair", "fr", {}))
+        found = set()
+        block = browser.document().begin()
+        while block.isValid():
+            iterator = block.begin()
+            while not iterator.atEnd():
+                fragment = iterator.fragment()
+                if fragment.text() in {"87.42", "293", "44.9%"}:
+                    self.assertEqual(fragment.charFormat().font().families(), [FONT_FAMILY_MONO])
+                    found.add(fragment.text())
+                iterator += 1
+            block = block.next()
+        self.assertEqual(found, {"87.42", "293", "44.9%"})
+        browser.deleteLater()
+
+    def test_stepper_arrows_render_and_keep_click_behaviour(self) -> None:
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+        from PySide6.QtWidgets import QSpinBox, QDoubleSpinBox, QStyle, QStyleOptionSpinBox
+        from ui_qt.theme import application_stylesheet, COLORS
+        previous = self.application.styleSheet()
+        try:
+            for scheme in ("light", "dark"):
+                self.application.setStyleSheet(application_stylesheet(scheme, "red"))
+                for cls in (QSpinBox, QDoubleSpinBox):
+                    spin = cls()
+                    spin.setRange(0, 999)
+                    spin.setValue(200)
+                    spin.resize(160, 46)
+                    spin.show()
+                    self.application.processEvents()
+                    option = QStyleOptionSpinBox()
+                    spin.initStyleOption(option)
+                    for control, expected in ((QStyle.SubControl.SC_SpinBoxUp, 201),
+                                              (QStyle.SubControl.SC_SpinBoxDown, 200)):
+                        rect = spin.style().subControlRect(QStyle.ComplexControl.CC_SpinBox, option, control, spin)
+                        self.assertGreaterEqual(rect.width(), 24)
+                        self.assertGreaterEqual(rect.height(), 16)
+                        image = spin.grab().toImage()
+                        # The centre of each button contains foreground strokes,
+                        # beyond the outer border/separator that caused the bug.
+                        centre = rect.adjusted(4, 3, -4, -3)
+                        ink = COLORS["text"]
+                        count = sum(image.pixelColor(x, y).name() == ink
+                                    for x in range(centre.left(), centre.right() + 1)
+                                    for y in range(centre.top(), centre.bottom() + 1))
+                        self.assertGreater(count, 4)
+                        QTest.mouseClick(spin, Qt.MouseButton.LeftButton, pos=rect.center())
+                        self.assertEqual(spin.value(), expected)
+                    spin.setValue(spin.maximum())
+                    QTest.mouseClick(spin, Qt.MouseButton.LeftButton,
+                                     pos=spin.style().subControlRect(QStyle.ComplexControl.CC_SpinBox, option,
+                                     QStyle.SubControl.SC_SpinBoxUp, spin).center())
+                    self.assertEqual(spin.value(), spin.maximum())
+                    spin.close()
+                    spin.deleteLater()
+        finally:
+            self.application.setStyleSheet(previous)
+            from ui_qt.theme import configure_theme
+            configure_theme("light", "olive")
+
+    def test_selected_rank_has_full_height_accent_rule(self) -> None:
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QTableView
+        from ui_qt.models import Column, ResultTableModel, nested
+        from ui_qt.table_typography import enable_tabular_numbers
+        from ui_qt.theme import COLORS
+        table = QTableView()
+        table.setModel(ResultTableModel([{"rank": 1}, {"rank": 2}],
+                       [Column("#", nested("rank"), Qt.AlignmentFlag.AlignRight)]))
+        enable_tabular_numbers(table)
+        table.resize(200, 150)
+        table.show()
+        table.selectRow(0)
+        self.application.processEvents()
+        image = table.viewport().grab().toImage()
+        rect = table.visualRect(table.model().index(0, 0))
+        for y in (rect.top() + 2, rect.center().y(), rect.bottom() - 2):
+            self.assertEqual(image.pixelColor(rect.left() + 1, y).name(), COLORS["accent"])
+        unselected = table.visualRect(table.model().index(1, 0))
+        self.assertNotEqual(image.pixelColor(unselected.left() + 1, unselected.center().y()).name(), COLORS["accent"])
+        table.close()
+        table.deleteLater()
+
+    def test_grayscale_text_probe_measures_antialiased_pixels(self) -> None:
+        from ui_qt.font_diagnostics import raster_sample
+        from ui_qt.typography import application_font, FONT_FAMILY_MONO, point_size
+        from PySide6.QtGui import QFont
+        font = application_font()
+        for family in (font.family(), FONT_FAMILY_MONO):
+            font.setFamily(family)
+            font.setWeight(QFont.Weight.DemiBold)
+            font.setPointSizeF(point_size("micro"))
+            for dpr in (1.0, 1.25, 1.5, 2.0):
+                result = raster_sample(font, dpr)
+                self.assertGreater(result["partial_coverage_pixels"], 0)
+                self.assertEqual(result["rgb_fringe_pixels"], 0)
 
     def test_shared_charte_fonts_are_registered_from_app_resources(self) -> None:
         from PySide6.QtGui import QFontDatabase
@@ -1488,7 +1760,7 @@ class QtRuntimeSmokeTests(unittest.TestCase):
             self.assertTrue(search.families.bar.expanding())
             self.assertFalse(search.families.bar.usesScrollButtons())
             for index in range(search.families.bar.count()):
-                self.assertFalse(search.families.bar.tabIcon(index).isNull())
+                self.assertTrue(search.families.bar.tabIcon(index).isNull())
                 self.assertNotRegex(
                     search.families.bar.tabText(index),
                     r"[○●◐▣⟳]",

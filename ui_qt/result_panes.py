@@ -732,7 +732,7 @@ class OnlineResultsPane(QWidget):
         self._update_export_button()
 
     def _double_clicked(self, index) -> None:
-        if index.isValid() and "Friend ID" in str(self.model.headerData(index.column(), Qt.Orientation.Horizontal)):
+        if index.isValid() and "FRIEND ID" in str(self.model.headerData(index.column(), Qt.Orientation.Horizontal)):
             self.copy_friend_id()
         elif index.isValid():
             self.open_lineage()

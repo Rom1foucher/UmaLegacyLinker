@@ -5,19 +5,20 @@ from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from ui_qt.theme import COLORS
-from ui_qt.typography import point_size
+from ui_qt.typography import enable_text_antialiasing, point_size
 
 
-SEGMENT_COLORS = (
-    COLORS["blue"],
-    COLORS["pink"],
-    COLORS["green"],
-    COLORS["warning"],
-    COLORS["info"],
-    COLORS["danger"],
-    COLORS["success"],
-    COLORS["muted"],
-)
+def _segment_colors() -> tuple[str, ...]:
+    return (
+        COLORS["blue"],
+        COLORS["pink"],
+        COLORS["green"],
+        COLORS["warning"],
+        COLORS["info"],
+        COLORS["danger"],
+        COLORS["success"],
+        COLORS["muted"],
+    )
 
 
 class DistributionDonut(QWidget):
@@ -60,6 +61,8 @@ class DistributionDonut(QWidget):
     def paintEvent(self, _event) -> None:  # noqa: N802
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        enable_text_antialiasing(painter)
+        segment_colors = _segment_colors()
         if not self._items:
             return
 
@@ -70,7 +73,7 @@ class DistributionDonut(QWidget):
         start_angle = 90 * 16
         for index, (_label, share) in enumerate(self._items):
             span = int(round(max(0.0, share) * 360.0 * 16.0))
-            painter.setBrush(QColor(SEGMENT_COLORS[index % len(SEGMENT_COLORS)]))
+            painter.setBrush(QColor(segment_colors[index % len(segment_colors)]))
             painter.setPen(
                 QPen(QColor(COLORS["text"]), 2.0)
                 if index == self._selected_index
@@ -120,7 +123,7 @@ class DistributionDonut(QWidget):
         selected_font.setBold(True)
         for index, (label, share) in enumerate(self._items):
             y = legend_y + index * row_height
-            painter.setBrush(QColor(SEGMENT_COLORS[index % len(SEGMENT_COLORS)]))
+            painter.setBrush(QColor(segment_colors[index % len(segment_colors)]))
             painter.setPen(Qt.PenStyle.NoPen)
             painter.drawRect(QRectF(legend_x, y + 5, 10, 10))
 

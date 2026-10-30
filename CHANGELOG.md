@@ -8,7 +8,18 @@ This project uses feature-level semantic versioning. Small internal iterations a
 
 - Apply the v0.5 light/aluminium and dark/graphite design tokens across the Qt
   shell, tables, lineage/calendar canvases, diagnostics and charts. Bundle
-  Archivo and Martian Mono variable fonts under their OFL notices.
+  Archivo and Martian Mono fonts under their OFL notices; load genuine static
+  weights for reliable Qt text rendering, with Martian Mono at native width 87.5.
+- Add persisted system/light/dark appearance and six fixed user accents:
+  chromate (default), violet, cyan, magenta, red and blue. Keep them independent
+  of status and factor tokens; switching theme never changes the chosen accent.
+- Choose ink/white accent text by contrast (at least 4.5:1) and tint selected
+  rows by mixing 18% accent with the theme's raised surface.
+- Keep result-tab status icons readable on every selected accent; refresh
+  icon colours on tab/theme changes and render native 1x/2x/3x variants.
+- Use DirectWrite by default on Windows and grayscale text antialiasing with
+  vertical hinting. Resolve `run.bat` through the build's PATH Python; add
+  `--diagnose-fonts` for runtime, font asset and DPI checks.
 - Open Transfer Helper on strictly safe and recommended candidates, sorted by
   in-game score descending; keep every verdict available from the view filter.
 

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from PySide6.QtGui import QFont, QPainter
+
 
 BASE_POINT_SIZE = 10.0
 
@@ -26,7 +28,8 @@ FONT_FAMILY_SANS = "Archivo"
 FONT_FAMILY_MONO = "Martian Mono"
 FONT_FAMILY_QSS = '"Archivo", "Segoe UI", sans-serif'
 FONT_FAMILY_MONO_QSS = '"Martian Mono", "Cascadia Mono", monospace'
-FONT_FAMILY_MONO_STRETCH = 88
+# Baked into the static Martian Mono assets, as prescribed by the charter.
+FONT_FAMILY_MONO_WIDTH = 87.5
 
 
 def point_size(role: str) -> float:
@@ -40,3 +43,27 @@ def point_size(role: str) -> float:
 def css_point_size(role: str) -> str:
     """Return a compact CSS/QSS point-size token for a named role."""
     return f"{point_size(role):g}pt"
+
+
+def application_font() -> QFont:
+    """Build the shared font with smooth grayscale rasterization."""
+    font = QFont(FONT_FAMILY_SANS)
+    font.setWeight(QFont.Weight.Normal)
+    font.setPointSizeF(point_size("body"))
+    return apply_text_rendering(font)
+
+
+def apply_text_rendering(font: QFont) -> QFont:
+    """Avoid coloured subpixel fringes and horizontal grid snapping."""
+    font.setStyleStrategy(
+        QFont.StyleStrategy.PreferAntialias
+        | QFont.StyleStrategy.PreferQuality
+        | QFont.StyleStrategy.NoSubpixelAntialias
+    )
+    font.setHintingPreference(QFont.HintingPreference.PreferVerticalHinting)
+    return font
+
+
+def enable_text_antialiasing(painter: QPainter) -> None:
+    """Ensure text drawn by custom canvas widgets uses the same smooth raster path."""
+    painter.setRenderHint(QPainter.RenderHint.TextAntialiasing, True)

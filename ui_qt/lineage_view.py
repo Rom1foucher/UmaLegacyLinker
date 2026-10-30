@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from ui_qt.rank_badges import rank_pixmap
+
 import math
 from typing import Any
 
@@ -54,7 +56,7 @@ from ui_qt.theme import (
     spark_semantic_label,
     spark_style_key,
 )
-from ui_qt.typography import css_point_size, point_size
+from ui_qt.typography import css_point_size, enable_text_antialiasing, point_size
 from ui_qt.zoom import (
     CALENDAR_ZOOM_KEY,
     DEFAULT_ZOOM,
@@ -581,6 +583,7 @@ class LineageTree(ZoomableCanvas):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        enable_text_antialiasing(painter)
         painter.fillRect(self.rect(), QColor(COLORS["background"]))
         painter.scale(self._zoom, self._zoom)
         rects = self._layout_rects()
@@ -1057,19 +1060,24 @@ class RaceCalendarWidget(ZoomableCanvas):
         "Nov.",
         "Déc.",
     )
-    YEAR_COLORS = {
-        1: (COLORS["raised"], COLORS["blue"]),
-        2: (COLORS["raised"], COLORS["pink"]),
-        3: (COLORS["raised"], COLORS["success"]),
-    }
-    SOURCE_COLORS = {
-        "shared": (COLORS["raised"], COLORS["success"], COLORS["success"]),
-        "local": (COLORS["raised"], COLORS["blue"], COLORS["blue"]),
-        "remote": (COLORS["raised"], COLORS["pink"], COLORS["pink"]),
-        "planned": (COLORS["raised"], COLORS["info"], COLORS["info"]),
-        "objective": (COLORS["raised"], COLORS["danger"], COLORS["danger"]),
-        "other": (COLORS["surface"], COLORS["border"], COLORS["muted"]),
-    }
+    @staticmethod
+    def _year_colors() -> dict[int, tuple[str, str]]:
+        return {
+            1: (COLORS["raised"], COLORS["blue"]),
+            2: (COLORS["raised"], COLORS["pink"]),
+            3: (COLORS["raised"], COLORS["success"]),
+        }
+
+    @staticmethod
+    def _source_colors() -> dict[str, tuple[str, str, str]]:
+        return {
+            "shared": (COLORS["raised"], COLORS["success"], COLORS["success"]),
+            "local": (COLORS["raised"], COLORS["blue"], COLORS["blue"]),
+            "remote": (COLORS["raised"], COLORS["pink"], COLORS["pink"]),
+            "planned": (COLORS["raised"], COLORS["info"], COLORS["info"]),
+            "objective": (COLORS["raised"], COLORS["danger"], COLORS["danger"]),
+            "other": (COLORS["surface"], COLORS["border"], COLORS["muted"]),
+        }
 
     def __init__(
         self,
@@ -1306,6 +1314,7 @@ class RaceCalendarWidget(ZoomableCanvas):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        enable_text_antialiasing(painter)
         painter.fillRect(self.rect(), QColor(COLORS["surface"]))
         painter.scale(self._zoom, self._zoom)
         (
@@ -1331,7 +1340,7 @@ class RaceCalendarWidget(ZoomableCanvas):
             3: self.context.t("ANNÉE SENIOR"),
         }
         for year in (1, 2, 3):
-            background, foreground = self.YEAR_COLORS[year]
+            background, foreground = self._year_colors()[year]
             year_left = (
                 margin
                 + (year - 1) * (4.0 * column_width + self.YEAR_GAP)
@@ -1439,7 +1448,7 @@ class RaceCalendarWidget(ZoomableCanvas):
     ) -> None:
         source_kind = self._source_kind(race)
         risky_streak = bool(race.get("long_streak_warning"))
-        background, border, foreground = self.SOURCE_COLORS[source_kind]
+        background, border, foreground = self._source_colors()[source_kind]
         if risky_streak:
             background, border, foreground = (COLORS["surface"], COLORS["border"], COLORS["muted"])
         painter.setBrush(QColor(background))
@@ -1707,12 +1716,12 @@ class RaceCalendarWidget(ZoomableCanvas):
 
 
 class GameRankGlyph(QWidget):
-    """Small game-inspired rank letter with a gold fill and dark outline."""
+    """Native charter rank artwork selected for the active theme."""
 
     def __init__(self, rank: str = "S", parent=None) -> None:
         super().__init__(parent)
         self.rank = rank
-        self.setFixedSize(42, 44)
+        self.setFixedSize(32, 32)
 
     def set_rank(self, rank: str) -> None:
         self.rank = str(rank or "")
@@ -1723,21 +1732,8 @@ class GameRankGlyph(QWidget):
         if not self.rank:
             return
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        font = QFont(self.font())
-        font.setPointSizeF(point_size("display"))
-        font.setWeight(QFont.Weight.Black)
-        font.setBold(True)
-        path = QPainterPath()
-        metrics = QFontMetrics(font)
-        width = metrics.horizontalAdvance(self.rank)
-        baseline = (self.height() + metrics.ascent() - metrics.descent()) / 2.0
-        path.addText((self.width() - width) / 2.0, baseline, font, self.rank)
-        painter.setBrush(QColor(COLORS["warning"]))
-        painter.setPen(QPen(QColor(COLORS["text"]), 3.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.SquareCap))
-        painter.drawPath(path)
-        painter.setPen(QPen(QColor(COLORS["warning"]), 1.0))
-        painter.drawPath(path)
+        painter.drawPixmap(0, 0, rank_pixmap(self.rank, 32, self.devicePixelRatioF()))
+        painter.end()
 
 
 class GameMetricCard(QFrame):
@@ -1756,6 +1752,11 @@ class GameMetricCard(QFrame):
         layout = QHBoxLayout(self)
         layout.setContentsMargins(9, 6, 10, 6)
         layout.setSpacing(5)
+        self.key_marker = QFrame()
+        self.key_marker.setFixedSize(7, 7)
+        self.key_marker.setStyleSheet(f"background:{COLORS['accent']}; border:0;")
+        self.key_marker.setVisible(bool(rank))
+        layout.addWidget(self.key_marker)
         self.rank_glyph = GameRankGlyph(rank)
         self.rank_glyph.setVisible(bool(rank))
         layout.addWidget(self.rank_glyph)
@@ -1767,7 +1768,7 @@ class GameMetricCard(QFrame):
         )
         self.value = QLabel()
         self.value.setStyleSheet(
-            f"color:{accent}; font-size:{css_point_size('heading')}; font-weight:750;"
+            f'color:{COLORS["text"]}; font-family:"Martian Mono"; font-size:{css_point_size('heading')}; font-weight:750;'
         )
         text.addWidget(self.label)
         text.addWidget(self.value)
@@ -1777,6 +1778,7 @@ class GameMetricCard(QFrame):
         self.label.setText(label)
         self.value.setText(value)
         self.value.setToolTip(f"{label}: {value}")
+        self.key_marker.setVisible(bool(rank))
         self.rank_glyph.set_rank(rank)
         describe_control(self, label, value)
 
@@ -1821,8 +1823,8 @@ class LineageDialog(QDialog):
         heading_text.addWidget(self.subtitle_label)
         heading.addLayout(heading_text, 1)
         self.score_badge = GameMetricCard(accent=COLORS["text"])
-        self.affinity_badge = GameMetricCard(accent=COLORS["pink"])
-        self.distance_badge = GameMetricCard(accent=COLORS["warning"], rank="S")
+        self.affinity_badge = GameMetricCard(accent=COLORS["text"])
+        self.distance_badge = GameMetricCard(accent=COLORS["text"], rank="S")
         heading.addWidget(self.score_badge)
         heading.addWidget(self.affinity_badge)
         heading.addWidget(self.distance_badge)
@@ -2168,6 +2170,9 @@ class LineageDialog(QDialog):
             self.affinity_badge.set_metric(t("Affinité"), f"{affinity:.0f}")
             self.distance_badge.set_metric("P(S)", f"{probability:.1f}%", rank="S")
         self.online_toggle.setText(t("Images en ligne"))
+        self.online_toggle.ensurePolished()
+        # QSS focus borders need room beyond Qt's text/indicator size hint.
+        self.online_toggle.setMinimumWidth(self.online_toggle.sizeHint().width() + 8)
         self.online_toggle.setToolTip(t("Illustrations en ligne, avec cache local"))
         self.clear_cache_button.setText(t("Vider le cache d’images"))
         self.tabs.setTabText(self.tabs.indexOf(self.visual_page), t("Vue de lignée"))

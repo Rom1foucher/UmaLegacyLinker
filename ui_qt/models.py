@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from typing import Any, Callable
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt
+from PySide6.QtGui import QFont
+from ui_qt.typography import FONT_FAMILY_MONO, apply_text_rendering, point_size
 
 
 Getter = Callable[[dict[str, Any]], Any]
@@ -74,6 +76,15 @@ class ResultTableModel(QAbstractTableModel):
             if isinstance(value, float):
                 return f"{value:.2f}"
             return str(value)
+        if role == Qt.ItemDataRole.FontRole and (
+            column.alignment & Qt.AlignmentFlag.AlignRight
+            or isinstance(value, (int, float))
+            or "friend id" in column.title.casefold()
+        ):
+            font = QFont(FONT_FAMILY_MONO)
+            font.setPointSizeF(point_size("body"))
+            apply_text_rendering(font)
+            return font
         if role == Qt.ItemDataRole.TextAlignmentRole:
             return int(column.alignment | Qt.AlignmentFlag.AlignVCenter)
         if role == Qt.ItemDataRole.ToolTipRole:
@@ -92,7 +103,7 @@ class ResultTableModel(QAbstractTableModel):
         if role != Qt.ItemDataRole.DisplayRole:
             return None
         if orientation == Qt.Orientation.Horizontal and 0 <= section < len(self._columns):
-            return self._columns[section].title
+            return self._columns[section].title.upper()
         if orientation == Qt.Orientation.Vertical:
             return section + 1
         return None

@@ -83,8 +83,8 @@ class TypographyTests(unittest.TestCase):
 
     def test_rich_text_inherits_the_application_font_family(self) -> None:
         presentation = (UI_ROOT / "presentation.py").read_text(encoding="utf-8")
-        self.assertNotIn("font-family", presentation)
-        self.assertEqual(application_stylesheet().count("font-family:"), 1)
+        self.assertIn('font-family:"{FONT_FAMILY_MONO}"', presentation)
+        self.assertIn('font-family: "Martian Mono"', application_stylesheet())
 
     def test_share_bar_uses_geometry_instead_of_tiny_text(self) -> None:
         styles = _detail_styles()

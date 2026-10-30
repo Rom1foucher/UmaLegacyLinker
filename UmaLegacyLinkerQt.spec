@@ -15,6 +15,10 @@ data_files = [
 ]
 for icon_file in sorted((resources_dir / "icons").glob("*.svg")):
     data_files.append((str(icon_file), "resources/icons"))
+for rank_file in sorted((resources_dir / "rank-badges").glob("*")):
+    data_files.append((str(rank_file), "resources/rank-badges"))
+for control_file in sorted((resources_dir / "control-icons").glob("*.svg")):
+    data_files.append((str(control_file), "resources/control-icons"))
 charte_dir = resources_dir / "charte-v0.5"
 if (charte_dir / "tokens.json").is_file():
     data_files.append((str(charte_dir / "tokens.json"), "resources/charte-v0.5"))

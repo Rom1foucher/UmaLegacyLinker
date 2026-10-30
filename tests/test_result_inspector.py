@@ -214,4 +214,3 @@ class ResultInspectorTests(unittest.TestCase):
             pane.close()
             pane.deleteLater()
             self.flush()
-

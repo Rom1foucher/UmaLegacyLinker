@@ -48,7 +48,7 @@ from uma_legacy_linker.result_comparison import (
 )
 from uma_legacy_linker.uma_moe import UmaMoeError
 from ui_qt.accessibility import describe_control, label_control
-from ui_qt.asset_catalog import trainee_image_url
+from ui_qt.asset_catalog import image_asset_key
 from ui_qt.avatar import circular_avatar
 from ui_qt.components import (
     StatusPlate,
@@ -198,7 +198,7 @@ class SearchPage(QWidget):
         self.target_combo.setIconSize(QSize(32, 32))
         repository = image_repository(context)
         self._image_repository = repository
-        self._summary_image_urls: set[str] = set()
+        self._summary_image_keys: set[str] = set()
         self._ace_avatars = ComboAvatarLoader(self.ace_combo, repository)
         self._target_avatars = ComboAvatarLoader(self.target_combo, repository)
         repository.image_ready.connect(self._on_summary_image_ready)
@@ -653,20 +653,17 @@ class SearchPage(QWidget):
         return fallback.strip()
 
     def _summary_avatar(self, card_id: int) -> QPixmap:
-        """Return a cached circular avatar, reserving its slot while loading."""
+        """Return a local circular avatar, reserving its slot while unavailable."""
 
         placeholder = QPixmap(SUMMARY_AVATAR_SIZE, SUMMARY_AVATAR_SIZE)
         placeholder.fill(Qt.GlobalColor.transparent)
-        url = trainee_image_url(card_id)
-        if not url:
+        key = image_asset_key("trainee", card_id)
+        if not key:
             return placeholder
-        self._summary_image_urls.add(url)
-        source = self._image_repository.pixmap(url)
+        self._summary_image_keys.add(key)
+        source = self._image_repository.pixmap("trainee", card_id)
         if source is not None:
             return circular_avatar(source, SUMMARY_AVATAR_SIZE)
-
-        # Keep the text aligned while the async repository fetches the image;
-        # the image_ready signal refreshes the summary once the portrait lands.
         return placeholder
 
     def _summary_profile_icons(self, profile: dict[str, str]) -> tuple[QPixmap, ...]:
@@ -688,8 +685,8 @@ class SearchPage(QWidget):
                 icons.append(native_pixmap(icon_key, SUMMARY_DOMAIN_ICON_SIZE))
         return tuple(icons)
 
-    def _on_summary_image_ready(self, url: str, _pixmap: object) -> None:
-        if url in self._summary_image_urls:
+    def _on_summary_image_ready(self, key: str, _pixmap: object) -> None:
+        if key in self._summary_image_keys:
             self._refresh_context()
 
     def _refresh_section_summaries(
@@ -703,7 +700,7 @@ class SearchPage(QWidget):
         the profile, and season/weather for static conditions.
         """
         t = self.context.t
-        self._summary_image_urls.clear()
+        self._summary_image_keys.clear()
         ace_id = _integer(self.ace_combo.currentData())
         target_id = _integer(self.target_combo.currentData())
 

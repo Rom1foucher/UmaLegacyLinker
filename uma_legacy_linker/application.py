@@ -34,6 +34,12 @@ from uma_legacy_linker.scoring_config import (
     write_json_object,
 )
 from uma_legacy_linker.skill_catalog import SkillCatalogResult, generate_skill_catalogs
+from uma_legacy_linker.local_game_images import (
+    LocalGameImagesResult,
+    LocalGameImagesStatus,
+    extract_local_game_images,
+    local_game_image_status,
+)
 from uma_legacy_linker.transfer_helper import (
     TransferHelperError,
     TransferHelperResult,
@@ -121,6 +127,15 @@ class SettingsStore:
         for key, value in values.items():
             self._values[str(key)] = str(value)
         self.save()
+
+    def remove(self, *keys: str) -> None:
+        changed = False
+        for key in keys:
+            if key in self._values:
+                del self._values[key]
+                changed = True
+        if changed:
+            self.save()
 
     def save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -320,6 +335,19 @@ class ExtractRequest:
 class ExtractLinkResult:
     data_json_path: Path
     link_result: LinkResult
+
+
+@dataclass(frozen=True)
+class LocalGameImagesRequest:
+    master_path: Path
+    cache_dir: Path
+
+
+@dataclass(frozen=True)
+class LocalGameImagesTaskResult:
+    status: LocalGameImagesStatus
+    extraction: LocalGameImagesResult | None = None
+    already_current: bool = False
 
 
 @dataclass(frozen=True)
@@ -1159,6 +1187,28 @@ def run_extract_and_link(
     )
     progress(100, "Extraction et liaison terminées.")
     return ExtractLinkResult(data_json, linked)
+
+
+def run_prepare_local_game_images(
+    request: LocalGameImagesRequest,
+    *,
+    logger: LogCallback,
+    progress: ProgressCallback,
+) -> LocalGameImagesTaskResult:
+    status = local_game_image_status(request.master_path, request.cache_dir)
+    if status.state == "ready":
+        logger(f"Visuels locaux déjà à jour : {status.extracted_count} images.")
+        progress(100, "Visuels locaux déjà à jour.")
+        return LocalGameImagesTaskResult(status, already_current=True)
+
+    extraction = extract_local_game_images(
+        request.master_path,
+        request.cache_dir,
+        logger=logger,
+        progress=progress,
+    )
+    status = local_game_image_status(request.master_path, request.cache_dir)
+    return LocalGameImagesTaskResult(status, extraction=extraction)
 
 
 def run_catalog(

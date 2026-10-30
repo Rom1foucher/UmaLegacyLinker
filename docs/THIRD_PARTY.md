@@ -27,11 +27,13 @@ third-party material.
 | PySide6 / Qt | Desktop runtime | Installed from `requirements-qt.txt` | Python bindings, Qt libraries and plugins used by the application | LGPLv3/GPLv3 or Qt commercial terms |
 | shiboken6 | PySide6 runtime dependency | Installed transitively | Runtime library used by PySide6 | Qt for Python licensing terms |
 | PyYAML | YAML parser for uma.moe OpenAPI discovery | Installed from `requirements.txt` | Bundled by PyInstaller | MIT |
+| UnityPy | Reads the user's installed Unity bundles and decodes selected textures | Installed from `requirements.txt` | Bundled by PyInstaller | MIT; inspect transitive decoder notices |
+| APSW / SQLite3MultipleCiphers | Opens the encrypted local `meta` index read-only | Installed from `requirements.txt` | Bundled by PyInstaller | APSW zlib-style licence; SQLite3MC MIT; SQLite public domain |
 | PyInstaller | Build tool | Installed only for builds | Bootloader and runtime support are embedded; the build package itself is not shipped | GPL-2.0-or-later with Bootloader Exception; runtime hooks under Apache-2.0 |
 | Lucide icons | Vendored SVG UI chrome | Nine SVG files | The same nine SVG files | ISC, with four Feather-derived icons under MIT |
 | Domain badges | Project-maintained SVGs | Twelve SVG files | The same twelve SVG files | Project-authored; GPL-3.0-only |
 | Archivo and Martian Mono | UI typefaces from the shared v0.5 design tokens | Source variable TTFs, static instances and OFL notices | The same TTFs and notices | SIL Open Font License 1.1 |
-| GameTora images | Remote, on-demand artwork | No images vendored | No images pre-bundled; requested files may enter the user's cache | Game and image rights remain with their respective holders |
+| Local game images | Selected user-installed Unity textures, decoded on demand | Not vendored | Not pre-bundled; decoded files remain in the user cache | Game rights and terms apply |
 | uma.moe | Remote API and optional imported data | No service code or dataset vendored | No service code or dataset pre-bundled | Service-controlled terms and availability |
 | UmaExtractor / umadump | Separately installed extraction tools | Not vendored | Not bundled | Each project's own licence and warnings |
 | `master.mdb` and game files | User-selected local inputs | Not vendored | Not bundled | Game rights and terms apply |
@@ -91,6 +93,23 @@ standalone Windows application.
 - Version range: `PyYAML>=6.0,<7` in [`requirements.txt`](../requirements.txt)
 
 The required MIT notice is reproduced in the [licence notices](#licence-notices) section.
+
+### Local game image extraction
+
+When requested with **Prepare local visuals** on the Local Data page, the application reads the user's `meta`, `dat` and
+`master.mdb` files without modifying them. APSW with SQLite3MultipleCiphers opens the encrypted
+asset index; UnityPy decodes only the selected trainee portraits, skill icons and G1 race banners.
+The PNGs are written to the user's application cache and are never part of a release archive.
+
+- UnityPy source and licence: <https://github.com/K0lb3/UnityPy>
+- APSW with SQLite3MultipleCiphers source and licence: <https://github.com/utelle/apsw-sqlite3mc>
+- Version ranges: `UnityPy>=1.24,<2` and `apsw-sqlite3mc>=3.52,<4` in
+  [`requirements.txt`](../requirements.txt)
+- Asset-key research reference: <https://github.com/mumu-lhl/UmaExporter/blob/master/src/core/decryptor.py>
+
+Preserve the notices for APSW, SQLite3MultipleCiphers, SQLite and every UnityPy transitive
+dependency included in the exact Windows build. The game images remain owned by their respective
+rights holders; this project does not redistribute them.
 
 ### PyInstaller runtime material
 
@@ -167,41 +186,21 @@ Project and complete upstream licence: <https://github.com/lucide-icons/lucide/b
 
 The fixed-palette files are `weather-*.svg`, `season-*.svg` and `style-*.svg`, four of each. They
 were authored and are maintained within Uma Legacy Linker. Their colours and text labels are
-tested as a project UI contract; they are not copies supplied by Lucide, GameTora or the game.
+tested as a project UI contract; they are not copies supplied by Lucide or the game.
 
-## Network services and on-demand assets
+## Network services and local game images
 
-### GameTora artwork
+### Locally extracted game images
 
-The Qt interface can derive HTTPS URLs for trainee standing art, support-card art, skill icons and
-race banners from `master.mdb` identifiers. The current interface displays trainee art, skill
-icons and race banners. A support-card URL builder exists for future use but support-card artwork
-is not currently displayed.
-
-[`ui_qt/asset_catalog.py`](../ui_qt/asset_catalog.py) restricts image requests to these hosts:
-
-- `gametora.com`
-- `www.gametora.com`
-- `media.gametora.com`
-
-[`ui_qt/image_assets.py`](../ui_qt/image_assets.py) downloads only images requested by an opened
-view, rejects files above 12 MiB and keeps a bounded 256 MiB per-user cache. Online image loading
-can be disabled and the cache can be cleared from the interface. Previously cached images may
-remain available offline until the user clears that cache.
-
-Individual GameTora downloads and the artwork cache are not stored in the repository
-or preloaded into the Windows archive. The maintainer-supplied
-recordings in `docs/media/` show the interface, including character artwork; they
-are documentation assets and are not included by the PyInstaller recipe. No
-licence for the underlying game artwork is assigned by this project.
-
-- Service: <https://gametora.com/umamusume>
-- In-application attribution: GameTora as the delivery source; Umamusume game visuals copyright
-  Cygames, Inc.
-
-GameTora states that it is not affiliated with the developers of Umamusume and that game material
-is copyrighted by Cygames, Inc. Neither access through GameTora nor local caching grants a licence
-to redistribute those images.
+The Qt interface reads trainee portraits, skill icons and G1 race banners from the user's
+installed game files after a separate preparation action. Veteran extraction never scans image
+bundles. A lightweight comparison of the selected `master.mdb` and local `meta` file fingerprints
+flags possible updates without opening the asset index or bundles. `UnityPy` decodes selected
+textures and APSW/SQLite3MC reads the local `meta` index read-only during image preparation. The
+application makes no image requests to GameTora or another image API. Extracted images stay in the
+user's application cache and are not included in the repository or Windows archive. No licence for
+the underlying game artwork is assigned by this project; game rights and terms remain with Cygames
+and their respective holders.
 
 ### uma.moe
 
@@ -248,7 +247,6 @@ The following are required or optional user-side inputs, never release payloads:
 - `global-metadata.dat` or other files used directly by an external extractor;
 - `data.json` and `trained_chara_data.json` collection exports;
 - imported uma.moe response files;
-- GameTora images downloaded into the user's cache;
 - game executables, libraries, audio, artwork and other game assets.
 
 Generated rankings and diagnostics can contain identifiers, names and values derived from those
@@ -271,13 +269,13 @@ required notice. Before each release:
 
 1. Build from a clean environment and record the exact resolved Python and package versions.
 2. Inspect the produced `dist/UmaLegacyLinkerQt` directory, not only the requirement ranges.
-3. Verify the exact Python, Qt, Qt for Python, shiboken6, PyYAML and PyInstaller licence files and
-   third-party notices are present and readable.
+3. Verify the exact Python, Qt, Qt for Python, shiboken6, PyYAML, UnityPy, APSW/SQLite3MC and
+   PyInstaller licence files and third-party notices are present and readable.
 4. Verify Qt libraries and plugins remain separate replaceable files in the `onedir` archive.
 5. Confirm the SVG inventory still matches `ICON_FILES` and `FIXED_ICON_FILES`; update this file
    whenever a vendored icon is added, replaced or reclassified.
 6. Confirm the archive contains no `master.mdb`, extractor, veteran export, uma.moe response,
-   cached GameTora image or other game asset.
+   legacy remote-image cache, locally extracted game image or other game asset.
 7. Treat a missing notice, an unknown transitive binary or an unresolved licence as a release
    blocker.
 

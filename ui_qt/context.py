@@ -212,6 +212,10 @@ class AppContext(QObject):
     def __init__(self, store: SettingsStore | None = None, parent=None):
         super().__init__(parent)
         self.store = store or SettingsStore()
+        try:
+            self.store.remove("online_images", "include_local_game_images")
+        except OSError:
+            pass
         detected_master = auto_detect_master()
         self.master_path = self.store.get("master_path") or (
             str(detected_master) if detected_master else ""

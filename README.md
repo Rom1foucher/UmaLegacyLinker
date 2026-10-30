@@ -102,7 +102,7 @@ The helper selects a collection of same-costume copies that covers useful parent
 
 The MDB resolves game IDs, factors and race data. Exporters are separate tools that access the running game to produce the collection file; they have their own requirements. Linking and scoring read the supplied files locally and leave the originals unchanged.
 
-Remote searches contact uma.moe. The UI can also download optional GameTora artwork, cached locally and controllable from the lineage inspector. Local scoring does not require those images or a network connection.
+Remote parent searches contact uma.moe. Character portraits, skill icons and race banners are prepared by a separate action from the installed game files and kept in the local application cache. The app checks the local master.mdb and meta file fingerprints to flag possible asset updates; veteran extraction never scans image bundles. The app does not request artwork from GameTora or an image API. Local scoring remains available without a network connection.
 
 ## Documentation
 
@@ -152,7 +152,7 @@ For an unexpected ranking or crash, [open an issue](https://github.com/Rom1fouch
 
 ## Credits
 
-Thanks to [uma.moe](https://uma.moe/) for remote parent search, [umadump](https://github.com/Werseter/umadump) and [UmaExtractor](https://github.com/xancia/UmaExtractor) for collection exports, and [GameTora](https://gametora.com/umamusume) for reference material and optional artwork. Upstream tools and community inheritance references are listed in [Third-party components](docs/THIRD_PARTY.md).
+Thanks to [uma.moe](https://uma.moe/) for remote parent search, [umadump](https://github.com/Werseter/umadump) and [UmaExtractor](https://github.com/xancia/UmaExtractor) for collection exports, and [GameTora](https://gametora.com/umamusume) for reference material. Upstream tools and community inheritance references are listed in [Third-party components](docs/THIRD_PARTY.md).
 
 Independent community project, not affiliated with or endorsed by Cygames. Umamusume: Pretty Derby and related assets belong to their respective rights holders. Game databases, collection exports, remote datasets and extractor executables are not bundled. Documentation recordings may show game artwork; the application does not bundle the downloaded artwork cache.
 

@@ -44,7 +44,7 @@ class DiagnosticSectionsTests(unittest.TestCase):
         from ui_qt.identity_portrait import IdentityPortrait
         class Repository(QObject):
             image_ready = Signal(str, object)
-            def pixmap(self, _url):
+            def pixmap(self, _kind, _asset_id):
                 pixmap = QPixmap(60, 120)
                 pixmap.fill(QColor('#c43d30'))
                 return pixmap

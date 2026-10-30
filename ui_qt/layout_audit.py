@@ -171,7 +171,6 @@ def run_audit(output_dir: Path) -> dict[str, object]:
             {
                 "output_dir": str(temp / "output"),
                 "ui_language": "fr",
-                "online_images": "0",
             }
         )
         context = AppContext(store)

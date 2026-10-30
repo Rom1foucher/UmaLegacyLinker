@@ -36,16 +36,11 @@ from PySide6.QtWidgets import (
 )
 
 from ui_qt.accessibility import describe_control
-from ui_qt.asset_catalog import race_banner_url, skill_icon_url, trainee_image_url
+from ui_qt.asset_catalog import image_asset_key, race_asset_id, skill_asset_id, trainee_asset_id
 from ui_qt.icon_catalog import tinted_pixmap
 from ui_qt.context import AppContext
 from ui_qt.diagnostic_dialog import FlatDiagnosticView
-from ui_qt.image_assets import (
-    ImageRepository,
-    image_repository,
-    online_images_enabled,
-    set_online_images_enabled,
-)
+from ui_qt.image_assets import ImageRepository, image_repository
 from ui_qt.lineage_nodes import (
     GREAT_GRANDPARENT_POSITIONS,
     build_result_lineage_nodes,
@@ -247,8 +242,8 @@ class LineageTree(ZoomableCanvas):
         self.repository = repository
         self.mode = mode
         self._pixmaps: dict[str, QPixmap] = {}
-        self._node_urls: dict[str, str] = {}
-        self._skill_urls: dict[tuple[str, int], str] = {}
+        self._node_keys: dict[str, str] = {}
+        self._skill_keys: dict[tuple[str, int], str] = {}
         self._card_rects: dict[str, QRectF] = {}
         self._spark_rects: list[tuple[QRectF, str, dict[str, Any]]] = []
         self._role_labels: dict[str, str] = {}
@@ -267,7 +262,6 @@ class LineageTree(ZoomableCanvas):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._apply_zoom_geometry()
         self.repository.image_ready.connect(self._image_ready)
-        self.repository.image_failed.connect(self._image_failed)
         self.retranslate()
         self.refresh_images()
 
@@ -330,34 +324,37 @@ class LineageTree(ZoomableCanvas):
 
     def refresh_images(self) -> None:
         self._pixmaps.clear()
-        self._node_urls.clear()
-        self._skill_urls.clear()
+        self._node_keys.clear()
+        self._skill_keys.clear()
         for position, node in self.nodes.items():
-            trainee_url = trainee_image_url(node.get("card_id"))
-            if trainee_url:
-                self._node_urls[position] = trainee_url
-                self._request_pixmap(trainee_url)
+            trainee_id = trainee_asset_id(node.get("card_id"))
+            if trainee_id:
+                key = image_asset_key("trainee", trainee_id)
+                if key:
+                    self._node_keys[position] = key
+                    self._request_asset("trainee", trainee_id)
             for index, factor in enumerate(node.get("sparks") or []):
                 if not isinstance(factor, dict):
                     continue
-                icon_url = skill_icon_url(factor.get("skill_id"))
-                if icon_url:
-                    self._skill_urls[(position, index)] = icon_url
-                    self._request_pixmap(icon_url)
+                icon_id = skill_asset_id(factor.get("skill_id"))
+                if icon_id:
+                    key = image_asset_key("skill", icon_id)
+                    if key:
+                        self._skill_keys[(position, index)] = key
+                        self._request_asset("skill", icon_id)
         self.update()
 
-    def _request_pixmap(self, url: str) -> None:
-        pixmap = self.repository.pixmap(url)
-        if pixmap is not None:
-            self._pixmaps[url] = pixmap
+    def _request_asset(self, kind: str, asset_id: int) -> None:
+        key = image_asset_key(kind, asset_id)
+        pixmap = self.repository.pixmap(kind, asset_id)
+        if key and pixmap is not None:
+            self._pixmaps[key] = pixmap
 
-    def _image_ready(self, url: str, pixmap: object) -> None:
+    def _image_ready(self, key: str, pixmap: object) -> None:
+        if key not in self._node_keys.values() and key not in self._skill_keys.values():
+            return
         if isinstance(pixmap, QPixmap) and not pixmap.isNull():
-            self._pixmaps[url] = pixmap
-            self.update()
-
-    def _image_failed(self, url: str) -> None:
-        if url in self._node_urls.values() or url in self._skill_urls.values():
+            self._pixmaps[key] = pixmap
             self.update()
 
     def _spark_font(self) -> QFont:
@@ -855,8 +852,8 @@ class LineageTree(ZoomableCanvas):
         painter.setBrush(QColor(COLORS["surface"]))
         painter.setPen(QPen(QColor(COLORS["border"]), 1.0))
         painter.drawRect(rect)
-        url = self._node_urls.get(position)
-        pixmap = self._pixmaps.get(url or "")
+        key = self._node_keys.get(position)
+        pixmap = self._pixmaps.get(key or "")
         if pixmap is None or pixmap.isNull():
             self._draw_placeholder(painter, rect, node, position)
             return
@@ -917,8 +914,8 @@ class LineageTree(ZoomableCanvas):
         painter.setPen(QPen(QColor(border), border_width))
         painter.drawRect(rect)
         left = rect.left() + 7.0
-        icon_url = self._skill_urls.get((position, index))
-        icon = self._pixmaps.get(icon_url or "")
+        icon_key = self._skill_keys.get((position, index))
+        icon = self._pixmaps.get(icon_key or "")
         if icon is not None and not icon.isNull():
             icon_rect = QRectF(left, rect.top() + 3.0, 19.0, 19.0)
             scaled = icon.scaled(
@@ -1093,7 +1090,7 @@ class RaceCalendarWidget(ZoomableCanvas):
         self.plan = dict(plan)
         self.repository = repository
         self._pixmaps: dict[str, QPixmap] = {}
-        self._race_urls: dict[int, str] = {}
+        self._race_keys: dict[int, str] = {}
         self._race_rects: list[tuple[QRectF, dict[str, Any]]] = []
         self.setMouseTracking(True)
         # The calendar is a scrollable fixed canvas.  Letting a QScrollArea
@@ -1104,7 +1101,6 @@ class RaceCalendarWidget(ZoomableCanvas):
         self._logical_height = self._required_height()
         self._apply_zoom_geometry()
         self.repository.image_ready.connect(self._image_ready)
-        self.repository.image_failed.connect(self._image_failed)
         self.refresh_images()
         self.retranslate()
 
@@ -1136,26 +1132,25 @@ class RaceCalendarWidget(ZoomableCanvas):
 
     def refresh_images(self) -> None:
         self._pixmaps.clear()
-        self._race_urls.clear()
+        self._race_keys.clear()
         for index, race in enumerate(self._races()):
-            url = race_banner_url(race.get("race_id"), "en")
-            if not url:
+            race_id = race_asset_id(race.get("race_id"))
+            if not race_id:
                 continue
-            self._race_urls[index] = url
-            pixmap = self.repository.pixmap(url)
+            key = image_asset_key("race", race_id)
+            if not key:
+                continue
+            self._race_keys[index] = key
+            pixmap = self.repository.pixmap("race", race_id)
             if pixmap is not None:
-                self._pixmaps[url] = pixmap
+                self._pixmaps[key] = pixmap
         self.update()
 
-    def _image_ready(self, url: str, pixmap: object) -> None:
-        if url not in self._race_urls.values():
+    def _image_ready(self, key: str, pixmap: object) -> None:
+        if key not in self._race_keys.values():
             return
         if isinstance(pixmap, QPixmap) and not pixmap.isNull():
-            self._pixmaps[url] = pixmap
-            self.update()
-
-    def _image_failed(self, url: str) -> None:
-        if url in self._race_urls.values():
+            self._pixmaps[key] = pixmap
             self.update()
 
     def retranslate(self) -> None:
@@ -1456,14 +1451,14 @@ class RaceCalendarWidget(ZoomableCanvas):
         painter.setPen(QPen(QColor(border), 1.5))
         painter.drawRect(rect)
 
-        url = self._race_urls.get(race_index)
-        pixmap = self._pixmaps.get(url or "")
+        key = self._race_keys.get(race_index)
+        pixmap = self._pixmaps.get(key or "")
         has_banner = pixmap is not None and not pixmap.isNull() and not compact
         if has_banner:
             target = rect.adjusted(2.0, 2.0, -2.0, -2.0)
             # The painter zoom transforms logical destination units into
             # physical pixels. Account for that transform here so a 200% user
-            # zoom never enlarges a low-resolution GameTora banner beyond its
+            # zoom never enlarges a low-resolution game banner beyond its
             # native bitmap dimensions.
             cover_scale = max(
                 target.width() * self._zoom / float(pixmap.width()),
@@ -1840,14 +1835,10 @@ class LineageDialog(QDialog):
         root.addLayout(heading)
 
         toolbar = QHBoxLayout()
-        self.online_toggle = QCheckBox()
-        self.online_toggle.setChecked(online_images_enabled(context))
         self.cache_label = QLabel()
         self.cache_label.setObjectName("muted")
         self.clear_cache_button = QPushButton()
-        toolbar.addWidget(self.online_toggle)
-        toolbar.addWidget(self.cache_label)
-        toolbar.addStretch(1)
+        toolbar.addWidget(self.cache_label, 1)
         toolbar.addWidget(self.clear_cache_button)
         root.addLayout(toolbar)
 
@@ -1900,7 +1891,6 @@ class LineageDialog(QDialog):
         visual_layout.addWidget(scroll, 1)
         self.attribution = QLabel()
         self.attribution.setObjectName("muted")
-        self.attribution.setOpenExternalLinks(True)
         self.attribution.setWordWrap(True)
         visual_layout.addWidget(self.attribution)
         self.tabs.addTab(self.visual_page, "")
@@ -2032,7 +2022,6 @@ class LineageDialog(QDialog):
         self.close_button = buttons.button(QDialogButtonBox.StandardButton.Close)
         root.addWidget(buttons)
 
-        self.online_toggle.toggled.connect(self._toggle_online_images)
         self.clear_cache_button.clicked.connect(self._clear_cache)
         if self.trackblazer_toggle is not None:
             self.trackblazer_toggle.toggled.connect(
@@ -2201,12 +2190,8 @@ class LineageDialog(QDialog):
             )
             self.affinity_badge.set_metric(t("Affinité"), f"{affinity:.0f}")
             self.distance_badge.set_metric("P(S)", f"{probability:.1f}%", rank="S")
-        self.online_toggle.setText(t("Images en ligne"))
-        self.online_toggle.ensurePolished()
-        # QSS focus borders need room beyond Qt's text/indicator size hint.
-        self.online_toggle.setMinimumWidth(self.online_toggle.sizeHint().width() + 8)
-        self.online_toggle.setToolTip(t("Illustrations en ligne, avec cache local"))
-        self.clear_cache_button.setText(t("Vider le cache d’images"))
+        self.clear_cache_button.setText(t("Vider le cache local"))
+        self.clear_cache_button.setToolTip(t("Supprime les images extraites depuis les fichiers du jeu."))
         self.tabs.setTabText(self.tabs.indexOf(self.visual_page), t("Vue de lignée"))
         self.tree_zoom_control.retranslate(t("Zoom de la lignée"))
         if self.planning_page is not None:
@@ -2253,17 +2238,10 @@ class LineageDialog(QDialog):
         self._update_planning_copy()
         self.attribution.setText(
             t(
-                'Les bannières G1, illustrations de trainees et icônes de skills sont chargées à la demande depuis '
-                '<a href="https://gametora.com/umamusume/races">GameTora</a> et conservées uniquement '
-                'dans le cache local. Visuels du jeu © Cygames, Inc.'
+                "Les portraits, icônes et bannières sont lus depuis les fichiers locaux du jeu lorsqu’ils ont été extraits. Les images restent sur cet ordinateur. Visuels du jeu © Cygames, Inc."
             )
         )
         self.close_button.setText(t("Fermer"))
-        describe_control(
-            self.online_toggle,
-            self.online_toggle.text(),
-            self.cache_label.text(),
-        )
         describe_control(
             self.clear_cache_button,
             self.clear_cache_button.text(),
@@ -2290,35 +2268,24 @@ class LineageDialog(QDialog):
             self.calendar.retranslate()
         self._update_cache_label()
 
-    def _toggle_online_images(self, enabled: bool) -> None:
-        set_online_images_enabled(self.context, enabled)
-        self.tree.refresh_images()
-        if self.calendar is not None:
-            self.calendar.refresh_images()
-        self.details.rebuild()
-        self._update_cache_label()
-
     def _update_cache_label(self) -> None:
         count, size = self.repository.cache_stats()
-        state = self.context.t("activées" if self.repository.enabled else "désactivées")
         self.cache_label.setText(
-            self.context.t("{state} · {count} image(s) · {size}")
-            .replace("{state}", state)
+            self.context.t("{count} image(s) locale(s) · {size}")
             .replace("{count}", str(count))
             .replace("{size}", _human_size(size))
         )
-        self.cache_label.setToolTip(str(self.repository.cache_dir))
-        self.cache_label.setAccessibleName(self.context.t("Cache d’images"))
+        self.cache_label.setToolTip(str(self.repository.local_cache_dir))
+        self.cache_label.setAccessibleName(self.context.t("Cache local"))
         self.cache_label.setAccessibleDescription(self.cache_label.text())
-        self.online_toggle.setAccessibleDescription(self.cache_label.text())
         self.clear_cache_button.setAccessibleDescription(self.cache_label.text())
 
     def _clear_cache(self) -> None:
         answer = QMessageBox.question(
             self,
-            self.context.t("Cache d’images"),
+            self.context.t("Cache local"),
             self.context.t(
-                "Supprimer les illustrations téléchargées ? Elles pourront être rechargées à la prochaine ouverture."
+                "Supprimer les images extraites depuis les fichiers du jeu ? Tu pourras les régénérer lors d’une prochaine extraction."
             ),
         )
         if answer != QMessageBox.StandardButton.Yes:

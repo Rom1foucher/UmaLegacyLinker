@@ -20,10 +20,12 @@ from PySide6.QtWidgets import (
 from uma_legacy_linker.error_guidance import actionable_error
 from ui_qt.components import PageHeader, PathPicker, StatusCard, muted_label, section_label
 from ui_qt.context import AppContext
+from ui_qt.image_assets import default_image_cache_dir, image_repository
 from uma_legacy_linker.application import (
     CatalogRequest,
     ExtractRequest,
     LinkRequest,
+    LocalGameImagesRequest,
     collection_size,
     latest_rankings_path,
     linked_data_freshness,
@@ -32,7 +34,9 @@ from uma_legacy_linker.application import (
     run_catalog,
     run_extract_and_link,
     run_link,
+    run_prepare_local_game_images,
 )
+from uma_legacy_linker.local_game_images import local_game_image_status
 
 
 def _command_card(button: QPushButton) -> tuple[QFrame, QLabel]:
@@ -226,6 +230,7 @@ class DataPage(QWidget):
         super().__init__(parent)
         self.context = context
         self._busy = False
+        self._local_images_need_update = True
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         self.scroll = QScrollArea()
@@ -327,6 +332,24 @@ class DataPage(QWidget):
         self.result_card = StatusCard("", "", "")
         content_layout.addWidget(self.result_card)
 
+        self.local_images_panel = QFrame()
+        self.local_images_panel.setObjectName("subtlePanel")
+        local_images_layout = QVBoxLayout(self.local_images_panel)
+        local_images_layout.setContentsMargins(14, 11, 14, 11)
+        local_images_layout.setSpacing(7)
+        local_images_heading = QHBoxLayout()
+        self.local_images_title = section_label("")
+        self.local_images_button = QPushButton("")
+        self.local_images_button.setObjectName("primary")
+        local_images_heading.addWidget(self.local_images_title)
+        local_images_heading.addStretch(1)
+        local_images_heading.addWidget(self.local_images_button)
+        self.local_images_detail = muted_label("")
+        self.local_images_detail.setWordWrap(True)
+        local_images_layout.addLayout(local_images_heading)
+        local_images_layout.addWidget(self.local_images_detail)
+        content_layout.addWidget(self.local_images_panel)
+
         maintenance = QFrame()
         maintenance.setObjectName("subtlePanel")
         maintenance_layout = QVBoxLayout(maintenance)
@@ -363,6 +386,7 @@ class DataPage(QWidget):
         self.link_button.clicked.connect(lambda: self.start_link())
         self.force_link_button.clicked.connect(lambda: self.start_link(force=True))
         self.extract_button.clicked.connect(self.start_extract)
+        self.local_images_button.clicked.connect(self.start_local_images)
         self.catalog_button.clicked.connect(self.start_catalog)
         self.open_button.clicked.connect(self.open_output)
         self.extractor_download.clicked.connect(
@@ -373,6 +397,10 @@ class DataPage(QWidget):
         )
         self.context.configuration_changed.connect(self.sync_from_context)
         self.context.language_changed.connect(self._language_changed)
+        self._local_images_timer = QTimer(self)
+        self._local_images_timer.setInterval(60_000)
+        self._local_images_timer.timeout.connect(self._refresh_local_images_status)
+        self._local_images_timer.start()
         self.retranslate()
         self.refresh_status()
 
@@ -431,6 +459,11 @@ class DataPage(QWidget):
         for picker in (self.master_picker, self.data_picker, self.extractor_picker, self.output_picker):
             picker.set_button_text(t("Parcourir…"))
         self.extract_button.setText(t("Extraire ma collection"))
+        self.local_images_title.setText(t("Visuels locaux du jeu"))
+        self.local_images_button.setText(t("Préparer les visuels locaux"))
+        self.local_images_button.setToolTip(
+            t("Recherche et extrait les portraits, icônes de skills et bannières G1 depuis les fichiers du jeu. Cette action est indépendante de l’extraction des vétérans.")
+        )
         self.extract_detail.setText(
             t("Lance l’extracteur configuré, puis relie automatiquement le JSON obtenu.")
         )
@@ -477,6 +510,7 @@ class DataPage(QWidget):
         self.open_button.setToolTip(
             t("Ouvre le dossier contenant les fichiers générés.")
         )
+        self._refresh_local_images_status()
         for label, picker in (
             (self.master_label, self.master_picker),
             (self.data_label, self.data_picker),
@@ -518,13 +552,72 @@ class DataPage(QWidget):
                 t("Le fichier enrichi apparaîtra ici après la liaison."),
                 "neutral",
             )
+        self._refresh_local_images_status()
+
+    def _refresh_local_images_status(self) -> None:
+        if self._busy:
+            return
+        status = local_game_image_status(
+            self.context.master_path,
+            default_image_cache_dir(),
+        )
+        t = self.context.t
+        self._local_images_need_update = status.state not in {
+            "ready",
+            "unavailable",
+        }
+        if status.state == "ready":
+            detail = t(
+                "{count} visuels locaux prêts. Aucun changement détecté dans les fichiers du jeu."
+            ).replace("{count}", str(status.extracted_count))
+            self.local_images_button.setText(t("Visuels à jour"))
+        elif status.state == "updated":
+            detail = t(
+                "Les fichiers du jeu ont changé depuis la dernière préparation. De nouveaux visuels peuvent être disponibles."
+            )
+            self.local_images_button.setText(t("Mettre à jour les visuels"))
+        elif status.state == "incomplete":
+            detail = t(
+                "Préparation partielle : {count} visuels extraits, {missing} indisponibles. Tu peux relancer la préparation."
+            ).replace("{count}", str(status.extracted_count)).replace(
+                "{missing}", str(status.missing_count)
+            )
+            self.local_images_button.setText(t("Réessayer la préparation"))
+        elif status.state == "cache_missing":
+            detail = t(
+                "Il manque {missing} fichiers dans le cache local. Relance la préparation pour les recréer."
+            ).replace("{missing}", str(status.missing_count))
+            self.local_images_button.setText(t("Réparer le cache local"))
+        elif status.state == "not_prepared":
+            detail = t(
+                "Les visuels du jeu n’ont pas encore été préparés. Cette tâche est séparée de l’extraction des vétérans."
+            )
+            self.local_images_button.setText(t("Préparer les visuels locaux"))
+        else:
+            detail = t(
+                "Sélectionne le master.mdb de l’installation du jeu contenant les dossiers meta et dat."
+            )
+            self.local_images_button.setText(t("Préparer les visuels locaux"))
+        self.local_images_detail.setText(detail)
+        self.local_images_button.setAccessibleName(
+            self.local_images_button.text()
+        )
+        self.local_images_button.setAccessibleDescription(detail)
+        self.local_images_button.setEnabled(
+            not self._busy and self._local_images_need_update
+        )
 
     def set_busy(self, busy: bool) -> None:
         self._busy = busy
         self.link_button.setEnabled(not busy)
         self.force_link_button.setEnabled(not busy)
         self.extract_button.setEnabled(not busy)
+        self.local_images_button.setEnabled(
+            not busy and self._local_images_need_update
+        )
         self.catalog_button.setEnabled(not busy)
+        if not busy:
+            self._refresh_local_images_status()
 
     def start_link(self, *, force: bool = False) -> None:
         self.context.update_paths(
@@ -574,6 +667,24 @@ class DataPage(QWidget):
         self.data_picker.set_text(str(data_path))
         linked = getattr(result, "link_result", None)
         self._link_done(linked)
+
+    def start_local_images(self) -> None:
+        self.context.update_paths(master_path=self.master_picker.text())
+        request = LocalGameImagesRequest(
+            Path(self.context.master_path).expanduser(),
+            default_image_cache_dir(),
+        )
+        self.task_requested.emit(
+            partial(run_prepare_local_game_images, request),
+            self.context.t("Préparation des visuels locaux…"),
+            self._local_images_done,
+        )
+
+    def _local_images_done(self, task_result: object) -> None:
+        extraction = getattr(task_result, "extraction", None)
+        if extraction is not None:
+            image_repository(self.context).reload_local_images()
+        self._refresh_local_images_status()
 
     def start_catalog(self) -> None:
         self.context.update_paths(

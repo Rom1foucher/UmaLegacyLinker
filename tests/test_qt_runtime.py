@@ -898,7 +898,7 @@ class QtRuntimeSmokeTests(unittest.TestCase):
         from PySide6.QtCore import Qt
         from PySide6.QtGui import QColor, QPixmap
 
-        from ui_qt.asset_catalog import trainee_image_url
+        from ui_qt.asset_catalog import image_asset_key
         from ui_qt.context import AppContext
         from uma_legacy_linker.application import SettingsStore
         from ui_qt.image_assets import image_repository
@@ -907,15 +907,14 @@ class QtRuntimeSmokeTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temp_dir:
             store = SettingsStore(Path(temp_dir) / "config.json")
-            store.update({"online_images": "0"})
             context = AppContext(store)
             repository = image_repository(context)
             for card_id, color in ((100201, "#4fae4a"), (100301, "#4a90d9")):
-                url = trainee_image_url(card_id)
-                assert url is not None
+                key = image_asset_key("trainee", card_id)
+                assert key is not None
                 pixmap = QPixmap(40, 80)
                 pixmap.fill(QColor(color))
-                repository._pixmaps[url] = pixmap
+                repository._pixmaps[key] = pixmap
 
             pane = ResultPane("pair", context)
             pane.set_rows(
@@ -945,7 +944,7 @@ class QtRuntimeSmokeTests(unittest.TestCase):
         from PySide6.QtCore import Qt
         from PySide6.QtGui import QColor, QPixmap
 
-        from ui_qt.asset_catalog import trainee_image_url
+        from ui_qt.asset_catalog import image_asset_key
         from ui_qt.context import AppContext
         from uma_legacy_linker.application import SettingsStore
         from ui_qt.image_assets import image_repository
@@ -954,15 +953,14 @@ class QtRuntimeSmokeTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temp_dir:
             store = SettingsStore(Path(temp_dir) / "config.json")
-            store.update({"online_images": "0"})
             context = AppContext(store)
             repository = image_repository(context)
             for card_id in (100201, 100301, 100501, 100601):
-                url = trainee_image_url(card_id)
-                assert url is not None
+                key = image_asset_key("trainee", card_id)
+                assert key is not None
                 pixmap = QPixmap(40, 80)
                 pixmap.fill(QColor("#68d3b1"))
-                repository._pixmaps[url] = pixmap
+                repository._pixmaps[key] = pixmap
             pane = OnlineResultsPane(context)
             pane.set_payload(
                 {
@@ -2256,7 +2254,7 @@ class QtRuntimeSmokeTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temp_dir:
             store = SettingsStore(Path(temp_dir) / "config.json")
-            store.update({"online_images": "0", "ui_language": "en"})
+            store.update({"ui_language": "en"})
             context = AppContext(store)
             preview = {
                 "p1": member(100701, "Gold Ship"),
@@ -2318,7 +2316,7 @@ class QtRuntimeSmokeTests(unittest.TestCase):
                 dialog.windowFlags() & Qt.WindowType.WindowMaximizeButtonHint
             )
             self.assertTrue(dialog.tree_scroll.widgetResizable())
-            self.assertFalse(dialog.online_toggle.isChecked())
+            self.assertFalse(hasattr(dialog, "online_toggle"))
             self.assertEqual(len(dialog.tree.nodes), 7)
             self.assertEqual(dialog.tabs.count(), 2)
             from ui_qt.diagnostic_dialog import FlatDiagnosticView
@@ -2406,7 +2404,8 @@ class QtRuntimeSmokeTests(unittest.TestCase):
             dialog._reset_active_zoom()
             self.assertEqual(dialog.tree.zoom_level(), 1.0)
             self.assertFalse(dialog.grab().toImage().isNull())
-            self.assertIn("GameTora", dialog.attribution.text())
+            self.assertIn("Cygames", dialog.attribution.text())
+            self.assertNotIn("gametora", dialog.attribution.text().lower())
             dialog.close()
 
     def test_lineage_dialog_adds_the_g1_affinity_calendar(self) -> None:
@@ -2416,7 +2415,7 @@ class QtRuntimeSmokeTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temp_dir:
             store = SettingsStore(Path(temp_dir) / "config.json")
-            store.update({"online_images": "0", "ui_language": "en"})
+            store.update({"ui_language": "en"})
             dialog = LineageDialog(
                 AppContext(store),
                 {"card_id": 103101, "card_name": "Ace costume"},
@@ -2484,8 +2483,8 @@ class QtRuntimeSmokeTests(unittest.TestCase):
             self.assertIn("+6", dialog.planning_legend.text())
             self.assertIn("+3", dialog.planning_legend.text())
             self.assertEqual(
-                dialog.calendar._race_urls[0],
-                "https://media.gametora.com/umamusume/races/banners/en/1022.png",
+                dialog.calendar._race_keys[0],
+                "race:1022",
             )
             scheduled, unscheduled = dialog.calendar._calendar_entries()
             self.assertEqual(scheduled[(2, 2, 1)][0][1]["affinity_bonus"], 6)
@@ -2552,7 +2551,7 @@ class QtRuntimeSmokeTests(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as temp_dir:
             store = SettingsStore(Path(temp_dir) / "config.json")
-            store.update({"online_images": "0", "ui_language": "en"})
+            store.update({"ui_language": "en"})
             dialog = LineageDialog(
                 AppContext(store),
                 {"card_id": 103101, "card_name": "Target"},
@@ -2584,7 +2583,7 @@ class QtRuntimeSmokeTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temp_dir:
             store = SettingsStore(Path(temp_dir) / "config.json")
-            store.update({"online_images": "0", "ui_language": "en"})
+            store.update({"ui_language": "en"})
             dialog = LineageDialog(
                 AppContext(store),
                 {"card_id": 100101, "card_name": "Parent to produce"},

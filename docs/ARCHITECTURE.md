@@ -146,10 +146,11 @@ four default JSON files, vendored SVGs, third-party notices and optional brandin
 Application branding uses a separate `resources/branding/app.ico` or `app.png`;
 see [application branding](RELEASING.md#application-icon).
 
-GameTora artwork uses one application-owned `ImageRepository` with asynchronous
-network requests, URL validation and bounded disk cache. Cached image decoding
-and painting occur on the GUI thread. Failed/missing images leave text and score
-interpretation available. Artwork does not affect scoring.
+Locally extracted game images use one application-owned `ImageRepository` and a
+bounded set of PNG files under the user cache. The repository reads trainee
+portraits, skill icons and race banners from the cache without network requests.
+Newly extracted images are reloaded into open views; missing local assets leave
+text and score interpretation available. Artwork does not affect scoring.
 
 ## Validation and maintenance
 

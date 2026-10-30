@@ -12,7 +12,7 @@ try:
     from PySide6.QtGui import QColor, QPixmap
     from PySide6.QtWidgets import QApplication, QComboBox
 
-    from ui_qt.asset_catalog import trainee_image_url
+    from ui_qt.asset_catalog import image_asset_key
     from ui_qt.avatar import circular_avatar
     from ui_qt.combo_avatars import ComboAvatarLoader
 except ImportError:
@@ -49,7 +49,7 @@ class ComboAvatarTests(unittest.TestCase):
                 super().__init__()
                 self._pixmap = pixmap
 
-            def pixmap(self, _url: str) -> QPixmap:
+            def pixmap(self, _kind: str, _asset_id: object) -> QPixmap:
                 return self._pixmap
 
         combo = QComboBox()
@@ -65,7 +65,7 @@ class ComboAvatarTests(unittest.TestCase):
         class Repository(QObject):
             image_ready = Signal(str, object)
 
-            def pixmap(self, _url: str) -> None:
+            def pixmap(self, _kind: str, _asset_id: object) -> None:
                 return None
 
         combo = QComboBox()
@@ -77,9 +77,9 @@ class ComboAvatarTests(unittest.TestCase):
 
         source = QPixmap(32, 64)
         source.fill(QColor("#4a90d9"))
-        url = trainee_image_url(101502)
-        assert url is not None
-        repository.image_ready.emit(url, source)
+        key = image_asset_key("trainee", 101502)
+        assert key is not None
+        repository.image_ready.emit(key, source)
         self.assertFalse(combo.itemIcon(0).isNull())
 
 

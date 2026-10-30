@@ -1,10 +1,9 @@
 """Compact character-avatar rendering shared by selectors.
 
-GameTora trainee artwork is much taller than the tiny selector icon that uses
-it.  A centred crop can therefore miss the face entirely.  This helper scales
-the portrait until it fills the requested square, keeps the crop horizontally
-centred and biases it toward the top of the source before applying a circular
-clip.
+Trained-uma portraits are much taller than the tiny selector icon that uses
+them. A centred crop can therefore miss the face. This helper scales the
+portrait to fill the requested square, keeps the crop horizontally centred and
+biases it toward the top before applying a circular clip.
 """
 
 from __future__ import annotations
@@ -14,7 +13,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QObject, QRectF, Qt, Signal
 from PySide6.QtGui import QPainter, QPainterPath, QPixmap
 
-from ui_qt.asset_catalog import trainee_image_url
+from ui_qt.asset_catalog import image_asset_key
 
 if TYPE_CHECKING:
     from ui_qt.image_assets import ImageRepository
@@ -53,8 +52,8 @@ class AsyncAvatarProvider(QObject):
 
     Table models ask for decoration data repeatedly while painting and sorting.
     Cropping the same standing art on every data() call would be wasteful, so
-    this small adapter caches the rendered avatar per source URL and emits one
-    coarse ``changed`` signal when an async image becomes available.
+    this adapter caches rendered avatars by local asset ID and emits ``changed``
+    when a later extraction makes a requested portrait available.
     """
 
     changed = Signal()
@@ -69,31 +68,31 @@ class AsyncAvatarProvider(QObject):
         self._repository = repository
         self._size = max(1, int(size))
         self._cache: dict[str, QPixmap] = {}
-        self._watched_urls: set[str] = set()
+        self._watched_keys: set[str] = set()
         repository.image_ready.connect(self._on_image_ready)
 
     def avatar(self, card_id: object) -> QPixmap | None:
-        url = trainee_image_url(card_id)
-        if not url:
+        key = image_asset_key("trainee", card_id)
+        if key is None:
             return None
-        cached = self._cache.get(url)
+        cached = self._cache.get(key)
         if cached is not None and not cached.isNull():
             return cached
-        self._watched_urls.add(url)
-        source = self._repository.pixmap(url)
+        self._watched_keys.add(key)
+        source = self._repository.pixmap("trainee", card_id)
         if source is None or source.isNull():
             return None
         avatar = circular_avatar(source, self._size)
         if avatar.isNull():
             return None
-        self._cache[url] = avatar
+        self._cache[key] = avatar
         return avatar
 
-    def _on_image_ready(self, url: str, pixmap: object) -> None:
-        if url not in self._watched_urls or not isinstance(pixmap, QPixmap):
+    def _on_image_ready(self, key: str, pixmap: object) -> None:
+        if key not in self._watched_keys or not isinstance(pixmap, QPixmap):
             return
         avatar = circular_avatar(pixmap, self._size)
         if avatar.isNull():
             return
-        self._cache[url] = avatar
+        self._cache[key] = avatar
         self.changed.emit()

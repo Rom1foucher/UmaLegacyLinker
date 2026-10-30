@@ -7,13 +7,12 @@ from pathlib import Path
 
 from uma_legacy_linker.parent_optimizer import lineage_preview_for_pair
 from ui_qt.asset_catalog import (
-    image_cache_path,
-    is_allowed_image_url,
-    race_banner_url,
-    skill_icon_url,
-    support_card_image_url,
-    trainee_image_url,
+    image_asset_key,
+    race_asset_id,
+    skill_asset_id,
+    trainee_asset_id,
 )
+from uma_legacy_linker.local_image_paths import local_game_image_path
 from ui_qt.lineage_nodes import (
     build_pair_lineage_nodes,
     build_result_lineage_nodes,
@@ -116,41 +115,25 @@ class VisualAssetTests(unittest.TestCase):
         self.assertIn("def set_plan(", source)
         self.assertEqual(source.count("class RaceCalendarWidget"), 1)
 
-    def test_known_gametora_asset_urls_are_costume_aware(self) -> None:
-        self.assertEqual(
-            trainee_image_url(103101),
-            "https://gametora.com/images/umamusume/characters/chara_stand_1031_103101.png",
-        )
-        self.assertEqual(
-            support_card_image_url(30306),
-            "https://media.gametora.com/umamusume/supports/full/small/30306.png",
-        )
-        self.assertEqual(
-            skill_icon_url(10011),
-            "https://media.gametora.com/umamusume/skills/icon/10011.png",
-        )
-        self.assertEqual(
-            race_banner_url(1022),
-            "https://media.gametora.com/umamusume/races/banners/en/1022.png",
-        )
+    def test_asset_ids_and_cache_keys_are_local_and_costume_aware(self) -> None:
+        self.assertEqual(trainee_asset_id(103101), 103101)
+        self.assertEqual(trainee_asset_id(100103), 100103)
+        self.assertIsNone(trainee_asset_id(0))
+        self.assertEqual(skill_asset_id(10011), 10011)
+        self.assertEqual(race_asset_id(1022), 1022)
+        self.assertEqual(image_asset_key("trainee", 100103), "trainee:100103")
+        self.assertIsNone(image_asset_key("unknown", 100103))
 
-    def test_remote_image_allowlist_rejects_non_https_and_lookalikes(self) -> None:
-        self.assertTrue(is_allowed_image_url(str(trainee_image_url(100701))))
-        self.assertTrue(is_allowed_image_url(str(support_card_image_url(10028))))
-        self.assertFalse(is_allowed_image_url("http://gametora.com/image.png"))
-        self.assertFalse(is_allowed_image_url("https://gametora.com.example/image.png"))
-        self.assertFalse(is_allowed_image_url("https://example.com/image.png"))
-
-    def test_cache_names_are_opaque_stable_and_confined(self) -> None:
+    def test_local_paths_are_kind_scoped_and_version_old_costume_cache(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            first = image_cache_path(root, "https://gametora.com/a.png?x=1")
-            second = image_cache_path(root, "https://gametora.com/a.png?x=1")
-            different = image_cache_path(root, "https://gametora.com/a.png?x=2")
-            self.assertEqual(first, second)
-            self.assertNotEqual(first, different)
-            self.assertEqual(first.parent, root)
-            self.assertEqual(first.suffix, ".img")
+            trainee = local_game_image_path(root, "trainee", 100103)
+            skill = local_game_image_path(root, "skill", 10011)
+            race = local_game_image_path(root, "race", 1022)
+            self.assertEqual(trainee.name, "trainee_v2_100103.png")
+            self.assertEqual(skill.name, "skill_10011.png")
+            self.assertEqual(race.name, "race_1022.png")
+            self.assertTrue(all(path.parent == root / "local-game" for path in (trainee, skill, race)))
 
     def test_pair_snapshot_keeps_six_visible_members_without_full_veterans(self) -> None:
         p1 = member(101001, "Parent One", blue=3)

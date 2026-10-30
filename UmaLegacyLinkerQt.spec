@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from PyInstaller.utils.hooks import copy_metadata
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy_metadata
 
 
 project_root = Path.cwd()
@@ -36,13 +36,20 @@ for distribution in ("PySide6", "PySide6_Essentials", "shiboken6"):
         data_files += copy_metadata(distribution)
     except Exception:
         pass
+for distribution in ("UnityPy", "Pillow", "apsw-sqlite3mc"):
+    data_files += copy_metadata(distribution)
 
+data_files += collect_data_files("UnityPy")
 a = Analysis(
     [str(project_root / "qt_app.py")],
     pathex=[str(project_root)],
     binaries=[],
     datas=data_files,
-    hiddenimports=["PySide6.QtNetwork"],
+    hiddenimports=[
+        "apsw",
+        *collect_submodules("UnityPy"),
+        *collect_submodules("PIL"),
+    ],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

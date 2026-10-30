@@ -1,4 +1,4 @@
-"""Keep combo-box trainee avatars in sync with the async image cache."""
+"""Keep combo-box trainee avatars in sync with the local image cache."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from typing import Sequence
 from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import QComboBox
 
-from ui_qt.asset_catalog import trainee_image_url
+from ui_qt.asset_catalog import image_asset_key
 from ui_qt.avatar import circular_avatar
 from ui_qt.image_assets import ImageRepository
 
@@ -20,7 +20,7 @@ class ComboAvatarLoader:
 
     Call :meth:`apply` after each repopulation with the same ordered card-id
     sequence as the combo items.  Cached images are installed immediately;
-    downloads already go through the shared :class:`ImageRepository`.
+    assets are read from the shared local :class:`ImageRepository`.
     """
 
     def __init__(self, combo: QComboBox, repository: ImageRepository) -> None:
@@ -34,17 +34,17 @@ class ComboAvatarLoader:
 
         self._pending.clear()
         for index, card_id in enumerate(card_ids):
-            url = trainee_image_url(card_id)
-            if not url:
+            key = image_asset_key("trainee", card_id)
+            if not key:
                 continue
-            pixmap = self._repository.pixmap(url)
+            pixmap = self._repository.pixmap("trainee", card_id)
             if pixmap is not None:
                 self._set_icon(index, pixmap)
             else:
-                self._pending.setdefault(url, []).append(index)
+                self._pending.setdefault(key, []).append(index)
 
-    def _on_image_ready(self, url: str, pixmap: object) -> None:
-        indexes = self._pending.pop(url, None)
+    def _on_image_ready(self, key: str, pixmap: object) -> None:
+        indexes = self._pending.pop(key, None)
         if not indexes or not isinstance(pixmap, QPixmap):
             return
         for index in indexes:

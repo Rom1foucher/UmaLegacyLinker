@@ -110,6 +110,7 @@ from ui_qt.provenance import (
     revision_menu_label,
 )
 from ui_qt.theme import COLORS
+from uma_legacy_linker.veteran_identity import uma_label, technical_veteran_tooltip
 
 RAIL_COLLAPSED_KEY = "search_rail_collapsed"
 RAIL_WIDTH = 344
@@ -205,6 +206,7 @@ class SearchPage(QWidget):
         for label in (self.ace_label, self.target_label, self.top_label):
             label.setWordWrap(True)
         self.top_spin = QSpinBox()
+        self.top_spin.setMinimumWidth(110)
         self.top_spin.setRange(5, 200)
         self.top_spin.setValue(context.lineage_state().top_n)
         self.refresh_button = QPushButton("")
@@ -536,11 +538,14 @@ class SearchPage(QWidget):
                 combo.blockSignals(True)
                 combo.clear()
                 for option in self._ace_options:
-                    combo.addItem(option.display_name, option.card_id)
+                    combo.addItem(uma_label(option.uma_name, option.card_name), option.card_id)
+                    combo.setItemData(combo.count() - 1, technical_veteran_tooltip(vars(option)), Qt.ItemDataRole.ToolTipRole)
                 index = combo.findData(selected)
                 combo.setCurrentIndex(
                     index if index >= 0 else (0 if combo.count() else -1)
                 )
+                combo.setToolTip(str(combo.currentData(Qt.ItemDataRole.ToolTipRole) or ""))
+                combo._show_name_start(combo.currentIndex())
                 combo.blockSignals(False)
             self._ensure_distinct_parent()
         finally:
@@ -604,7 +609,9 @@ class SearchPage(QWidget):
                 if index >= 0 and combo.currentIndex() != index:
                     combo.blockSignals(True)
                     combo.setCurrentIndex(index)
-                    combo.blockSignals(False)
+                    combo.setToolTip(str(combo.currentData(Qt.ItemDataRole.ToolTipRole) or ""))
+                combo._show_name_start(combo.currentIndex())
+                combo.blockSignals(False)
             self._ensure_distinct_parent()
             corrected_parent = _integer(self.target_combo.currentData())
             self.top_spin.blockSignals(True)
@@ -639,17 +646,10 @@ class SearchPage(QWidget):
         self._refresh_section_summaries(state, profile)
 
     def _compact_ace_summary(self, card_id: int, fallback: str) -> str:
-        """Return the card identity without repeating the base Uma name.
-
-        The searchable combos intentionally use ``Uma — card`` so similarly
-        named costumes remain easy to find. In the compact context rail the
-        field label already states the role, and repeating the base name makes
-        long summaries considerably harder to scan.
-        """
+        """Use the same Uma-first label as the selector and result tables."""
         for option in self._ace_options:
             if option.card_id == card_id:
-                name = option.card_name.strip() or option.uma_name.strip()
-                return f"{name} ({option.card_id})"
+                return uma_label(option.uma_name, option.card_name)
         return fallback.strip()
 
     def _summary_avatar(self, card_id: int) -> QPixmap:
@@ -1595,6 +1595,7 @@ class SearchPage(QWidget):
         )
         self._retranslate_rail_toggle()
         self.refresh_button.setText(t("Actualiser"))
+        self.top_spin.setFixedHeight(self.refresh_button.sizeHint().height())
         self.ace_label.setText(t("Ace visé"))
         self.target_label.setText(
             t("Parent à produire") + " · " + t("pour les recherches GP")

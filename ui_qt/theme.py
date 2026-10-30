@@ -6,7 +6,6 @@ import json
 import re
 from collections.abc import Mapping
 from functools import lru_cache
-from pathlib import Path
 
 from PySide6.QtGui import QColor, QPalette
 
@@ -124,6 +123,8 @@ def _theme_colors(scheme: str, accent: str = "olive") -> dict[str, str]:
         "surface": surface,
         "surface_alt": raised,
         "raised": raised,
+        "surface_hover": _mix(ink, surface, 0.08),
+        "surface_pressed": _mix(ink, surface, 0.16),
         "border": _token_value("line-strong", scheme),
         "line": _token_value("line", scheme),
         "focus": _token_value("focus", scheme),
@@ -305,6 +306,10 @@ def application_stylesheet(
     down_arrow = (icons / f"control-down-{CURRENT_SCHEME}.svg").as_posix()
     up_disabled = (icons / f"control-up-{CURRENT_SCHEME}-disabled.svg").as_posix()
     down_disabled = (icons / f"control-down-{CURRENT_SCHEME}-disabled.svg").as_posix()
+    step_up = (icons / f"stepper-up-{CURRENT_SCHEME}.svg").as_posix()
+    step_down = (icons / f"stepper-down-{CURRENT_SCHEME}.svg").as_posix()
+    step_up_hover = (icons / f"stepper-up-{CURRENT_ACCENT}.svg").as_posix()
+    step_down_hover = (icons / f"stepper-down-{CURRENT_ACCENT}.svg").as_posix()
     c = COLORS
     radius_control = _RADIUS["radius-1"]
     radius_panel = _RADIUS["radius-0"]
@@ -445,19 +450,30 @@ def application_stylesheet(
     QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled {{
         color: {c['subtle']}; background: {c['surface']}; border-color: {c['line']};
     }}
-    QSpinBox, QDoubleSpinBox {{ padding-right: 32px; }}
+    QSpinBox, QDoubleSpinBox {{
+        padding: 5px 8px; min-height: {compact_height}px;
+        font-family: {FONT_FAMILY_MONO_QSS}; font-size: {css_point_size("body")};
+    }}
+    QSpinBox QLineEdit, QDoubleSpinBox QLineEdit {{
+        border: none; background: transparent; padding: 0; min-height: 0;
+        font-family: {FONT_FAMILY_MONO_QSS};
+    }}
     QSpinBox::up-button, QDoubleSpinBox::up-button {{
-        subcontrol-origin: border; subcontrol-position: top right; width: 26px;
-        background: {c['surface']}; border-left: 1px solid {c['border']}; border-bottom: 1px solid {c['line']};
+        subcontrol-origin: padding; subcontrol-position: top right; width: 24px;
+        background: {c['surface']}; border: none; border-left: 1px solid {c['border']};
     }}
     QSpinBox::down-button, QDoubleSpinBox::down-button {{
-        subcontrol-origin: border; subcontrol-position: bottom right; width: 26px;
-        background: {c['surface']}; border-left: 1px solid {c['border']};
+        subcontrol-origin: padding; subcontrol-position: bottom right; width: 24px;
+        background: {c['surface']}; border: none; border-left: 1px solid {c['border']};
     }}
     QSpinBox::up-button:hover, QSpinBox::down-button:hover,
-    QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover {{ background: {c['selection']}; }}
-    QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {{ image: url("{up_arrow}"); width: 16px; height: 16px; }}
-    QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {{ image: url("{down_arrow}"); width: 16px; height: 16px; }}
+    QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover {{ background: {c['raised']}; }}
+    QSpinBox::up-button:pressed, QSpinBox::down-button:pressed,
+    QDoubleSpinBox::up-button:pressed, QDoubleSpinBox::down-button:pressed {{ background: {c['surface_pressed']}; }}
+    QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {{ image: url("{step_up}"); width: 16px; height: 16px; }}
+    QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {{ image: url("{step_down}"); width: 16px; height: 16px; }}
+    QSpinBox::up-arrow:hover, QDoubleSpinBox::up-arrow:hover {{ image: url("{step_up_hover}"); }}
+    QSpinBox::down-arrow:hover, QDoubleSpinBox::down-arrow:hover {{ image: url("{step_down_hover}"); }}
     QSpinBox::up-arrow:disabled, QSpinBox::up-arrow:off,
     QDoubleSpinBox::up-arrow:disabled, QDoubleSpinBox::up-arrow:off {{ image: url("{up_disabled}"); }}
     QSpinBox::down-arrow:disabled, QSpinBox::down-arrow:off,
@@ -465,7 +481,13 @@ def application_stylesheet(
     QHeaderView::up-arrow {{ image: url("{up_arrow}"); width: 16px; height: 16px; }}
     QHeaderView::down-arrow {{ image: url("{down_arrow}"); width: 16px; height: 16px; }}
     QComboBox::down-arrow {{ image: url("{down_arrow}"); width: 16px; height: 16px; }}
-    QComboBox::drop-down {{ border: none; width: 24px; }}
+    QComboBox {{ padding-right: 48px; }}
+    QComboBox::drop-down {{
+        subcontrol-origin: padding; subcontrol-position: center right; width: 42px;
+        background: {c['surface']}; border: none; border-left: 1px solid {c['line']};
+    }}
+    QComboBox::drop-down:hover {{ background: {c['surface_hover']}; }}
+    QComboBox::drop-down:disabled {{ background: transparent; }}
     QComboBox QAbstractItemView, QAbstractItemView#comboPopup {{
         background: {c['raised']}; color: {c['text']};
         border: 1px solid {c['border']}; selection-background-color: {c['selection']};
@@ -520,10 +542,10 @@ def application_stylesheet(
     }}
     QTabBar#resultFamilyTabs::tab:hover {{ color: {c['text']}; background: {c['raised']}; border-color: {c['border']}; }}
     QTabBar#resultFamilyTabs::tab:selected {{
-        color: {c['text']}; background: {c['raised']}; border-color: {c['line']};
-        border-bottom: 3px solid {c['accent']}; font-weight: 700;
+        color: {c['on_accent']}; background: {c['accent']}; border-color: {c['text']};
+        border-bottom: 3px solid {c['text']}; font-weight: 700;
     }}
-    QTabBar#resultFamilyTabs::tab:selected:focus {{ border: 2px solid {c['focus']}; border-bottom: 3px solid {c['accent']}; }}
+    QTabBar#resultFamilyTabs::tab:selected:focus {{ border: 2px solid {c['focus']}; border-bottom: 3px solid {c['text']}; }}
     QTableView {{
         color: {c['text']}; background: {c['raised']}; alternate-background-color: {c['surface']};
         border: 1px solid {c['border']}; gridline-color: {c['line']};
@@ -544,6 +566,7 @@ def application_stylesheet(
     QFrame#weightsNavigationPanel, QFrame#weightsEditorPanel {{
         background: {c['surface']}; border: 1px solid {c['line']}; border-radius: {radius_panel};
     }}
+    QHeaderView {{ background: {c["surface"]}; }}
     QHeaderView::section {{
         font-size: {css_point_size("micro")};
         background: {c['surface']}; color: {c['text']}; border: none;
@@ -566,12 +589,15 @@ def application_stylesheet(
         text-align: center; min-height: 8px; max-height: 8px;
     }}
     QProgressBar::chunk {{ background: {c['accent']}; }}
-    QScrollBar:vertical {{ background: transparent; width: 12px; margin: 1px; }}
-    QScrollBar::handle:vertical {{ background: {c['border']}; min-height: 24px; }}
-    QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
-    QScrollBar:horizontal {{ background: transparent; height: 12px; margin: 1px; }}
-    QScrollBar::handle:horizontal {{ background: {c['border']}; min-width: 24px; }}
-    QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{ width: 0; }}
+    QScrollBar:vertical {{ background: {c['surface']}; width: 12px; margin: 0; border: none; border-left: 1px solid {c['line']}; }}
+    QScrollBar:horizontal {{ background: {c['surface']}; height: 12px; margin: 0; border: none; border-top: 1px solid {c['line']}; }}
+    QScrollBar::handle {{ background: {c['border']}; border-radius: 0; margin: 2px; }}
+    QScrollBar::handle:vertical {{ min-height: 32px; }}
+    QScrollBar::handle:horizontal {{ min-width: 32px; }}
+    QScrollBar::handle:hover {{ background: {c['muted']}; }}
+    QScrollBar::handle:pressed {{ background: {c['text']}; }}
+    QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; border: none; background: none; }}
+    QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
     QSplitter::handle {{ background: {c['line']}; width: 1px; height: 1px; }}
     QToolTip {{
         color: {c['text']}; background: {c['raised']}; border: 1px solid {c['border']}; padding: 5px;

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from uma_legacy_linker.veteran_identity import uma_label
+
 from uma_legacy_linker.solver_runtime import solver_search
 from uma_legacy_linker.solver_runtime import optimized_solver, current_runtime
 from uma_legacy_linker.solver_math import compiled_piecewise
@@ -490,7 +492,7 @@ def load_ace_options(master_path: str | Path) -> list[AceOption]:
                     uma_name=uma_name,
                     card_name=card_name,
                     costume_name=costume,
-                    display_name=f"{uma_name} — {card_name} ({card_id})",
+                    display_name=uma_label(uma_name, card_name),
                 )
             )
         options.sort(

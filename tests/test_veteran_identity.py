@@ -17,7 +17,7 @@ def test_canonical_label_keeps_zero_and_never_promotes_the_technical_id() -> Non
         "trained_chara_id": 918273,
     }
     assert canonical_veteran_label(identity) == "Tach-nology · 0"
-    assert technical_veteran_tooltip(identity) == "#918273"
+    assert technical_veteran_tooltip(identity) == "Tach-nology · 0\n#918273"
     assert "918273" not in canonical_veteran_label(identity)
 
 

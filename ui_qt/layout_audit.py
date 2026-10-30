@@ -604,6 +604,7 @@ def run_audit(output_dir: Path) -> dict[str, object]:
                         row,
                         mode=mode,
                         details_html=details_html,
+                        profile=dict(row.get("profile") or {}),
                         parent=window,
                     )
                     dialog.show()

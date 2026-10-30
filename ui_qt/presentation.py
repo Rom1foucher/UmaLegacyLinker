@@ -23,6 +23,8 @@ from uma_legacy_linker.veteran_identity import (
 
 COMPONENT_LABELS = {
     "affinity": "Affinité",
+    "surface_aptitude": "Aptitude terrain",
+    "style_aptitude": "Aptitude de style",
     "g1_potential": "Potentiel G1",
     "blue": "Bleues",
     "distance_s": "Support Distance S",
@@ -213,9 +215,8 @@ def _metric_strip(row: dict[str, Any], kind: str, language: str) -> str:
             0,
         )
         third_label = "P(S)"
-        probability_reach_s = (row.get("distance_s_summary") or {}).get(
-            "probability_reach_s"
-        )
+        distance_detail = row.get("distance_s_summary") or ((row.get("component_details") or {}).get("pink") or {}).get("distance_s") or {}
+        probability_reach_s = distance_detail.get("probability_reach_s")
         third_value = _percent(probability_reach_s)
         rank = "S" if probability_reach_s is not None else ""
     score_cell = _metric_cell(
@@ -243,10 +244,10 @@ def _metric_strip(row: dict[str, Any], kind: str, language: str) -> str:
     )
 
 
-def _share_bar(ratio: float) -> str:
+def _share_bar(ratio: float, color: str | None = None) -> str:
     """Barre de contribution.  Les pourcentages de largeur sont la seule mise en
     forme proportionnelle que Qt sait rendre de façon fiable."""
-    filled = max(2, min(100, int(round(100 * ratio))))
+    filled = max(0, min(100, int(round(100 * ratio))))
     rest = 100 - filled
     remainder = (
         f"<td width='{rest}%' height='5' bgcolor='{PANEL['surface_deep']}' "
@@ -256,8 +257,8 @@ def _share_bar(ratio: float) -> str:
     )
     return (
         "<table class='share-bar' width='100%' cellspacing='0' cellpadding='0'><tr>"
-        f"<td width='{filled}%' height='5' bgcolor='{PANEL['accent']}' "
-        f"style='background-color:{PANEL['accent']}; height:5px;'></td>"
+        f"<td width='{filled}%' height='5' bgcolor='{color or PANEL['accent']}' "
+        f"style='background-color:{color or PANEL['accent']}; height:5px;'></td>"
         f"{remainder}</tr></table>"
     )
 
@@ -279,16 +280,19 @@ def _component_table(row: dict[str, Any], language: str) -> str:
         if not isinstance(item, dict):
             continue
         label = _t(COMPONENT_LABELS.get(str(key), str(key)), language)
+        color = COLORS[{'blue': 'blue', 'distance_s': 'pink', 'surface_aptitude': 'pink',
+                        'style_aptitude': 'pink', 'pink': 'pink', 'pink_other': 'pink',
+                        'unique': 'green'}.get(str(key), 'text')]
         score = _number(item.get("component_score"), 2)
         weight = _percent(item.get("weight"), 1)
         points = _number(item.get("points"), 2)
         ratio = (points_by_key.get(str(key), 0.0) / peak) if peak > 0 else 0.0
         body.append(
-            f"<tr><td class='component-name'>{escape(label)}</td>"
+            f"<tr><td class='component-name' style='color:{color};'>{escape(label)}</td>"
             f"<td align='right' class='numeric-value'>{score}</td>"
             f"<td align='right' class='numeric-value'>{weight}</td>"
             f"<td align='right' class='component-points'><b>{points}</b></td>"
-            f"<td class='component-bar' width='88'>{_share_bar(ratio)}</td></tr>"
+            f"<td class='component-bar' width='88'>{_share_bar(ratio, color)}</td></tr>"
         )
     if not body:
         for key, value in (row.get("components") or {}).items():
@@ -307,6 +311,9 @@ def _component_table(row: dict[str, Any], language: str) -> str:
         "<th width='88'>&nbsp;</th>"
         "</tr></thead><tbody>"
         + "".join(body)
+        + (f"<tr><td colspan='3'><b>{escape(_t('Total des contributions', language))}</b></td>"
+           f"<td align='right' class='component-points'><b>{sum(points_by_key.values()):.2f}</b></td><td></td></tr>"
+           if points_by_key else '')
         + "</tbody></table>"
     )
 
@@ -324,6 +331,22 @@ def _facts_table(items: list[tuple[str, object]]) -> str:
         "<table class='facts-table' width='100%' cellspacing='0' cellpadding='0'>"
         + "".join(rows)
         + "</table>"
+    )
+
+
+def _affinity_summary(items: list[tuple[str, object]]) -> str:
+    cards = []
+    for label, value in items:
+        cards.append(
+            f"<td width='50%' bgcolor='{PANEL['surface']}' style='border:1px solid {PANEL['border']};padding:12px;'>"
+            f"<span style='color:{PANEL['muted']};'>{escape(str(label))}</span><br>"
+            f"<span style='font-family:{FONT_FAMILY_MONO};font-size:{FONT_SIZE['heading']};font-weight:700;'>{escape(str(value))}</span></td>"
+        )
+    rows = ['<tr>' + ''.join(cards[i:i + 2]) + '</tr>' for i in range(0, len(cards), 2)]
+    return (
+        "<table class='affinity-summary' width='100%' cellspacing='6' cellpadding='0'>"
+        + ''.join(rows)
+        + '</table>'
     )
 
 
@@ -352,11 +375,14 @@ def _g1_plan_block(
     shared_bonus = int(plan.get("shared_race_bonus") or 6)
     one_side_bonus = int(plan.get("one_side_race_bonus") or 3)
 
-    def names(key: str) -> str:
-        values = [str(value) for value in plan.get(key) or [] if str(value).strip()]
-        return " · ".join(values) if values else _t("Aucune", language)
+    def names(key: str) -> list[str]:
+        return [
+            str(value).strip()
+            for value in plan.get(key) or []
+            if str(value).strip()
+        ]
 
-    rows = (
+    race_groups = (
         (
             _t("G1 communes (+{bonus})", language).replace(
                 "{bonus}", str(shared_bonus)
@@ -384,22 +410,11 @@ def _g1_plan_block(
     if objective_races:
         target = plan.get("target") or {}
         target_name = _identity_name(target if isinstance(target, dict) else {})
-        rows += (
-            (
-                _t("Objectifs obligatoires de {name}", language).replace(
-                    "{name}",
-                    target_name,
-                ),
-                " · ".join(objective_races),
-            ),
+        objective_label = _t("Objectifs obligatoires de {name}", language).replace(
+            "{name}", target_name
         )
-    body = "".join(
-        "<tr>"
-        f"<th>{escape(label)}</th>"
-        f"<td>{escape(value)}</td>"
-        "</tr>"
-        for label, value in rows
-    )
+    else:
+        objective_label = ""
     variants = plan.get("schedule_variants") or {}
     standard = (
         variants.get("standard")
@@ -424,67 +439,89 @@ def _g1_plan_block(
         and race.get("planning_status") == "below_win_cutoff"
         and str(race.get("name") or "").strip()
     ]
-    if below_cutoff:
-        rows += (
-            (
-                _t("G1 exclues par le seuil de victoire", language),
-                " · ".join(below_cutoff),
-            ),
+    optimal_bonus = int(standard.get("optimal_bonus") or 0)
+    trackblazer_bonus = int(trackblazer.get("optimal_bonus") or 0)
+    affinity_count = int(
+        standard.get("optimal_affinity_race_count")
+        or standard.get("optimal_race_count")
+        or 0
+    )
+    scheduled_objectives = int(standard.get("scheduled_objective_race_count") or 0)
+    max_streak = int((standard.get("streaks") or {}).get("max_consecutive") or 0)
+    headline = (
+        "<table class='g1-headline' width='100%' cellspacing='0' cellpadding='0'><tr>"
+        "<td class='g1-best' width='55%'><span>"
+        f"{escape(_t('Bonus optimal avec objectifs', language))}"
+        f"</span><b>+{optimal_bonus}</b></td>"
+    )
+    if trackblazer:
+        headline += (
+            "<td class='g1-track' width='45%'><span>"
+            f"{escape(_t('Bonus optimal Trackblazer', language))}"
+            f"</span><b>+{trackblazer_bonus}</b></td>"
         )
-        body = "".join(
-            "<tr>"
-            f"<th>{escape(label)}</th>"
-            f"<td>{escape(value)}</td>"
-            "</tr>"
-            for label, value in rows
+    else:
+        headline += (
+            "<td class='g1-track' width='45%'><span>"
+            f"{escape(_t('G1 d’affinité planifiées', language))}"
+            f"</span><b>{affinity_count}</b></td>"
         )
-    facts: list[tuple[str, object]] = [
+    headline += "</tr></table>"
+    stats = [
+        (affinity_count, _t("G1 d’affinité planifiées", language), ""),
+        (scheduled_objectives, _t("Courses d’objectif planifiées", language), ""),
         (
-            _t("Bonus optimal avec objectifs", language),
-            f"+{int(standard.get('optimal_bonus') or 0)}",
-        ),
-        (
-            _t("G1 d’affinité planifiées", language),
-            int(
-                standard.get("optimal_affinity_race_count")
-                or standard.get("optimal_race_count")
-                or 0
-            ),
-        ),
-        (
-            _t("Courses d’objectif planifiées", language),
-            int(standard.get("scheduled_objective_race_count") or 0),
-        ),
-        (
-            _t("Conflits G1 / objectifs", language),
             objective_conflicts,
+            _t("Conflits G1 / objectifs", language),
+            "g1-stat-warning" if objective_conflicts else "",
         ),
-        (
-            _t("Série maximale", language),
-            int((standard.get("streaks") or {}).get("max_consecutive") or 0),
-        ),
+        (max_streak, _t("Série maximale", language), ""),
     ]
     cutoff = plan.get("g1_win_probability_cutoff")
     if cutoff is not None:
-        facts.append(
+        stats.append(
             (
-                _t("Seuil de victoire Independent Training", language),
                 f"{100.0 * float(cutoff):.0f}%",
+                _t("Seuil de victoire Independent Training", language),
+                "",
             )
         )
-    if trackblazer:
-        facts.append(
-            (
-                _t("Bonus optimal Trackblazer", language),
-                f"+{int(trackblazer.get('optimal_bonus') or 0)}",
+    stats_html = "<div class='g1-stats'>" + "<span> · </span>".join(
+        f"<b class='{css_class}'>{escape(str(value))}</b> {escape(label)}"
+        for value, label, css_class in stats
+    ) + "</div>"
+    list_rows = []
+    for label, races in race_groups:
+        if races:
+            list_rows.append(
+                "<tr><th>"
+                f"{escape(label)}</th><td>{escape(' · '.join(races))}</td></tr>"
             )
+    if objective_races:
+        list_rows.append(
+            "<tr class='g1-objectives'><th>"
+            f"{escape(objective_label)}</th>"
+            f"<td>{escape(' · '.join(objective_races))}</td></tr>"
         )
-    summary = _facts_table(facts)
-    return (
-        summary
-        + "<table class='factor-table' width='100%' cellspacing='0' cellpadding='0'>"
-        + body
+    if below_cutoff:
+        list_rows.append(
+            "<tr class='g1-warning'><th>"
+            f"{escape(_t('G1 exclues par le seuil de victoire', language))}"
+            f"</th><td>{escape(' · '.join(below_cutoff))}</td></tr>"
+        )
+    races_table = (
+        "<table class='g1-race-groups' width='100%' cellspacing='0' cellpadding='0'>"
+        + "".join(list_rows)
         + "</table>"
+        if list_rows
+        else ""
+    )
+    return (
+        "<div class='g1-overview'>"
+        + headline
+        + stats_html
+        + races_table
+        + "</div>"
     )
 
 
@@ -702,7 +739,8 @@ def _spark_probability_text(entry: dict[str, Any]) -> str:
     """
     if not entry.get("has_probability"):
         return ""
-    failure = max(0.0, min(float(entry.get("failure_probability") or 1.0), 1.0))
+    raw_failure = entry.get("failure_probability")
+    failure = max(0.0, min(float(raw_failure if raw_failure is not None else 1.0), 1.0))
     return f"{100 * (1.0 - failure):.2f}%"
 
 
@@ -1052,24 +1090,41 @@ def _detail_styles() -> str:
       .factor-table th {{ width:26%; color:{muted}; text-align:left; font-size:{FONT_SIZE['caption']}; font-weight:600; padding:6px 10px 6px 1px; border-bottom:1px solid {border_soft}; vertical-align:top; }}
       .factor-table td {{ color:{soft}; font-size:{FONT_SIZE['caption']}; padding:6px 1px; border-bottom:1px solid {border_soft}; vertical-align:top; }}
 
+      .g1-overview {{ margin:0 0 5px 0; padding:9px 11px 5px 11px; background-color:{surface_alt}; border:1px solid {border}; }}
+      .g1-headline {{ margin:0 0 5px 0; }}
+      .g1-headline td {{ padding:0; vertical-align:middle; }}
+      .g1-headline span {{ display:block; color:{muted}; font-size:{FONT_SIZE['micro']}; }}
+      .g1-headline b {{ display:block; color:{accent}; font-family:"{FONT_FAMILY_MONO}"; font-size:{FONT_SIZE['heading']}; line-height:1.15; }}
+      .g1-track {{ text-align:right; border-left:1px solid {border}; padding-left:12px !important; }}
+      .g1-track b {{ color:{text}; font-size:{FONT_SIZE['body']}; }}
+      .g1-stats {{ padding:5px 0 8px 0; color:{muted}; font-size:{FONT_SIZE['micro']}; border-top:1px solid {border_soft}; }}
+      .g1-stats b {{ color:{text}; font-family:"{FONT_FAMILY_MONO}"; font-weight:750; }}
+      .g1-stats .g1-stat-warning {{ color:{accent}; }}
+      .g1-stats span {{ color:{faint}; padding:0 3px; }}
+      .g1-race-groups {{ margin:0 0 2px 0; border-top:1px solid {border_soft}; }}
+      .g1-race-groups th {{ width:24%; padding:6px 10px 6px 0; color:{muted}; text-align:left; vertical-align:top; font-size:{FONT_SIZE['micro']}; font-weight:700; border-bottom:1px solid {border_soft}; }}
+      .g1-race-groups td {{ padding:6px 0; color:{soft}; font-size:{FONT_SIZE['caption']}; line-height:1.35; border-bottom:1px solid {border_soft}; }}
+      .g1-race-groups .g1-objectives th, .g1-race-groups .g1-objectives td {{ color:{accent}; }}
+      .g1-race-groups .g1-warning th, .g1-race-groups .g1-warning td {{ color:{muted}; }}
+
       .spark-summary {{ margin-top:2px; }}
-      .spark-owner {{ margin:12px 0 0 0; background-color:{surface}; border:1px solid {border}; }}
-      .spark-owner td {{ padding:7px 10px; color:{text}; font-size:{FONT_SIZE['body']}; }}
-      .spark-owner .spark-scope {{ color:{muted}; text-align:right; font-size:{FONT_SIZE['micro']}; }}
+      .spark-owner {{ margin:14px 0 0 0; background-color:{surface}; border:1px solid {border}; }}
+      .spark-owner td {{ padding:8px 11px; color:{text}; font-size:{FONT_SIZE['body']}; }}
+      .spark-owner .spark-scope {{ color:{muted}; text-align:right; font-size:{FONT_SIZE['micro']}; white-space:nowrap; }}
       .spark-families {{ margin:0 0 4px 0; background-color:{surface_alt}; border:1px solid {border}; border-top:0; }}
-      .spark-families-body {{ padding:6px 8px 7px 8px; }}
-      .spark-family {{ margin:6px 0 2px 0; border-bottom:1px solid {border_soft}; }}
-      .spark-family th {{ padding:4px 1px; text-align:left; font-size:{FONT_SIZE['micro']}; font-weight:600; }}
+      .spark-families-body {{ padding:7px 9px 8px 9px; }}
+      .spark-family {{ margin:7px 0 3px 0; border-bottom:1px solid {border_soft}; }}
+      .spark-family th {{ padding:5px 1px; text-align:left; font-size:{FONT_SIZE['caption']}; font-weight:700; }}
       .spark-count {{ color:{faint}; font-size:{FONT_SIZE['micro']}; font-weight:600; }}
-      .spark-grid {{ width:100%; margin:2px 0 3px 0; border-collapse:separate; }}
+      .spark-grid {{ width:100%; margin:3px 0 5px 0; border-collapse:separate; }}
       .spark-grid-cell {{ padding:0; border:0; }}
       .spark-card {{ width:100%; border-collapse:separate; }}
-      .spark-card td {{ padding:4px 7px; border:0; vertical-align:middle; }}
+      .spark-card td {{ padding:5px 8px; border:0; vertical-align:middle; }}
       .spark-accent {{ padding:0; }}
       .spark-stars {{ white-space:nowrap; font-size:{FONT_SIZE['micro']}; }}
       .spark-name {{ font-size:{FONT_SIZE['caption']}; font-weight:650; text-align:left; }}
       .spark-kind {{ font-size:{FONT_SIZE['micro']}; font-weight:900; }}
-      .spark-meta {{ color:{muted}; white-space:nowrap; font-size:{FONT_SIZE['micro']}; }}
+      .spark-meta {{ color:{muted}; white-space:nowrap; font-size:{FONT_SIZE['micro']}; padding-left:3px; }}
       .generation-gain {{ color:{accent}; font-weight:750; }}
       .diagnostic-note {{ color:{muted}; font-size:{FONT_SIZE['micro']}; margin:6px 1px 9px 1px; }}
       .spark-legend {{ margin:2px 0 7px 0; color:{muted}; font-size:{FONT_SIZE['micro']}; }}
@@ -1120,10 +1175,6 @@ def result_detail_html(
         if aptitude_html:
             html += f"{_section(_t('Aptitudes — héritage visé', language))}"
             html += aptitude_html
-        distance_html = _distance_block(row, language)
-        if distance_html:
-            html += f"{_section(_t('Préparation Distance', language))}"
-            html += distance_html
         affinity_items = []
         for label, value in (
             ("Total", affinity_value),
@@ -1140,7 +1191,7 @@ def result_detail_html(
                 affinity_items.append((_t(label, language), _number(value, 1)))
         if affinity_items:
             html += f"{_section(_t('Affinité moderne', language))}"
-            html += _facts_table(affinity_items)
+            html += _affinity_summary(affinity_items)
         if kind == "pair":
             g1_html = _g1_plan_block(
                 row,
@@ -1172,16 +1223,13 @@ def result_detail_html(
         affinity_items.append(
             (_t("G1 différentes", language), int(row.get("g1_count") or 0))
         )
-        html += _facts_table(affinity_items)
+        html += _affinity_summary(affinity_items)
     html += _spark_recap(row, kind, language)
     generation_html = _white_generation_block(row, language)
     if generation_html:
         html += _section(_t("Gains de génération des White Sparks", language))
         html += generation_html
     html += f"{_section(_t('Calcul du score global', language))}{_component_table(row, language)}"
-    factor_html = _top_factors(row, language)
-    if factor_html:
-        html += f"{_section(_t('Facteurs principaux', language))}{factor_html}"
     return html
 
 
@@ -1230,10 +1278,6 @@ def online_detail_html(
         if aptitude_html:
             html += f"{_section(_t('Aptitudes — héritage visé', language))}"
             html += aptitude_html
-        distance_html = _distance_block(row, language)
-        if distance_html:
-            html += f"{_section(_t('Préparation Distance', language))}"
-            html += distance_html
         affinity_items = [
             (_t(label, language), _number(value, 1))
             for label, value in (
@@ -1246,7 +1290,7 @@ def online_detail_html(
         ]
         if affinity_items:
             html += _section(_t("Affinité moderne", language))
-            html += _facts_table(affinity_items)
+            html += _affinity_summary(affinity_items)
         g1_html = _g1_plan_block(
             row,
             language,
@@ -1300,9 +1344,6 @@ def online_detail_html(
             if context_items:
                 html += _facts_table(context_items)
             html += aptitude_html
-            distance_html = _distance_block(row, language)
-            if distance_html:
-                html += distance_html
         production_html = _production_affinity_block(row, language)
         if production_html:
             html += _section(_t("Affinité de la run de production", language))
@@ -1313,9 +1354,6 @@ def online_detail_html(
         html += _section(_t("Gains de génération des White Sparks", language))
         html += generation_html
     html += f"{_section(_t('Calcul du score global', language))}{_component_table(row, language)}"
-    factors = _top_factors(row, language)
-    if factors:
-        html += f"{_section(_t('Facteurs principaux', language))}{factors}"
     return html
 
 

@@ -42,7 +42,7 @@ class AceOptionTests(unittest.TestCase):
 
             options = load_ace_options(database)
             self.assertEqual([option.uma_name for option in options], ["Agnes Tachyon", "Vodka"])
-            self.assertEqual(options[0].display_name, "Agnes Tachyon — Tach-nology (10)")
+            self.assertEqual(options[0].display_name, "Agnes Tachyon - Tach-nology")
 
 
 class TrackOptionTests(unittest.TestCase):

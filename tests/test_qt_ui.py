@@ -2,11 +2,16 @@ from __future__ import annotations
 
 import json
 import ast
+import os
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PySide6.QtWidgets import QApplication
 
 from tests.check_i18n import FRENCH_MARKERS
 from uma_legacy_linker.i18n import EXACT_EN, scoring_label, translate_text
@@ -61,6 +66,10 @@ PROJECT_DIR = Path(__file__).resolve().parents[1]
 
 
 class QtUiCoreTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.application = QApplication.instance() or QApplication([])
+
     def test_link_request_forwards_explicit_force_relink(self) -> None:
         request = LinkRequest(
             Path("master.mdb"),
@@ -414,7 +423,7 @@ class QtUiCoreTests(unittest.TestCase):
         self.assertIn("82.25", rendered)
         self.assertIn("A &lt; B", rendered)
         self.assertNotIn("A < B", rendered)
-        self.assertIn("Ready for S", rendered)
+        self.assertNotIn("Ready for S", rendered)
 
     def test_pair_diagnostic_lists_shared_and_one_sided_g1_races(self) -> None:
         row = {
@@ -690,15 +699,16 @@ class QtUiCoreTests(unittest.TestCase):
         }
         rendered = result_detail_html(row, "pair", "en", {"surface": "dirt"})
         self.assertIn("class='metric-card'", rendered)
-        self.assertIn("class='facts-table'", rendered)
+        self.assertIn("Modern affinity", rendered)
+        self.assertIn("class='affinity-summary'", rendered)
         self.assertIn("class='aptitude-name'", rendered)
         self.assertIn("class='metric-row' width='100%'", rendered)
-        self.assertIn("class='facts-table' width='100%'", rendered)
+        self.assertIn("class='affinity-summary' width='100%'", rendered)
         self.assertIn("class='component-table' width='99%'", rendered)
         self.assertNotIn("display:flex", rendered)
         self.assertNotIn("display:grid", rendered)
 
-    def test_optimizer_detail_browser_exists_before_sorting_can_emit_layout_changed(self) -> None:
+    def test_result_inspector_exists_before_sorting_can_emit_layout_changed(self) -> None:
         source = (
             PROJECT_DIR / "ui_qt" / "result_panes.py"
         ).read_text(encoding="utf-8")
@@ -706,13 +716,10 @@ class QtUiCoreTests(unittest.TestCase):
             source.index("class ResultPane") : source.index("class CardFilterDialog")
         ]
         self.assertLess(
-            result_pane.index("self.detail = QTextBrowser()"),
+            result_pane.index("self.detail = ResultInspector("),
             result_pane.index("self.model.layoutChanged.connect"),
         )
-        self.assertLess(
-            result_pane.index("self.detail = QTextBrowser()"),
-            result_pane.index("self.table.sortByColumn"),
-        )
+        self.assertIn("self.detail = ResultInspector(", result_pane)
 
     def test_online_parent_summary_uses_the_same_three_member_branch_totals(self) -> None:
         row = {

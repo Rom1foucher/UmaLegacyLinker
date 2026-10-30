@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import re
 from collections import Counter
 from typing import Any, Iterable, Mapping
 
@@ -21,9 +22,29 @@ def format_rank_score(value: object, missing: str = "—") -> str:
     return f"{number:,.2f}".replace(",", " ").rstrip("0").rstrip(".")
 
 
+def uma_label(chara_name: str, costume_full: str) -> str:
+    """Display the Uma first, keeping technical IDs out of the label."""
+    name = str(chara_name or '').strip()
+    full = re.sub(r"\s*\(\d+\)\s*$", "", str(costume_full or '')).strip()
+    match = re.match(r"^\[(.+?)\]\s*(.*)$", full)
+    if match:
+        title = match.group(1).strip()
+        name = name or match.group(2).strip()
+    else:
+        title = full
+    if name and title.startswith(name + ' — '):
+        title = title[len(name) + 3:]
+    if not name:
+        return title or '—'
+    if not title or title.casefold() == name.casefold():
+        return name
+    return f"{name} - {title}"
+
+
 def veteran_name(identity: Mapping[str, Any] | None) -> str:
     identity = identity or {}
-    return str(identity.get("card_name") or identity.get("uma_name") or "—")
+    return uma_label(identity.get('uma_name') or identity.get('chara_name') or '',
+                     identity.get('card_name') or identity.get('costume_name') or '')
 
 
 def canonical_veteran_label(identity: Mapping[str, Any] | None) -> str:
@@ -37,11 +58,16 @@ def canonical_veteran_label(identity: Mapping[str, Any] | None) -> str:
 
 
 def technical_veteran_tooltip(identity: Mapping[str, Any] | None) -> str:
-    """Keep the stable local key available without promoting it as a name."""
-
+    """Full display identity and technical keys, available without elision."""
     identity = identity or {}
-    trained_id = identity.get("trained_chara_id")
-    return "" if trained_id is None or trained_id == "" else f"#{trained_id}"
+    trained_id = identity.get('trained_chara_id')
+    card_id = identity.get('card_id')
+    lines = [canonical_veteran_label(identity)]
+    if card_id is not None and card_id != '':
+        lines.append(f"Card ID: {card_id}")
+    if trained_id is not None and trained_id != '':
+        lines.append(f"#{trained_id}")
+    return "\n".join(lines)
 
 
 def _blue_star_total(identity: Mapping[str, Any]) -> int:

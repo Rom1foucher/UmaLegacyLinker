@@ -29,7 +29,6 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSizePolicy,
     QTabWidget,
-    QTextBrowser,
     QToolButton,
     QToolTip,
     QVBoxLayout,
@@ -40,6 +39,7 @@ from ui_qt.accessibility import describe_control
 from ui_qt.asset_catalog import race_banner_url, skill_icon_url, trainee_image_url
 from ui_qt.icon_catalog import tinted_pixmap
 from ui_qt.context import AppContext
+from ui_qt.diagnostic_dialog import FlatDiagnosticView
 from ui_qt.image_assets import (
     ImageRepository,
     image_repository,
@@ -70,6 +70,7 @@ from ui_qt.zoom import (
     stored_zoom,
     zoom_percentage,
 )
+from uma_legacy_linker.veteran_identity import veteran_name
 
 
 PARENT_POSITIONS = ("p1", "p2")
@@ -1792,6 +1793,7 @@ class LineageDialog(QDialog):
         *,
         mode: str = "pair",
         details_html: str = "",
+        profile: dict[str, Any] | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
@@ -1799,6 +1801,8 @@ class LineageDialog(QDialog):
         self.ace = dict(ace or {})
         self.row = dict(row)
         self.mode = mode
+        self.profile = dict(profile or {})
+        self._details_html = details_html
         self.repository = image_repository(context)
         self.setModal(True)
         # Keep native window-manager maximize support enabled. On Windows this
@@ -1828,6 +1832,11 @@ class LineageDialog(QDialog):
         heading.addWidget(self.score_badge)
         heading.addWidget(self.affinity_badge)
         heading.addWidget(self.distance_badge)
+        self.header_metric_cards = (
+            self.score_badge,
+            self.affinity_badge,
+            self.distance_badge,
+        )
         root.addLayout(heading)
 
         toolbar = QHBoxLayout()
@@ -1843,6 +1852,16 @@ class LineageDialog(QDialog):
         root.addLayout(toolbar)
 
         self.nodes = build_result_lineage_nodes(self.ace, self.row, self.mode)
+        from ui_qt.presentation import _spark_branch_entries, _spark_recap_branches
+
+        self.spark_branches = []
+        self.spark_identities = []
+        for position, positions in _spark_recap_branches(self.nodes, self.mode):
+            node = self.nodes.get(position) or {}
+            self.spark_branches.append(
+                (veteran_name(node), _spark_branch_entries(self.nodes, position, positions))
+            )
+            self.spark_identities.append(node)
         self.tabs = QTabWidget()
         self.visual_page = QWidget()
         visual_layout = QVBoxLayout(self.visual_page)
@@ -1994,10 +2013,18 @@ class LineageDialog(QDialog):
             planning_layout.addWidget(planning_scroll, 1)
             self.tabs.addTab(self.planning_page, "")
 
-        self.details = QTextBrowser()
-        self.details.setOpenExternalLinks(True)
-        self.details.setHtml(details_html)
+        self.details = FlatDiagnosticView(
+            context,
+            details_html,
+            branches=self.spark_branches,
+            identities=self.spark_identities,
+            row=self.row,
+            mode=self.mode,
+            parent=self,
+        )
         self.tabs.addTab(self.details, "")
+        self.tabs.currentChanged.connect(self._sync_header_metrics)
+        self._sync_header_metrics(self.tabs.currentIndex())
         root.addWidget(self.tabs, 1)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
@@ -2015,6 +2042,11 @@ class LineageDialog(QDialog):
         self.reset_zoom_shortcut.activated.connect(self._reset_active_zoom)
         self.repository.cache_changed.connect(self._update_cache_label)
         self.retranslate()
+
+    def _sync_header_metrics(self, index: int) -> None:
+        diagnostic_active = self.tabs.widget(index) is self.details
+        for card in self.header_metric_cards:
+            card.setVisible(not diagnostic_active)
 
     def _persist_zoom(self, key: str, value: float) -> None:
         self.context.store.update({key: stored_zoom(value)})
@@ -2105,9 +2137,9 @@ class LineageDialog(QDialog):
         else:
             left = self.row.get("parent_1") or self.row.get("fixed_parent") or {}
             right = self.row.get("parent_2") or self.row.get("candidate") or {}
-        ace_name = str(self.ace.get("uma_name") or self.ace.get("card_name") or "—")
-        left_name = str((left if isinstance(left, dict) else {}).get("card_name") or "—")
-        right_name = str((right if isinstance(right, dict) else {}).get("card_name") or "—")
+        ace_name = veteran_name(self.ace)
+        left_name = veteran_name(left if isinstance(left, dict) else {})
+        right_name = veteran_name(right if isinstance(right, dict) else {})
         self.setWindowTitle(t("Vue de lignée"))
         if self.mode in {"grandparent_pair", "online_grandparent"}:
             self.title_label.setText(t("Paire de grands-parents"))
@@ -2263,6 +2295,7 @@ class LineageDialog(QDialog):
         self.tree.refresh_images()
         if self.calendar is not None:
             self.calendar.refresh_images()
+        self.details.rebuild()
         self._update_cache_label()
 
     def _update_cache_label(self) -> None:
@@ -2294,3 +2327,4 @@ class LineageDialog(QDialog):
         self.tree.refresh_images()
         if self.calendar is not None:
             self.calendar.refresh_images()
+        self.details.rebuild()

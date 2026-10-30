@@ -86,7 +86,7 @@ class MainWindow(QMainWindow):
 
         self.setWindowTitle(f"{APP_NAME} {APP_VERSION}")
         self.resize(1460, 940)
-        self.setMinimumSize(1120, 720)
+        self.setMinimumSize(900, 600)
 
         central = QWidget()
         central.setObjectName("root")

@@ -160,6 +160,11 @@ class ThemedComboBox(QComboBox):
     def __init__(self, parent=None):
         super().__init__(parent)
         _apply_combo_popup_palette(self.view())
+        self.currentIndexChanged.connect(self._update_identity_tooltip)
+
+    def _update_identity_tooltip(self, _index):
+        tooltip = self.currentData(Qt.ItemDataRole.ToolTipRole)
+        self.setToolTip(str(tooltip or ""))
 
     def showPopup(self) -> None:
         # Some platform styles rebuild/repolish the popup just before display.
@@ -180,6 +185,7 @@ class SearchableComboBox(ThemedComboBox):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setEditable(True)
+        self.currentIndexChanged.connect(self._show_name_start)
         self.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
         self.setSizeAdjustPolicy(
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
@@ -197,6 +203,10 @@ class SearchableComboBox(ThemedComboBox):
         completer.setMaxVisibleItems(16)
         completer.activated[str].connect(self._completion_activated)
         _apply_combo_popup_palette(completer.popup())
+
+    def _show_name_start(self, index):
+        if index >= 0 and self.lineEdit() is not None:
+            self.lineEdit().setCursorPosition(0)
 
     @staticmethod
     def _normalise(value: str) -> str:
@@ -483,18 +493,27 @@ class SummarySection(CollapsibleSection):
         layout = self.layout()
         layout.insertWidget(1, self.summary)
         layout.insertWidget(2, self.summary_visual)
+        self._has_visual_summary = False
+        self.toggle.toggled.connect(self._sync_summary_visibility)
+
+    def _sync_summary_visibility(self, *_args) -> None:
+        collapsed = not self.toggle.isChecked()
+        self.summary.setVisible(collapsed and not self._has_visual_summary)
+        self.summary_visual.setVisible(collapsed and self._has_visual_summary)
 
     def _clear_summary_visual(self) -> None:
         while self.summary_visual_layout.count():
             item = self.summary_visual_layout.takeAt(0)
             widget = item.widget()
             if widget is not None:
+                widget.hide()
                 widget.deleteLater()
 
     def set_summary(self, text: str) -> None:
         self._clear_summary_visual()
         self.summary_visual.setVisible(False)
-        self.summary.setVisible(True)
+        self._has_visual_summary = False
+        self._sync_summary_visibility()
         self.summary.setText(text)
         describe_control(self.toggle, self.toggle.text(), text)
 
@@ -537,7 +556,8 @@ class SummarySection(CollapsibleSection):
             row_layout.addWidget(text_label, 1)
             self.summary_visual_layout.addWidget(row_widget)
 
-        self.summary_visual.setVisible(bool(rows))
+        self._has_visual_summary = bool(rows)
+        self._sync_summary_visibility()
         describe_control(self.toggle, self.toggle.text(), text)
 
     def set_modified(

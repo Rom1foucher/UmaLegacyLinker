@@ -28,7 +28,6 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSplitter,
     QTableView,
-    QTextBrowser,
     QVBoxLayout,
     QWidget,
 )
@@ -46,6 +45,7 @@ from ui_qt.components import muted_label
 from ui_qt.context import AppContext
 from ui_qt.image_assets import image_repository
 from ui_qt.lineage_view import LineageDialog
+from ui_qt.result_inspector import ResultInspector
 from ui_qt.models import Column, ResultTableModel, nested
 from ui_qt.presentation import (
     distance_status,
@@ -62,20 +62,22 @@ RESULT_ROW_HEIGHT = 38
 
 
 def _install_detail_toggle(pane, splitter) -> None:
-    """Let the detail browser be hidden outright instead of squeezed.
-
-    The diagnostics HTML was hardened for a documented minimum width, and
-    below it the Spark tables collapse into unreadable strips. So the pane
-    offers exactly two states — the detail at full width, or no detail at all
-    — rather than a continuum that silently degrades. Hiding it hands the
-    whole width back to the table, which is what a narrow workspace needs.
-    """
+    """Let the inspector hand its width back to the result table when hidden."""
     pane.detail_splitter = splitter
     pane.detail_toggle = QToolButton()
     pane.detail_toggle.setCheckable(True)
     pane.detail_toggle.setAutoRaise(True)
     pane.detail_toggle.toggled.connect(pane.set_detail_hidden)
     pane.set_detail_hidden(False)
+
+
+def _readable_identity_columns(table, columns):
+    header = table.horizontalHeader()
+    for column in columns:
+        if column < table.model().columnCount():
+            header.setSectionResizeMode(column, QHeaderView.ResizeMode.Interactive)
+            if header.sectionSize(column) < 180:
+                header.resizeSection(column, 220)
 
 
 def _integer(value: object, default: int = 0) -> int:
@@ -98,7 +100,7 @@ class ResultPane(QWidget):
         self.lineage_root: dict[str, Any] | None = None
         self._header_configured = False
         root = QVBoxLayout(self)
-        root.setContentsMargins(8, 8, 8, 8)
+        root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(7)
         self.summary = muted_label("")
         head = QHBoxLayout()
@@ -112,6 +114,7 @@ class ResultPane(QWidget):
 
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
         self.table = QTableView()
+        self.table.setTextElideMode(Qt.TextElideMode.ElideRight)
         self.table.setIconSize(QSize(RESULT_AVATAR_SIZE, RESULT_AVATAR_SIZE))
         self.table.verticalHeader().setDefaultSectionSize(RESULT_ROW_HEIGHT)
         enable_tabular_numbers(self.table)
@@ -121,9 +124,10 @@ class ResultPane(QWidget):
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.verticalHeader().setVisible(False)
         self.table.setShowGrid(False)
-        self.detail = QTextBrowser()
-        self.detail.setOpenExternalLinks(True)
-        self.detail.setMinimumWidth(520)
+        self.detail = ResultInspector(
+            context, self.selected_row, lambda: self.kind, lambda: self.profile, self
+        )
+        self.detail.lineage_requested.connect(self.open_lineage)
         self.model = ResultTableModel([], self._columns())
         self.table.setModel(self.model)
         self.model.layoutChanged.connect(self._model_reordered)
@@ -151,6 +155,7 @@ class ResultPane(QWidget):
             f"ui_table_search_{self.kind}",
             default_hidden=(8,) if self.kind == "future" else (),
         )
+        _readable_identity_columns(self.table, (2, 3) if self.kind == "pair" else (2,))
         detail_key = f"ui_detail_hidden_search_{self.kind}"
         self.detail_toggle.setChecked(
             self.context.store.get(detail_key, "0") == "1"
@@ -263,13 +268,7 @@ class ResultPane(QWidget):
         for index in range(self.model.columnCount()):
             header.setSectionResizeMode(index, QHeaderView.ResizeMode.Interactive)
         self.table.resizeColumnsToContents()
-        if self.kind == "pair":
-            header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-            header.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
-        elif self.kind == "branch":
-            header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-        else:
-            header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        _readable_identity_columns(self.table, (2, 3) if self.kind == "pair" else (2,))
         self._header_configured = True
 
     def set_rows(
@@ -329,6 +328,7 @@ class ResultPane(QWidget):
         self.lineage_button.setEnabled(
             self.selected_row() is not None and self.lineage_root is not None
         )
+        self.detail.set_lineage_enabled(self.lineage_button.isEnabled())
 
     def open_lineage(self) -> None:
         row = self.selected_row()
@@ -341,10 +341,24 @@ class ResultPane(QWidget):
             row,
             mode=self.kind,
             details_html=details,
+            profile=self.profile,
             parent=self,
         ).exec()
 
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        if not hasattr(self, "splitter"):
+            return
+        compact = self.width() < 900
+        if compact != getattr(self, "_compact_results", False):
+            if compact:
+                self._wide_detail_hidden = self.detail_is_hidden()
+            self._compact_results = compact
+            self.set_detail_hidden(True if compact else
+                                   getattr(self, "_wide_detail_hidden", False))
+
     def set_detail_hidden(self, hidden: bool) -> None:
+        self.table.setVisible(hidden or not getattr(self, "_compact_results", False))
         self.detail.setVisible(not hidden)
         if self.detail_toggle.isChecked() != hidden:
             self.detail_toggle.blockSignals(True)
@@ -531,6 +545,7 @@ class OnlineResultsPane(QWidget):
 
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
         self.table = QTableView()
+        self.table.setTextElideMode(Qt.TextElideMode.ElideRight)
         self.table.setIconSize(QSize(RESULT_AVATAR_SIZE, RESULT_AVATAR_SIZE))
         self.table.verticalHeader().setDefaultSectionSize(RESULT_ROW_HEIGHT)
         enable_tabular_numbers(self.table)
@@ -543,8 +558,12 @@ class OnlineResultsPane(QWidget):
         self.model = ResultTableModel([], self._columns())
         self.table.setModel(self.model)
         self.table.setSortingEnabled(True)
-        self.detail = QTextBrowser()
-        self.detail.setMinimumWidth(520)
+        self.detail = ResultInspector(
+            context, self.selected_row,
+            lambda: "online_parent" if self.mode == "parent" else "online_grandparent",
+            lambda: self.profile, self,
+        )
+        self.detail.lineage_requested.connect(self.open_lineage)
         self.splitter.addWidget(self.table)
         self.splitter.addWidget(self.detail)
         self.splitter.setChildrenCollapsible(False)
@@ -564,6 +583,7 @@ class OnlineResultsPane(QWidget):
             self.context.store,
             f"ui_table_search_{self.view_key}",
         )
+        _readable_identity_columns(self.table, (2, 3))
         detail_key = f"ui_detail_hidden_search_{self.view_key}"
         self.detail_toggle.setChecked(
             self.context.store.get(detail_key, "0") == "1"
@@ -575,6 +595,7 @@ class OnlineResultsPane(QWidget):
         )
         root.addWidget(self.splitter, 1)
         self.table.selectionModel().selectionChanged.connect(self._selection_changed)
+        self.model.layoutChanged.connect(self._selection_changed)
         self.table.doubleClicked.connect(self._double_clicked)
         self.copy_button.clicked.connect(self.copy_friend_id)
         self.lineage_button.clicked.connect(self.open_lineage)
@@ -605,14 +626,16 @@ class OnlineResultsPane(QWidget):
             return common + [
                 Column(
                     t("Parent local"),
-                    nested("fixed_parent", "card_name"),
+                    lambda row: canonical_veteran_label(row.get("fixed_parent")),
+                    tooltip_getter=lambda row: technical_veteran_tooltip(row.get("fixed_parent")),
                     decoration_getter=lambda row: self._avatar_for(
                         row, "fixed_parent"
                     ),
                 ),
                 Column(
                     t("Parent distant"),
-                    nested("candidate", "card_name"),
+                    lambda row: canonical_veteran_label(row.get("candidate")),
+                    tooltip_getter=lambda row: technical_veteran_tooltip(row.get("candidate")),
                     decoration_getter=lambda row: self._avatar_for(
                         row, "candidate"
                     ),
@@ -628,14 +651,16 @@ class OnlineResultsPane(QWidget):
         return common + [
             Column(
                 t("GP local"),
-                nested("fixed_grandparent", "card_name"),
+                lambda row: canonical_veteran_label(row.get("fixed_grandparent")),
+                    tooltip_getter=lambda row: technical_veteran_tooltip(row.get("fixed_grandparent")),
                 decoration_getter=lambda row: self._avatar_for(
                     row, "fixed_grandparent"
                 ),
             ),
             Column(
                 t("GP distant"),
-                nested("candidate", "card_name"),
+                lambda row: canonical_veteran_label(row.get("candidate")),
+                    tooltip_getter=lambda row: technical_veteran_tooltip(row.get("candidate")),
                 decoration_getter=lambda row: self._avatar_for(
                     row, "candidate"
                 ),
@@ -659,7 +684,9 @@ class OnlineResultsPane(QWidget):
         self.table.resizeColumnsToContents()
         for index in (2, 3):
             if index < self.model.columnCount():
-                header.setSectionResizeMode(index, QHeaderView.ResizeMode.Stretch)
+                header.setSectionResizeMode(index, QHeaderView.ResizeMode.Interactive)
+                if header.sectionSize(index) < 180:
+                    header.resizeSection(index, 220)
         self._header_configured = True
 
     def set_result(self, result: object, profile: dict[str, Any]) -> None:
@@ -741,6 +768,7 @@ class OnlineResultsPane(QWidget):
         self.lineage_button.setEnabled(
             self.selected_row() is not None and self.lineage_root is not None
         )
+        self.detail.set_lineage_enabled(self.lineage_button.isEnabled())
 
     def _update_export_button(self) -> None:
         enabled = (
@@ -767,6 +795,7 @@ class OnlineResultsPane(QWidget):
             details_html=online_detail_html(
                 row, self.mode, self.context.language, self.profile
             ),
+            profile=self.profile,
             parent=self,
         ).exec()
 
@@ -865,7 +894,20 @@ class OnlineResultsPane(QWidget):
         self.copy_export_button.setText(self.context.t("Export copié !"))
         QTimer.singleShot(1400, self.retranslate)
 
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        if not hasattr(self, "splitter"):
+            return
+        compact = self.width() < 900
+        if compact != getattr(self, "_compact_results", False):
+            if compact:
+                self._wide_detail_hidden = self.detail_is_hidden()
+            self._compact_results = compact
+            self.set_detail_hidden(True if compact else
+                                   getattr(self, "_wide_detail_hidden", False))
+
     def set_detail_hidden(self, hidden: bool) -> None:
+        self.table.setVisible(hidden or not getattr(self, "_compact_results", False))
         self.detail.setVisible(not hidden)
         if self.detail_toggle.isChecked() != hidden:
             self.detail_toggle.blockSignals(True)

@@ -100,6 +100,10 @@ class ResultTableModel(QAbstractTableModel):
         return None
 
     def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):  # noqa: N802
+        if (role == Qt.ItemDataRole.TextAlignmentRole
+                and orientation == Qt.Orientation.Horizontal
+                and 0 <= section < len(self._columns)):
+            return int(self._columns[section].alignment | Qt.AlignmentFlag.AlignVCenter)
         if role != Qt.ItemDataRole.DisplayRole:
             return None
         if orientation == Qt.Orientation.Horizontal and 0 <= section < len(self._columns):

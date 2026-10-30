@@ -22,6 +22,8 @@ edited.
 
 from __future__ import annotations
 
+from uma_legacy_linker.veteran_identity import uma_label, technical_veteran_tooltip
+
 import copy
 from pathlib import Path
 from typing import Any, Iterable
@@ -649,10 +651,13 @@ class OnlineModeSection(SummarySection):
         self.required_combo.clear()
         self.required_combo.addItem(self.context.t("Aucun costume requis"), None)
         for option in self._ace_options:
-            self.required_combo.addItem(option.display_name, option.card_id)
+            self.required_combo.addItem(uma_label(option.uma_name, option.card_name), option.card_id)
+            self.required_combo.setItemData(self.required_combo.count() - 1, technical_veteran_tooltip(vars(option)), Qt.ItemDataRole.ToolTipRole)
         index = self.required_combo.findData(selected)
         self.required_combo.setCurrentIndex(index if index >= 0 else 0)
         self.required_combo.blockSignals(False)
+        tooltip = self.required_combo.currentData(Qt.ItemDataRole.ToolTipRole)
+        self.required_combo.setToolTip(str(tooltip or ""))
 
     def _opposing_path_changed(self, _value: str) -> None:
         self.load_external_opposing(show_errors=True)

@@ -615,7 +615,7 @@ class QtRuntimeSmokeTests(unittest.TestCase):
         browser.deleteLater()
 
     def test_stepper_arrows_render_and_keep_click_behaviour(self) -> None:
-        from PySide6.QtCore import Qt
+        from PySide6.QtCore import QPoint, Qt
         from PySide6.QtTest import QTest
         from PySide6.QtWidgets import QSpinBox, QDoubleSpinBox, QStyle, QStyleOptionSpinBox
         from ui_qt.theme import application_stylesheet, COLORS
@@ -637,11 +637,13 @@ class QtRuntimeSmokeTests(unittest.TestCase):
                         rect = spin.style().subControlRect(QStyle.ComplexControl.CC_SpinBox, option, control, spin)
                         self.assertGreaterEqual(rect.width(), 24)
                         self.assertGreaterEqual(rect.height(), 16)
+                        QTest.mouseMove(spin, QPoint(4, 4))
+                        self.application.processEvents()
                         image = spin.grab().toImage()
                         # The centre of each button contains foreground strokes,
                         # beyond the outer border/separator that caused the bug.
                         centre = rect.adjusted(4, 3, -4, -3)
-                        ink = COLORS["text"]
+                        ink = COLORS["muted"]
                         count = sum(image.pixelColor(x, y).name() == ink
                                     for x in range(centre.left(), centre.right() + 1)
                                     for y in range(centre.top(), centre.bottom() + 1))
@@ -885,7 +887,7 @@ class QtRuntimeSmokeTests(unittest.TestCase):
                     pane.show()
                     panes.append(pane)
                 self.application.processEvents()
-                self.assertTrue(all(pane.detail.minimumWidth() >= 520 for pane in panes))
+                self.assertTrue(all(pane.detail.minimumWidth() >= 390 for pane in panes))
                 self.assertEqual(errors, [])
         finally:
             for pane in panes:
@@ -1951,7 +1953,7 @@ class QtRuntimeSmokeTests(unittest.TestCase):
                 self.assertTrue(pane.detail_toggle.text().strip())
                 # The documented minimum is kept: the pane hides the detail
                 # rather than rendering it below the width it was built for.
-                self.assertGreaterEqual(pane.detail.minimumWidth(), 520)
+                self.assertGreaterEqual(pane.detail.minimumWidth(), 390)
 
                 pane.set_detail_hidden(True)
                 self.application.processEvents()
@@ -2228,6 +2230,7 @@ class QtRuntimeSmokeTests(unittest.TestCase):
 
     def test_lineage_dialog_renders_complete_pair_without_network(self) -> None:
         from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QLabel, QPushButton, QTextBrowser
 
         from ui_qt.context import AppContext
         from uma_legacy_linker.application import SettingsStore
@@ -2238,7 +2241,7 @@ class QtRuntimeSmokeTests(unittest.TestCase):
             return {
                 "card_id": card_id,
                 "uma_name": name,
-                "card_name": f"{name} costume",
+                "card_name": f"[{name} costume] {name}",
                 "sparks": [
                     {"name": "Speed", "stars": 3, "type": "blue_stat"},
                     {"name": "Medium", "stars": 2, "type": "red_aptitude"},
@@ -2305,7 +2308,8 @@ class QtRuntimeSmokeTests(unittest.TestCase):
                     },
                     "distance_s_summary": {"probability_reach_s": 0.55},
                 },
-                details_html="<p>Diagnostics</p>",
+                details_html="<p>Diagnostics · P(S) 55.0% · Dirt</p>",
+                profile={"surface": "dirt"},
             )
             dialog.resize(1120, 720)
             dialog.show()
@@ -2317,6 +2321,29 @@ class QtRuntimeSmokeTests(unittest.TestCase):
             self.assertFalse(dialog.online_toggle.isChecked())
             self.assertEqual(len(dialog.tree.nodes), 7)
             self.assertEqual(dialog.tabs.count(), 2)
+            from ui_qt.diagnostic_dialog import FlatDiagnosticView
+            self.assertIsInstance(dialog.details, FlatDiagnosticView)
+            self.assertTrue(dialog.details.scroll.widgetResizable())
+            self.assertIn("Diagnostics", " ".join(
+                browser.toPlainText()
+                for browser in dialog.details.findChildren(QTextBrowser)
+            ))
+            self.assertNotIn("Diagnostic", " ".join(
+                button.text() for button in dialog.details.findChildren(QPushButton)
+            ))
+            diagnostic_text = " ".join(
+                browser.toPlainText()
+                for browser in dialog.details.findChildren(QTextBrowser)
+            )
+            self.assertIn("55.0%", diagnostic_text)
+            self.assertIn("Dirt", diagnostic_text)
+            self.assertTrue(all(card.isVisible() for card in dialog.header_metric_cards))
+            dialog.tabs.setCurrentWidget(dialog.details)
+            self.application.processEvents()
+            self.assertTrue(all(not card.isVisible() for card in dialog.header_metric_cards))
+            dialog.tabs.setCurrentWidget(dialog.visual_page)
+            self.application.processEvents()
+            self.assertTrue(all(card.isVisible() for card in dialog.header_metric_cards))
             white = next(
                 factor
                 for factor in dialog.tree.nodes["p1"]["sparks"]

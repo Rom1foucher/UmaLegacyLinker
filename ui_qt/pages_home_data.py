@@ -3,7 +3,7 @@ from __future__ import annotations
 from functools import partial
 from pathlib import Path
 
-from PySide6.QtCore import QTimer, QUrl, Signal
+from PySide6.QtCore import QTimer, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QFrame,
@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QMessageBox,
     QPushButton,
+    QScrollArea,
     QVBoxLayout,
     QWidget,
 )
@@ -226,11 +227,26 @@ class DataPage(QWidget):
         self.context = context
         self._busy = False
         root = QVBoxLayout(self)
-        root.setContentsMargins(28, 24, 28, 24)
-        root.setSpacing(16)
+        root.setContentsMargins(0, 0, 0, 0)
+        self.scroll = QScrollArea()
+        self.scroll.setObjectName("dataPageScroll")
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.scroll.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.scroll.setAccessibleName("Local data")
+        content = QWidget()
+        content.setObjectName("dataPageContent")
+        content.setMinimumWidth(0)
+        root.addWidget(self.scroll)
+        self.scroll.setWidget(content)
+        content_layout = QVBoxLayout(content)
+        content_layout.setContentsMargins(28, 24, 28, 24)
+        content_layout.setSpacing(16)
 
         self.header = PageHeader("", "")
-        root.addWidget(self.header)
+        content_layout.addWidget(self.header)
 
         panel = QFrame()
         panel.setObjectName("panel")
@@ -266,16 +282,17 @@ class DataPage(QWidget):
             title="Sélectionner le dossier de sortie",
         )
         sources = QGridLayout()
+        self._sources_grid = sources
+        self._source_fields = (
+            (self.master_label, self.master_picker),
+            (self.data_label, self.data_picker),
+            (self.extractor_label, self.extractor_picker),
+            (self.output_label, self.output_picker),
+        )
+        self._source_columns = 2
         sources.setHorizontalSpacing(14)
         sources.setVerticalSpacing(7)
-        for index, (label, picker) in enumerate(
-            (
-                (self.master_label, self.master_picker),
-                (self.data_label, self.data_picker),
-                (self.extractor_label, self.extractor_picker),
-                (self.output_label, self.output_picker),
-            )
-        ):
+        for index, (label, picker) in enumerate(self._source_fields):
             row = (index // 2) * 2
             column = index % 2
             sources.addWidget(label, row, column)
@@ -305,10 +322,10 @@ class DataPage(QWidget):
         resources.addWidget(self.umadump_link)
         resources.addStretch(1)
         panel_layout.addLayout(resources)
-        root.addWidget(panel)
+        content_layout.addWidget(panel)
 
         self.result_card = StatusCard("", "", "")
-        root.addWidget(self.result_card)
+        content_layout.addWidget(self.result_card)
 
         maintenance = QFrame()
         maintenance.setObjectName("subtlePanel")
@@ -325,11 +342,11 @@ class DataPage(QWidget):
         maintenance_layout.addWidget(self.maintenance_title)
         maintenance_layout.addWidget(self.maintenance_detail)
         maintenance_layout.addLayout(maintenance_actions)
-        root.addWidget(maintenance)
+        content_layout.addWidget(maintenance)
 
         self.help_text = muted_label("")
-        root.addWidget(self.help_text)
-        root.addStretch(1)
+        content_layout.addWidget(self.help_text)
+        content_layout.addStretch(1)
 
         self.master_picker.path_changed.connect(
             lambda value: self.context.update_paths(master_path=value)
@@ -359,6 +376,26 @@ class DataPage(QWidget):
         self.retranslate()
         self.refresh_status()
 
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        if not hasattr(self, "_sources_grid"):
+            return
+        columns = 1 if self.scroll.viewport().width() < 760 else 2
+        if columns == self._source_columns:
+            return
+        while self._sources_grid.count():
+            self._sources_grid.takeAt(0)
+        self._source_columns = columns
+        for index, (label, picker) in enumerate(self._source_fields):
+            if columns == 1:
+                row, column = index * 2, 0
+            else:
+                row, column = (index // 2) * 2, index % 2
+            self._sources_grid.addWidget(label, row, column)
+            self._sources_grid.addWidget(picker, row + 1, column)
+        self._sources_grid.setColumnStretch(0, 1)
+        self._sources_grid.setColumnStretch(1, int(columns == 2))
+
     def _language_changed(self, _language: str) -> None:
         self.retranslate()
 
@@ -371,6 +408,7 @@ class DataPage(QWidget):
 
     def retranslate(self) -> None:
         t = self.context.t
+        self.scroll.setAccessibleName(t("Données locales"))
         self.header.set_text(
             t("Données locales"),
             t("Extrais ou sélectionne ta collection, puis prépare-la pour les analyses."),

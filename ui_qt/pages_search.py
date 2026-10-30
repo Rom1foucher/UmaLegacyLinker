@@ -113,7 +113,7 @@ from ui_qt.theme import COLORS
 from uma_legacy_linker.veteran_identity import uma_label, technical_veteran_tooltip
 
 RAIL_COLLAPSED_KEY = "search_rail_collapsed"
-RAIL_WIDTH = 344
+RAIL_WIDTH = 392
 # Below this workspace width the rail and a result pane cannot both stay
 # readable, so the rail starts collapsed unless the user decided otherwise.
 NARROW_WORKSPACE_WIDTH = 1360

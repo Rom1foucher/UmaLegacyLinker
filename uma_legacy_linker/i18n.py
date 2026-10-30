@@ -494,6 +494,7 @@ FRAGMENTS_EN: dict[str, str] = {
     "Collection exportée — data.json ou trained_chara_data.json": "Exported collection — data.json or trained_chara_data.json",
     "Extraire ma collection": "Extract my collection",
     "Vider le cache local": "Clear local cache",
+    "Vider": "Clear",
     "Supprime les images extraites depuis les fichiers du jeu.": "Remove images extracted from the game files.",
     "Les portraits, icônes et bannières sont lus depuis les fichiers locaux du jeu lorsqu’ils ont été extraits. Les images restent sur cet ordinateur. Visuels du jeu © Cygames, Inc.": "Portraits, icons, and banners are read from local game files after extraction. Images remain on this computer. Game visuals © Cygames, Inc.",
     "{count} image(s) locale(s) · {size}": "{count} local image(s) · {size}",

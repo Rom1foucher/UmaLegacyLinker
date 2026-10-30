@@ -1838,6 +1838,7 @@ class LineageDialog(QDialog):
         self.cache_label = QLabel()
         self.cache_label.setObjectName("muted")
         self.clear_cache_button = QPushButton()
+        self.clear_cache_button.setMinimumWidth(80)
         toolbar.addWidget(self.cache_label, 1)
         toolbar.addWidget(self.clear_cache_button)
         root.addLayout(toolbar)
@@ -2190,7 +2191,7 @@ class LineageDialog(QDialog):
             )
             self.affinity_badge.set_metric(t("Affinité"), f"{affinity:.0f}")
             self.distance_badge.set_metric("P(S)", f"{probability:.1f}%", rank="S")
-        self.clear_cache_button.setText(t("Vider le cache local"))
+        self.clear_cache_button.setText(t("Vider"))
         self.clear_cache_button.setToolTip(t("Supprime les images extraites depuis les fichiers du jeu."))
         self.tabs.setTabText(self.tabs.indexOf(self.visual_page), t("Vue de lignée"))
         self.tree_zoom_control.retranslate(t("Zoom de la lignée"))
@@ -2244,7 +2245,7 @@ class LineageDialog(QDialog):
         self.close_button.setText(t("Fermer"))
         describe_control(
             self.clear_cache_button,
-            self.clear_cache_button.text(),
+            t("Vider le cache local"),
             self.cache_label.text(),
         )
         describe_control(

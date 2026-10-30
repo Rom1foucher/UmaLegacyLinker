@@ -38,10 +38,11 @@ def main() -> int:
         from PySide6.QtCore import Qt
         from PySide6.QtGui import QGuiApplication
         from PySide6.QtWidgets import QApplication
-    except ImportError:
+    except ImportError as exc:
         print(
             "PySide6 is required to run Uma Legacy Linker. "
-            "Install it with: python -m pip install -r requirements-qt.txt",
+            "Install it with: python -m pip install -r requirements-qt.txt "
+            f"(import error: {exc})",
             file=sys.stderr,
         )
         return 2

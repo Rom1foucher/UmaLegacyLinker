@@ -630,9 +630,6 @@ def run_audit(output_dir: Path) -> dict[str, object]:
                     if dialog is not None:
                         _dispose_widget(dialog, application)
         _dispose_widget(window, application)
-        repository = getattr(context, "_image_repository", None)
-        if repository is not None:
-            repository.set_enabled(False)
         context.deleteLater()
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         application.processEvents()

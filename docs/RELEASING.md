@@ -11,7 +11,7 @@ define the corresponding implementation invariants.
 | File | Purpose |
 | --- | --- |
 | `requirements.txt` | Backend dependencies: PyYAML, UnityPy and APSW/SQLite3MC |
-| `requirements-qt.txt` | Includes backend requirements and PySide6 `>=6.8,<6.11` |
+| `requirements-qt.txt` | Includes backend requirements and PySide6 6.8.x |
 | `requirements-build-qt.txt` | Includes Qt requirements, PyInstaller and pytest |
 | `UmaLegacyLinkerQt.spec` | Entry point, bundled data, metadata and Windows executable recipe |
 

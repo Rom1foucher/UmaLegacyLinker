@@ -20,8 +20,23 @@ This project uses feature-level semantic versioning. Small internal iterations a
 - Use DirectWrite by default on Windows and grayscale text antialiasing with
   vertical hinting. Resolve `run.bat` through the build's PATH Python; add
   `--diagnose-fonts` for runtime, font asset and DPI checks.
-- Open Transfer Helper on strictly safe and recommended candidates, sorted by
-  in-game score descending; keep every verdict available from the view filter.
+- Rework Transfer Helper as a score-ordered mass-transfer list with inline
+  reasons, a role-first explanation panel, score-band coverage and aligned Spark
+  duels. Open on strictly safe and recommended candidates, keep every verdict
+  available through filters, retain lineage as an optional view and flag older
+  reports that lack role-level evidence.
+- Add a game-roster grid view, preserving score order and marking each veteran
+  to keep, review or transfer; let users set the column count, defaulting to five.
+- Keep a single-branch lineage visible when no scored role is available, and
+  consolidate same-stat Blue totals across differing factor-group IDs in duel
+  and lineage comparisons.
+- Add optional Transfer Helper protection for manually selected White Sparks
+  and Front/Pace/Late/End loop presets. Presets rank complete lineage branches,
+  protect best-presence sources when needed and report retained-copy costs;
+  manual skill selection remains available alongside presets.
+- Show nearest role comparisons for portfolio-covered copies even when none
+  qualify for the top band, distinguish missing role evidence from a failed
+  score check and bump report format 13 for package and floor reasons.
 
 ## 1.9.0 - Desktop hardening and faster lineage searches
 

@@ -597,6 +597,18 @@ def validate_scoring_config(config: dict[str, Any]) -> None:
             raise ScoringConfigError(f"{'.'.join(path)} doit être strictement positif.")
 
     transfer = _require_dict(config, ("transfer_helper",))
+    for weight_key, allowed in (("branch_weights", {"distance_s", "surface_aptitude", "pink_other", "white_skill", "race_scenario", "blue", "unique"}),
+                                ("grandparent_weights", {"g1_potential", "blue", "pink", "white_skill", "unique"})):
+        if weight_key not in transfer:
+            continue
+        weights = transfer[weight_key]
+        if not isinstance(weights, dict) or not weights or set(weights) - allowed:
+            raise ScoringConfigError(f"transfer_helper.{weight_key} contient des composantes invalides.")
+        for value in weights.values():
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+                raise ScoringConfigError(f"transfer_helper.{weight_key} doit contenir des poids finis positifs ou nuls.")
+        if sum(weights.values()) <= 0:
+            raise ScoringConfigError(f"transfer_helper.{weight_key} doit contenir un poids positif.")
     for key in (
         "competitive_score_floor",
         "competitive_utility_floor",
@@ -637,6 +649,9 @@ def validate_scoring_config(config: dict[str, Any]) -> None:
         raise ScoringConfigError(
             "transfer_helper.minimum_ace_aptitude_rank ne peut pas dépasser 8 (S)."
         )
+    node_budget = transfer.get("portfolio_node_budget", 50000)
+    if isinstance(node_budget, bool) or not isinstance(node_budget, int) or node_budget < 1:
+        raise ScoringConfigError("transfer_helper.portfolio_node_budget doit être un entier strictement positif.")
     for key in (
         "include_permanent_archetypes",
         "include_course_presets",
@@ -662,6 +677,51 @@ def validate_scoring_config(config: dict[str, Any]) -> None:
         raise ScoringConfigError(
             "transfer_helper.upcoming_cm_limit doit être un entier positif ou nul."
         )
+
+    loop_protection = _require_dict(config, ("transfer_helper", "loop_protection"))
+    loop_skills = loop_protection.get("skills")
+    if (
+        not isinstance(loop_skills, list)
+        or any(not isinstance(skill, str) or not skill.strip() for skill in loop_skills)
+        or len(set(loop_skills)) != len(loop_skills)
+    ):
+        raise ScoringConfigError(
+            "transfer_helper.loop_protection.skills doit être une liste de catalog_key distinctes."
+        )
+    carriers_per_skill = loop_protection.get("carriers_per_skill")
+    if (
+        isinstance(carriers_per_skill, bool)
+        or not isinstance(carriers_per_skill, int)
+        or carriers_per_skill < 1
+    ):
+        raise ScoringConfigError(
+            "transfer_helper.loop_protection.carriers_per_skill doit être un entier strictement positif."
+        )
+    valid_loop_presets = {"front", "pace", "late", "end"}
+    loop_presets = loop_protection.get("presets")
+    if (
+        not isinstance(loop_presets, list)
+        or any(not isinstance(preset, str) or preset not in valid_loop_presets for preset in loop_presets)
+        or len(set(loop_presets)) != len(loop_presets)
+    ):
+        raise ScoringConfigError(
+            "transfer_helper.loop_protection.presets doit être une liste distincte parmi front, pace, late et end."
+        )
+    preset_skills = _require_dict(config, ("transfer_helper", "loop_protection", "preset_skills"))
+    required_preset_keys = {"common", *valid_loop_presets}
+    if set(preset_skills) != required_preset_keys:
+        raise ScoringConfigError(
+            "transfer_helper.loop_protection.preset_skills doit définir common, front, pace, late et end."
+        )
+    for preset, skills in preset_skills.items():
+        if (
+            not isinstance(skills, list)
+            or any(not isinstance(skill, str) or not skill.strip() for skill in skills)
+            or len(set(skills)) != len(skills)
+        ):
+            raise ScoringConfigError(
+                f"transfer_helper.loop_protection.preset_skills.{preset} doit être une liste de catalog_key distinctes."
+            )
 
     spark_protection = _require_dict(
         config, ("transfer_helper", "spark_protection")

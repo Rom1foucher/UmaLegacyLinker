@@ -155,6 +155,7 @@ def _spark_colors(colors: Mapping[str, str]) -> dict[str, tuple[str, str, str]]:
         "white_race": (raised, colors["border"], colors["text"]),
         "white_useful": (raised, colors["info"], colors["info"]),
         "white_priority": (colors["accent"], colors["on_accent"], colors["on_accent"]),
+        "inactive": (raised, colors["border"], colors["muted"]),
         "scenario": (raised, colors["warning"], colors["warning"]),
         "other": (colors["surface"], colors["border"], colors["muted"]),
     }
@@ -176,6 +177,7 @@ SPARK_SEMANTIC_LABELS = {
     "white_race": "Course",
     "white_useful": "Utile",
     "white_priority": "Priorité",
+    "inactive": "Inactif",
     "scenario": "Scénario",
     "other": "Autre",
 }
@@ -267,6 +269,8 @@ def load_application_fonts() -> tuple[str, ...]:
 
 
 def spark_style_key(factor: Mapping[str, object]) -> str:
+    if factor.get("is_inactive"):
+        return "inactive"
     if factor.get("is_score_priority"):
         return "white_priority"
     if factor.get("is_score_useful"):
@@ -276,6 +280,8 @@ def spark_style_key(factor: Mapping[str, object]) -> str:
 
 
 def spark_semantic_label(factor: Mapping[str, object]) -> str:
+    if factor.get("is_inactive"):
+        return "Inactif"
     return SPARK_SEMANTIC_LABELS[spark_style_key(factor)]
 
 

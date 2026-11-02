@@ -45,12 +45,8 @@ from ui_qt.lineage_nodes import (
     GREAT_GRANDPARENT_POSITIONS,
     build_result_lineage_nodes,
 )
-from ui_qt.theme import (
-    COLORS,
-    SPARK_COLORS,
-    spark_semantic_label,
-    spark_style_key,
-)
+from ui_qt.theme import COLORS, spark_semantic_label
+from ui_qt.spark_chip import paint_spark_chip
 from ui_qt.typography import css_point_size, enable_text_antialiasing, point_size
 from ui_qt.zoom import (
     CALENDAR_ZOOM_KEY,
@@ -95,10 +91,6 @@ def _human_size(size: int) -> str:
     if size < 1024 * 1024:
         return f"{size / 1024:.1f} KB"
     return f"{size / (1024 * 1024):.1f} MB"
-
-
-def _factor_style(factor: dict[str, Any]) -> tuple[str, str, str]:
-    return SPARK_COLORS[spark_style_key(factor)]
 
 
 def _run_probability(factor: dict[str, Any]) -> float | None:
@@ -902,67 +894,9 @@ class LineageTree(ZoomableCanvas):
         rect: QRectF,
         factor: dict[str, Any],
     ) -> None:
-        background, border, foreground = _factor_style(factor)
-        painter.setBrush(QColor(background))
-        border_width = (
-            1.8
-            if factor.get("is_score_priority")
-            else 1.4
-            if factor.get("is_score_useful")
-            else 1.0
-        )
-        painter.setPen(QPen(QColor(border), border_width))
-        painter.drawRect(rect)
-        left = rect.left() + 7.0
         icon_key = self._skill_keys.get((position, index))
         icon = self._pixmaps.get(icon_key or "")
-        if icon is not None and not icon.isNull():
-            icon_rect = QRectF(left, rect.top() + 3.0, 19.0, 19.0)
-            scaled = icon.scaled(
-                icon_rect.size().toSize(),
-                Qt.AspectRatioMode.KeepAspectRatio,
-                Qt.TransformationMode.SmoothTransformation,
-            )
-            painter.drawPixmap(icon_rect, scaled, QRectF(scaled.rect()))
-            left = icon_rect.right() + 5.0
-
-        font = self._spark_font()
-        painter.setFont(font)
-        probability_text = _probability_text(_run_probability(factor))
-        probability_width = (
-            painter.fontMetrics().horizontalAdvance(probability_text) + 12.0
-            if probability_text
-            else 0.0
-        )
-        stars = max(0, int(factor.get("stars") or 0))
-        marker = f"[{self.context.t(spark_semantic_label(factor))}] "
-        name = f"{marker}{stars}★  {factor.get('name') or '—'}"
-        available = max(12, int(rect.right() - left - 7.0 - probability_width))
-        visible = painter.fontMetrics().elidedText(name, Qt.TextElideMode.ElideRight, available)
-        painter.setPen(QColor(foreground))
-        painter.drawText(
-            QRectF(left, rect.top(), float(available), rect.height()),
-            Qt.AlignmentFlag.AlignVCenter,
-            visible,
-        )
-        if probability_text:
-            probability_rect = QRectF(
-                rect.right() - probability_width,
-                rect.top() + 3.0,
-                probability_width - 4.0,
-                rect.height() - 6.0,
-            )
-            painter.setBrush(QColor(COLORS["raised"]))
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.drawRect(probability_rect)
-            if factor.get("is_score_priority"):
-                probability_color = COLORS["on_accent"]
-            elif factor.get("is_score_useful"):
-                probability_color = COLORS["info"]
-            else:
-                probability_color = COLORS["text"]
-            painter.setPen(QColor(probability_color))
-            painter.drawText(probability_rect, Qt.AlignmentFlag.AlignCenter, probability_text)
+        paint_spark_chip(self.context, painter, rect, factor, self._spark_font(), icon)
 
     def _card_tooltip(self, position: str) -> str:
         node = self.nodes.get(position)

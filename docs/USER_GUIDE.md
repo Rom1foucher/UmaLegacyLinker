@@ -71,14 +71,13 @@ current inputs. Rerun that family when a current result is needed.
 
 ## Transfer Helper and profiles
 
-Transfer Helper is a work in progress. It evaluates same-costume portfolios and
-never transfers a veteran in game. **Protected** copies have a lock or memo; **Keep** copies are required by
-the portfolio. **Recommended transfer** can rely on collective coverage.
-**Strictly safe transfer** requires exhaustive mode and one retained replacement
-that passes the individual checks. Inspect the evidence and score deltas before
-acting. **Review** is the fallback when portfolio coverage cannot be established.
-Missing local ancestry IDs can limit reference diagnostics even when
-frozen lineage factors are available for scoring.
+Transfer Helper shows veterans in descending in-game score order, with the score, Uma, verdict and reason. Switch between **List** and **Grid**; the grid echoes the game roster with portraits, rank, score and a clear keep/review/transfer badge. Choose the grid column count beside the view buttons; it defaults to five and is saved. Use **Transfer** to review recommended copies in the same order as the game, or **Keep** for retained, protected and uncertain copies. Search by name or score. Click a reason or press **Enter** to open the explanation panel; it follows the selected row. Select a role to compare its worst Ace and CM case on the score band. Aligned sparks show the factors relevant to that role, with parent-branch carriers marked as self, GP A and GP B. Blue stat rows show the whole lineage total, including stats that have no weight for the selected role. The lineage tree remains available even when the report has no scored role. Press **Escape** to close the panel.
+
+The page menu contains analysis scope, report history and the output folder. Changing scope marks the report stale. Loop protection supports both free-form White Spark selection and four optional presets. Free-form skills retain their best local carriers independently. Presets add the shared Racing Spirit: Stamina skill and the selected running-style package; each keeps the two strongest complete lineage branches, then protects the best lineage presence for any package skill not covered by those branches or the performance portfolio. The report summarizes how many copies loop protection retained and how many were kept only for loops. Preset skill lists are editable in `transfer_helper.loop_protection.preset_skills` in the scoring profile. A missing direct Support card is shown as a badge but does not prevent selection. Reports older than format 13 do not contain current package and floor reasons; rerun the analysis to populate them.
+The analysis never transfers veterans in game. Protected copies remain visible
+and are not eligible. Check current racing use and the effort to refarm before
+acting on any recommendation. Upcoming CMs use Global MDB dates; unknown dates
+remain explicit and permanent roles stay in scope.
 
 The Weights page edits overrides over bundled defaults. **Save profile** persists
 and activates the draft. Structural weights and White priorities are separate.

@@ -123,6 +123,32 @@ def _text_overflow(widget: QWidget) -> bool:
     return False
 
 
+def child_bounds_issues(window: QWidget) -> list[str]:
+    """Report visible child widgets whose geometry escapes their parent."""
+    issues: list[str] = []
+    for widget in window.findChildren(QWidget):
+        if not widget.isVisibleTo(window):
+            continue
+        parent = widget.parentWidget()
+        if parent is None:
+            continue
+        rect = widget.geometry()
+        scroll = parent.parentWidget()
+        is_scroll_content = isinstance(scroll, QScrollArea) and scroll.widget() is widget
+        horizontal_scroll = is_scroll_content and scroll.horizontalScrollBarPolicy() != Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        vertical_scroll = is_scroll_content and scroll.verticalScrollBarPolicy() != Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        if (
+            (not horizontal_scroll and (rect.left() < -2 or rect.right() > parent.width() + 1))
+            or (not vertical_scroll and (rect.top() < -2 or rect.bottom() > parent.height() + 1))
+        ):
+            issues.append(
+                f"child outside parent: {_widget_name(widget)} "
+                f"({rect.x()}, {rect.y()}, {rect.width()}, {rect.height()} in "
+                f"{parent.width()}x{parent.height()})"
+            )
+    return sorted(set(issues))
+
+
 def audit_window(window: QWidget) -> list[str]:
     issues: list[str] = []
     for widget in window.findChildren(QWidget):

@@ -8,6 +8,7 @@ from uma_legacy_linker.transfer_portfolio import minimum_portfolio
 from uma_legacy_linker.transfer_helper import (
     _loop_protection_report,
     _resolve_loop_presets,
+    _solve_portfolio_group,
     _select_portfolio,
     classify_portfolio_records,
 )
@@ -19,6 +20,18 @@ def test_exact_search_improves_a_greedy_cover():
     assert result.greedy_count == 3
     assert result.selected == {1, 2}
     assert result.optimal
+
+
+def test_roleless_costume_tie_keeps_the_higher_scored_vodka_copy():
+    records = [
+        {"trained_chara_id": 3513, "rank_score": 16797,
+         "_parent_profiles": [], "_grandparent_profiles": []},
+        {"trained_chara_id": 5345, "rank_score": 16939,
+         "_parent_profiles": [], "_grandparent_profiles": []},
+    ]
+    requirements = {"identity": {"kind": "identity", "covered_by": {0, 1}}}
+    selection = _solve_portfolio_group("vodka", [0, 1], requirements, records, node_budget=100)
+    assert selection.selected == {1}
 
 
 def test_solver_matches_exhaustive_oracle_on_small_portfolios():

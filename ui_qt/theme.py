@@ -331,6 +331,7 @@ def application_stylesheet(
         color: {c['text']};
     }}
     QMainWindow, QWidget#root {{ background: {c['background']}; }}
+    QWidget#transferResultsStage {{ background: {c['background']}; }}
     QDialog, QMessageBox {{ background: {c['surface']}; }}
     QScrollArea, QScrollArea > QWidget > QWidget {{ background: transparent; }}
     QFrame#sidebar {{
@@ -382,6 +383,61 @@ def application_stylesheet(
     QLabel#pillAccent {{ color: {c['text']}; }}
     QLabel#pillInfo {{ color: {c['info']}; border: 1px solid {c['border']}; padding: 3px 7px 3px 18px; }}
     QLabel#pillWarning {{ color: {c['warning']}; }}
+    QFrame#versusIdentity {{
+        background: {c['raised']}; border: 1px solid {c['border']}; border-radius: 0;
+    }}
+    QFrame#versusIdentity[studied="true"] {{ border-color: {c['text']}; }}
+    QFrame#versusLivery {{ background: {c['accent']}; border: 0; }}
+    QFrame#versusSpacer {{ background: transparent; border: 0; }}
+    QLabel#versusPortrait {{ background: {c['surface']}; border: 1px solid {c['line']}; }}
+    QLabel#versusScore {{ color: {c['text']}; font-family: {FONT_FAMILY_MONO_QSS}; font-size: {css_point_size('brand')}; font-weight: 750; }}
+    QLabel#versusWinner {{ color: {c['text']}; font-weight: 700; }}
+    QFrame#versusRows {{ background: {c['raised']}; border: 1px solid {c['line']}; }}
+    QFrame#versusCard, QFrame#versusCardLeaving {{ background: {c['raised']}; border: 1px solid {c['line']}; border-radius: 0; }}
+    QFrame#versusCardLeaving {{ border-color: {c['border']}; }}
+    QLabel#liveryTag {{ background: {c['accent']}; color: {c['on_accent']}; padding: 4px 8px; font-size: {css_point_size('caption')}; font-weight: 700; letter-spacing: 1px; }}
+    QLabel#etiquette, QLabel#sparkTag {{ color: {c['muted']}; font-size: {css_point_size('micro')}; font-weight: 650; letter-spacing: 0.06em; }}
+    QWidget#sparkNameBox {{ background: transparent; }}
+    QFrame#versusSegmented {{ background: {c['surface']}; border: 1px solid {c['line']}; border-radius: 0; }}
+    QPushButton#versusSegmentedOption {{ background: transparent; color: {c['muted']}; border: 0; border-radius: 0; padding: 4px 7px; }}
+    QPushButton#versusSegmentedOption:checked {{ background: {c['text']}; color: {c['surface']}; font-weight: 700; }}
+    QPushButton#versusSegmentedOption:hover:!checked {{ background: {c['surface_hover']}; color: {c['text']}; }}
+    QLabel#lineageTitle {{ font-size: {css_point_size('heading')}; font-weight: 700; }}
+    QFrame#lineageRoleBar {{ background: {c['surface']}; border: 1px solid {c['line']}; border-left: 3px solid {c['blue']}; }}
+    QLabel#lineageRoleBadge {{ color: {c['blue']}; background: {c['surface_alt']}; border: 1px solid {c['blue']}; border-radius: 3px; padding: 4px 8px; font-weight: 750; }}
+    QLabel#lineageRoleAxes {{ color: {c['text']}; font-size: {css_point_size('body')}; font-weight: 650; padding: 2px 4px; }}
+    QLabel#lineageContext {{ background: {c['surface_hover']}; padding: 6px 10px; }}
+    QLabel#lineageContextChip {{ color: {c['muted']}; background: {c['surface']}; border: 1px solid {c['line']}; border-radius: 9px; padding: 3px 8px; }}
+    QCheckBox#lineageDetailsToggle {{ color: {c['muted']}; spacing: 6px; padding: 2px 4px; }}
+    QCheckBox#lineageDetailsToggle::indicator {{ width: 14px; height: 14px; border: 1px solid {c['border']}; background: {c['surface']}; }}
+    QCheckBox#lineageDetailsToggle::indicator:checked {{ background: {c['blue']}; border-color: {c['blue']}; }}
+    QLabel#lineageKeptReason {{ font-size: {css_point_size('micro')}; padding: 2px 4px; }}
+    QWidget#versusStudied {{ border-bottom: 2px solid {c['accent']}; }}
+    QWidget#versusKept {{ border-bottom: 2px solid {c['blue']}; }}
+    QWidget#mutedPanel {{ border-bottom: 1px solid {c['line']}; }}
+    QLabel#lineageSideTitle {{ font-weight: 750; letter-spacing: 1px; }}
+    QWidget#lineageMember {{ background: {c['surface']}; border: 1px solid {c['line']}; }}
+    QWidget#lineageMemberCompact {{ background: transparent; border: 0; }}
+    QFrame#lineageGrandparentGroup {{ background: {c['surface']}; border: 1px solid {c['line']}; }}
+    QFrame#lineageGrandparentPips {{ background: {c['surface']}; border: 1px solid {c['line']}; }}
+    QFrame#lineageSparkGroup {{ background: {c['surface']}; border: 1px solid {c['line']}; }}
+    QWidget#lineageMember[inactive="true"] {{ background: {c['background']}; }}
+    QLabel#lineagePosition {{ color: {c['muted']}; font-size: {css_point_size('micro')}; }}
+    QLabel#lineageName {{ font-size: {css_point_size('micro')}; font-weight: 600; }}
+    QLabel#lineageSpark {{ background: {c['surface']}; border: 1px solid {c['line']}; padding: 3px; }}
+    QLabel#lineageInactive {{ color: {c['subtle']}; background: {c['background']}; border: 1px solid {c['line']}; padding: 3px; }}
+    QLabel#lineageCategory {{ color: {c['muted']}; font-size: {css_point_size('micro')}; font-weight: 700; letter-spacing: 1px; }}
+    QLabel#lineageSourceTag {{ color: {c['muted']}; min-width: 32px; font-size: {css_point_size('micro')}; font-weight: 650; }}
+    QLabel#lineageSourceTag[lineageParent="true"] {{ color: {c['text']}; font-weight: 750; }}
+    QLabel#lineageSection {{ color: {c['text']}; font-size: {css_point_size('micro')}; font-weight: 750; letter-spacing: 1px; padding-top: 8px; }}
+    QWidget#lineageWhiteRow {{ background: {c['surface']}; border-bottom: 1px solid {c['line']}; }}
+    QLabel#lineageSparkTotal {{ color: {c['text']}; min-width: 28px; }}
+    QLabel#lineageSparkName, QLabel#lineageSparkNameMedium, QLabel#lineageSparkNameHigh {{
+        background: transparent; border: 0; padding: 3px 6px; font-size: {css_point_size('body')};
+    }}
+    QLabel#lineageSparkNameMedium {{ color: {c['text']}; background: {c['surface_hover']}; border-left: 2px solid {c['blue']}; font-weight: 700; }}
+    QLabel#lineageSparkNameHigh {{ color: {c['text']}; background: {c['surface_hover']}; border: 1px solid {c['blue']}; border-left: 4px solid {c['blue']}; font-weight: 800; padding-left: 8px; }}
+    QFrame#versusAggregate {{ border: 0; border-top: 1px solid {c['line']}; }}
     QLabel#pillWarning[squareBadge="true"] {{ padding-left: 18px; }}
     QLabel#metric {{ font-size: {css_point_size("brand")}; font-weight: 700; }}
     QFrame#card, QFrame#panel, QGroupBox {{
@@ -441,6 +497,18 @@ def application_stylesheet(
         background: {c['accent']};
         border-color: {c['text']};
         font-weight: 700;
+    }}
+    QPushButton#nav[filtertype="all"]:checked {{
+        color: {c['text']}; background: {c['surface_alt']};
+        border-color: {c['border']}; font-weight: 700;
+    }}
+    QPushButton#nav[filtertype="transfer"]:checked {{
+        color: {c['on_accent']}; background: {c['accent']};
+        border-color: {c['text']}; font-weight: 700;
+    }}
+    QPushButton#nav[filtertype="keep"]:checked {{
+        color: {c['text']}; background: {c['surface_alt']};
+        border-color: {c['border']}; font-weight: 700;
     }}
     QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {{
         color: {c['text']};

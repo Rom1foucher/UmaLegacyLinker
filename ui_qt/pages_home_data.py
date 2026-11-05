@@ -237,6 +237,7 @@ class DataPage(QWidget):
         self.scroll.setObjectName("dataPageScroll")
         self.scroll.setWidgetResizable(True)
         self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.scroll.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -244,6 +245,7 @@ class DataPage(QWidget):
         content = QWidget()
         content.setObjectName("dataPageContent")
         content.setMinimumWidth(0)
+        content.setMaximumWidth(1440)
         root.addWidget(self.scroll)
         self.scroll.setWidget(content)
         content_layout = QVBoxLayout(content)
@@ -481,7 +483,7 @@ class DataPage(QWidget):
         self.extractor_download.setText(t("Télécharger UmaExtractor"))
         self.umadump_link.setText(t("Télécharger umadump"))
         self.help_text.setText(
-            t("Aucun export original n’est modifié : toutes les données enrichies sont écrites dans le dossier de sortie.")
+            t("Les exports restent intacts ; les résultats vont dans le dossier de sortie.")
         )
         self.master_picker.setToolTip(
             t("Base de données du jeu utilisée pour résoudre les costumes, Sparks, skills et courses G1.")

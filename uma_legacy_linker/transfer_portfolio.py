@@ -23,6 +23,7 @@ def minimum_portfolio(
     mandatory: Iterable[int] = (),
     *,
     priorities: dict[int, tuple] | None = None,
+    prefer_quality: bool = False,
     node_budget: int = 50000,
 ) -> PortfolioSelection:
     pool = set(candidates)
@@ -55,6 +56,9 @@ def minimum_portfolio(
         greedy.add(index)
         remaining = [values for values in remaining if index not in values]
     incumbent = set(greedy)
+    def portfolio_quality(selection: set[int]) -> tuple:
+        return tuple(sorted((priorities.get(index, ()) for index in selection), reverse=True))
+
     nodes = 0
     exhausted = False
     memo: dict[tuple[frozenset[int], ...], int] = {}
@@ -66,13 +70,18 @@ def minimum_portfolio(
             return
         nodes += 1
         if not todo:
-            if len(selection) < len(incumbent):
+            if (len(selection) < len(incumbent)
+                    or (prefer_quality and len(selection) == len(incumbent)
+                        and portfolio_quality(selection) > portfolio_quality(incumbent))):
                 incumbent = set(selection)
             return
-        if len(selection) >= len(incumbent):
+        too_large = (len(selection) > len(incumbent) if prefer_quality
+                     else len(selection) >= len(incumbent))
+        if too_large:
             return
         state = tuple(todo)
-        if memo.get(state, len(pool) + 1) <= len(selection):
+        previous_size = memo.get(state, len(pool) + 1)
+        if previous_size < len(selection) or (not prefer_quality and previous_size == len(selection)):
             return
         memo[state] = len(selection)
         # Disjoint carrier sets need different veterans. This is an admissible
@@ -83,7 +92,9 @@ def minimum_portfolio(
             if not values & disjoint:
                 disjoint.update(values)
                 lower_bound += 1
-        if len(selection) + lower_bound >= len(incumbent):
+        bound = len(selection) + lower_bound
+        cannot_improve = bound > len(incumbent) if prefer_quality else bound >= len(incumbent)
+        if cannot_improve:
             return
         choices = min(todo, key=lambda v: (len(v), tuple(sorted(v))))
         for index in sorted(choices, key=lambda i: rank(i, todo), reverse=True):

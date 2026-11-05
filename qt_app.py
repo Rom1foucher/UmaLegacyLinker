@@ -62,9 +62,10 @@ def main() -> int:
     application.setStyle("Fusion")
     from ui_qt.context import AppContext
     from ui_qt.theme import apply_application_theme, load_application_fonts
-    from ui_qt.typography import application_font
+    from ui_qt.typography import application_font, set_text_scale
 
     context = AppContext()
+    set_text_scale(context.ui_text_scale)
     load_application_fonts()
     application.setFont(application_font())
     apply_application_theme(

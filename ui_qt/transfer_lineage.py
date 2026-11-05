@@ -168,7 +168,7 @@ class TransferLineageTree(LineageTree):
         painter.scale(self._zoom, self._zoom)
         rects = self._layout_rects()
         self._card_rects, self._spark_rects = rects, []
-        for prefix, color in (('p1', '#426e65'), ('p2', '#46658f')):
+        for prefix, color in (('p1', COLORS['success']), ('p2', COLORS['info'])):
             if prefix in rects:
                 self._draw_branch(painter, rects[prefix], [rects[p] for p in (f'{prefix}-1', f'{prefix}-2') if p in rects], color)
         for position, rect in rects.items():
@@ -204,7 +204,8 @@ class TransferLineageTree(LineageTree):
         delta = factor.get('branch_star_delta', 0)
         if delta:
             painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.setPen(QPen(QColor('#78d6ad' if delta > 0 else '#ff8e98'), 1.8))
+            semantic = COLORS['success'] if delta > 0 else COLORS['danger']
+            painter.setPen(QPen(QColor(semantic), 1.8))
             painter.drawRoundedRect(rect, 5, 5)
 
     def _spark_tooltip(self, factor):

@@ -1579,7 +1579,7 @@ class SearchPage(QWidget):
         self.header.set_text(
             t("Recherche de lignées"),
             t(
-                "Définis le contexte une seule fois, puis lance chaque onglet quand tu en as besoin."
+                "Recherche locale et recherches uma.moe."
             ),
         )
         self.rail_title.setText(t("Contexte commun"))

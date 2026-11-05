@@ -55,7 +55,7 @@ class TransferGuidanceTests(unittest.TestCase):
             "Historique, portée de l’analyse et dossier de sortie.",
             "Rechercher par nom ou score…",
             "Remplacée par {score}",
-            "Couverte par {first} + {second}",
+            "Couverte par {score}",
             "Jamais dans le top",
             "À vérifier — couverture insuffisante",
         )

@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
 from ui_qt.accessibility import label_control
 from ui_qt.components import ThemedComboBox, CollapsibleSection, SummarySection
 from ui_qt.table_typography import enable_tabular_numbers
-from ui_qt.typography import css_point_size
+from ui_qt.theme import COLORS
 from uma_legacy_linker.i18n import profile_label
 from uma_legacy_linker.transfer_comparison import (
     comparison_evaluation, factor_inventory, white_inventory,
@@ -39,13 +39,17 @@ class TransferComparisonDialog(QDialog):
         self.resize(min(1280, int(available.width() * .94)),
                     min(850, int(available.height() * .94)))
         root = QVBoxLayout(self)
+        root.setContentsMargins(16, 16, 16, 16)
+        root.setSpacing(10)
         self.identity = QLabel(canonical_veteran_label(candidate))
+        self.identity.setObjectName("sectionTitle")
         self.identity.setWordWrap(True)
         self.identity.setTextFormat(Qt.TextFormat.PlainText)
         self.identity.setMaximumHeight(48)
         self.identity.setToolTip(canonical_veteran_label(candidate))
         root.addWidget(self.identity)
         self.notice = QLabel(t("Même Ace, même course et même rôle. Les écarts sont calculés avec le modèle enregistré dans ce rapport."))
+        self.notice.setObjectName("muted")
         if candidate.get("analysis_status", candidate.get("status")) == "recommended_transfer":
             self.notice.setText(self.notice.text() + " " + t("La couverture est collective : plusieurs copies conservées couvrent les niches. Une comparaison individuelle peut montrer un écart négatif."))
         self.notice.setWordWrap(True)
@@ -95,7 +99,7 @@ class TransferComparisonDialog(QDialog):
             value = QLabel("—")
             value.setTextFormat(Qt.TextFormat.PlainText)
             value.setWordWrap(True)
-            value.setStyleSheet(f"font-size: {css_point_size('heading')}; font-weight: 700;")
+            value.setObjectName("metric")
             layout.addWidget(heading)
             layout.addWidget(value)
             scores.addWidget(card, 1)
@@ -115,6 +119,7 @@ class TransferComparisonDialog(QDialog):
         visual = QWidget()
         visual_layout = QVBoxLayout(visual)
         legend = QLabel(t("Deux branches alternatives, jamais une paire locale. Vert : copie étudiée. Bleu : copie comparée. Contours vert/rouge : surplus/déficit d’étoiles dans la branche, pas un verdict. Cliquer pour inspecter les facteurs."))
+        legend.setObjectName("muted")
         legend.setWordWrap(True)
         visual_layout.addWidget(legend)
         actions = QHBoxLayout()
@@ -252,7 +257,7 @@ class TransferComparisonDialog(QDialog):
 
     @staticmethod
     def _delta(value: float) -> str:
-        color = "#78d6ad" if value >= 0 else "#ff8e98"
+        color = COLORS["success"] if value >= 0 else COLORS["danger"]
         return f"<b style='color:{color}'>{value:+.3f}</b>"
 
     def _refresh_matrix(self, *_args, preserve_selection=False) -> None:

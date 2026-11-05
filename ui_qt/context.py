@@ -209,6 +209,7 @@ class AppContext(QObject):
     lineage_changed = Signal(object)
     language_changed = Signal(str)
     appearance_changed = Signal(str, str)
+    text_scale_changed = Signal(float)
 
     def __init__(self, store: SettingsStore | None = None, parent=None):
         super().__init__(parent)
@@ -235,6 +236,11 @@ class AppContext(QObject):
         self.ui_theme_mode = mode if mode in {"system", "light", "dark"} else "system"
         accent = self.store.get("ui_theme_accent", "olive")
         self.ui_theme_accent = accent if accent in ACCENT_PRESETS else "olive"
+        try:
+            saved_text_scale = float(self.store.get("ui_text_scale", "1.0"))
+        except (TypeError, ValueError):
+            saved_text_scale = 1.0
+        self.ui_text_scale = min((0.9, 1.0, 1.1, 1.2), key=lambda value: abs(value - saved_text_scale))
         self.uma_moe_api_base = (
             self.store.get("uma_moe_base", DEFAULT_API_BASE) or DEFAULT_API_BASE
         ).strip()
@@ -290,6 +296,14 @@ class AppContext(QObject):
         self.ui_theme_accent = selected_accent
         self.store.update({"ui_theme_mode": mode, "ui_theme_accent": selected_accent})
         self.appearance_changed.emit(mode, selected_accent)
+
+    def update_text_scale(self, scale: float) -> None:
+        selected = min((0.9, 1.0, 1.1, 1.2), key=lambda value: abs(value - float(scale)))
+        if selected == self.ui_text_scale:
+            return
+        self.ui_text_scale = selected
+        self.store.update({"ui_text_scale": selected})
+        self.text_scale_changed.emit(selected)
 
     def update_paths(
         self,

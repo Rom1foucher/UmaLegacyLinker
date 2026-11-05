@@ -83,6 +83,8 @@ PANEL = _panel_theme_colors()
 def refresh_theme_palette() -> None:
     PANEL.clear()
     PANEL.update(_panel_theme_colors())
+    FONT_SIZE.clear()
+    FONT_SIZE.update({role: css_point_size(role) for role in TYPE_SCALE_PT})
 
 FONT_SIZE = {
     role: css_point_size(role)
@@ -1506,16 +1508,24 @@ def transfer_detail_html(row: dict[str, Any] | None, language: str) -> str:
                 for label, values in zip(retained_labels, retained_sparks)
                 if values.get((factor_type, name)) is not None
             ]
-            retained_text = (
-                f"{int(retained_values[0][1] or 0)}★"
-                if len(retained) == 1 and retained_values
-                else "<br>".join(
-                    f"{int(stars or 0)}★ · {escape(label)}"
-                    for label, stars in retained_values
+            if len(retained) > 4:
+                retained_stars = [int(stars or 0) for _label, stars in retained_values]
+                retained_text = (
+                    f"{min(retained_stars)}★–{max(retained_stars)}★ · "
+                    f"{len(retained_stars)}/{len(retained)}"
+                    if retained_stars else escape(_t("Absente", language))
                 )
-                if retained_values
-                else escape(_t("Absente", language))
-            )
+            else:
+                retained_text = (
+                    f"{int(retained_values[0][1] or 0)}★"
+                    if len(retained) == 1 and retained_values
+                    else "<br>".join(
+                        f"{int(stars or 0)}★ · {escape(label)}"
+                        for label, stars in retained_values
+                    )
+                    if retained_values
+                    else escape(_t("Absente", language))
+                )
             candidate_text = (
                 f"{int(candidate_stars)}★"
                 if candidate_stars is not None
@@ -1739,14 +1749,26 @@ def transfer_detail_html(row: dict[str, Any] | None, language: str) -> str:
             rank_label=_t("Rang", language).casefold(),
             blue_label=_t("Bleues", language).casefold(),
         )
+        preview_labels = coverage_labels[:9]
+        coverage_rows = []
+        for offset in range(0, len(preview_labels), 3):
+            cells = "".join(
+                f"<td width='33%'><b>{escape(label)}</b></td>"
+                for label in preview_labels[offset:offset + 3]
+            )
+            coverage_rows.append(f"<tr>{cells}</tr>")
+        coverage_html = "<table>" + "".join(coverage_rows) + "</table>"
+        remaining = len(coverage_labels) - len(preview_labels)
+        if remaining:
+            coverage_html += (
+                "<p class='muted'>"
+                + escape(_t("{count} autres copies dans le portefeuille", language)
+                         .replace("{count}", str(remaining)))
+                + "</p>"
+            )
         html += (
             f"<h3>{escape(_t('Couverture collective', language))}</h3>"
-            "<div class='replacement'>"
-            + "<br>".join(
-                f"<b>{escape(label)}</b>"
-                for label in coverage_labels
-            )
-            + "</div>"
+            f"<div class='replacement'>{coverage_html}</div>"
         )
         portfolio_comparison = row.get("portfolio_comparison") or {}
         if portfolio_comparison.get("context_deltas"):

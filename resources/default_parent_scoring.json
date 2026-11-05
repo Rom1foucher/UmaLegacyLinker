@@ -382,7 +382,7 @@
     "analysis_mode": "exhaustive",
     "competitive_score_floor": 67.5,
     "competitive_utility_floor": 0.78,
-    "portfolio_regret_tolerance": 2.5,
+    "portfolio_regret_tolerance": 1.0,
     "minimum_ace_aptitude_rank": 6,
     "include_permanent_archetypes": true,
     "include_course_presets": true,

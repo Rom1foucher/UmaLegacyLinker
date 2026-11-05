@@ -996,28 +996,32 @@ def _solve_portfolio_group(
     node_budget: int,
 ):
     mandatory = {index for index in group_indices if _manual_protection(records[index])}
+    identity_only = bool(requirements) and all(
+        item.get("kind") == "identity" for item in requirements.values()
+    )
+    def priority(index):
+        score = sum(
+            float(profile.get("score") or 0.0)
+            for role in ("parent", "grandparent")
+            for profile in records[index].get(f"_{role}_profiles") or []
+        )
+        rank_score = int(records[index].get("rank_score") or 0)
+        return (rank_score, score) if identity_only else (score, rank_score)
+    priorities = {index: priority(index) for index in group_indices}
     try:
-        return minimum_portfolio(
+        selection = minimum_portfolio(
             group_indices,
             (item["covered_by"] for item in requirements.values()),
             mandatory,
-            priorities={
-                index: (
-                    sum(
-                        float(profile.get("score") or 0.0)
-                        for role in ("parent", "grandparent")
-                        for profile in records[index].get(f"_{role}_profiles") or []
-                    ),
-                    int(records[index].get("rank_score") or 0),
-                )
-                for index in group_indices
-            },
+            priorities=priorities,
+            prefer_quality=identity_only,
             node_budget=node_budget,
         )
     except ValueError as exc:
         raise TransferHelperError(
             f"Portefeuille impossible à couvrir pour {group_key}: {exc}"
         ) from exc
+    return selection
 
 
 def _resolve_loop_presets(
@@ -1608,7 +1612,7 @@ def classify_portfolio_records(
     *,
     dominance_mean_margin: float,
     spark_protection_config: dict[str, Any],
-    regret_tolerance: float = 2.5,
+    regret_tolerance: float = 1.0,
     allow_strict_transfers: bool = True,
 ) -> None:
     """Assign protection/portfolio verdicts without inventing one replacement."""
@@ -1778,7 +1782,7 @@ def analyze_transfer_candidates(
     dominance_tolerance = float(helper_config.get("dominance_tolerance", 0.0))
     dominance_mean_margin = float(helper_config.get("dominance_mean_margin", 1.0))
     portfolio_regret_tolerance = float(
-        helper_config.get("portfolio_regret_tolerance", 2.5)
+        helper_config.get("portfolio_regret_tolerance", 1.0)
     )
     include_course_presets = bool(helper_config.get("include_course_presets", True))
     include_permanent_archetypes = bool(
@@ -2474,7 +2478,7 @@ def analyze_transfer_candidates(
     # the selected dominator already carries the useful evidence.
     payload = {
         "metadata": {
-            "format_version": 13,
+            "format_version": 14,
             "prototype": True,
             "decision_scope": "individual branches; local pairs do not drive default retention",
             "unmodeled_costs": ["refarming effort", "current racing/team use", "future borrowed parent availability"],

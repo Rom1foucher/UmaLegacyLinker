@@ -40,6 +40,24 @@ class ImageRepository(QObject):
         self._requested: dict[str, tuple[str, int]] = {}
         self._remove_legacy_remote_cache()
 
+    def cached_pixmap(self, kind: str, asset_id: object) -> QPixmap | None:
+        """Return only an already decoded image; safe to call while painting."""
+
+        key = image_asset_key(kind, asset_id)
+        if key is None:
+            return None
+        return self._pixmaps.get(key)
+
+    def watch(self, kind: str, asset_id: object) -> None:
+        """Track an image for cache refresh without decoding it now."""
+        key = image_asset_key(kind, asset_id)
+        if key is None:
+            return
+        try:
+            self._requested[key] = (kind, int(asset_id))
+        except (TypeError, ValueError):
+            return
+
     def pixmap(self, kind: str, asset_id: object) -> QPixmap | None:
         key = image_asset_key(kind, asset_id)
         if key is None:

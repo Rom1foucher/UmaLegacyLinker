@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QFrame,
@@ -34,7 +35,9 @@ class ToolsPage(QWidget):
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
         content = QWidget()
+        content.setMaximumWidth(1440)
         root = QVBoxLayout(content)
         root.setContentsMargins(28, 20, 28, 20)
         root.setSpacing(14)
@@ -62,6 +65,11 @@ class ToolsPage(QWidget):
         appearance.addWidget(self.theme_combo, 2, 1)
         appearance.addWidget(self.accent_label, 3, 0)
         appearance.addWidget(self.accent_combo, 3, 1)
+        self.text_scale_label = QLabel("")
+        self.text_scale_combo = QComboBox()
+        self.text_scale_combo.setObjectName("textScale")
+        appearance.addWidget(self.text_scale_label, 4, 0)
+        appearance.addWidget(self.text_scale_combo, 4, 1)
         appearance.setColumnStretch(1, 1)
         root.addWidget(self.appearance_panel)
 
@@ -105,6 +113,7 @@ class ToolsPage(QWidget):
         self.save_integration_button.clicked.connect(self.save_integration)
         self.theme_combo.currentIndexChanged.connect(self._theme_selected)
         self.accent_combo.currentIndexChanged.connect(self._accent_selected)
+        self.text_scale_combo.currentIndexChanged.connect(self._text_scale_selected)
         context.integration_changed.connect(self._sync_integration)
         context.language_changed.connect(self._language_changed)
         self.retranslate()
@@ -116,14 +125,15 @@ class ToolsPage(QWidget):
         t = self.context.t
         self.header.set_text(
             t("Paramètres"),
-            t("Configure les intégrations stables et retrouve les outils techniques secondaires."),
+            t("Thème, intégrations et affichage."),
         )
         self.appearance_title.setText(t("Apparence"))
         self.appearance_hint.setText(
-            t("Choisis le thème visuel et sa couleur d’accent. Les changements sont appliqués immédiatement.")
+            t("Thème et couleur d’accent appliqués immédiatement.")
         )
         self.theme_label.setText(t("Thème"))
         self.accent_label.setText(t("Couleur d’accent"))
+        self.text_scale_label.setText(t("Échelle du texte"))
         self.theme_combo.blockSignals(True)
         self.theme_combo.clear()
         for label, code in (
@@ -155,11 +165,19 @@ class ToolsPage(QWidget):
             max(0, self.accent_combo.findData(self.context.ui_theme_accent))
         )
         self.accent_combo.blockSignals(False)
+        self.text_scale_combo.blockSignals(True)
+        self.text_scale_combo.clear()
+        for label, scale in (("90 %", 0.9), ("100 %", 1.0), ("110 %", 1.1), ("120 %", 1.2)):
+            self.text_scale_combo.addItem(label, scale)
+        scale_index = self.text_scale_combo.findData(self.context.ui_text_scale)
+        self.text_scale_combo.setCurrentIndex(max(0, scale_index))
+        self.text_scale_combo.blockSignals(False)
         label_control(self.theme_label, self.theme_combo, self.appearance_hint.text())
         label_control(self.accent_label, self.accent_combo, self.appearance_hint.text())
+        label_control(self.text_scale_label, self.text_scale_combo, self.appearance_hint.text())
         self.integration_title.setText(t("Intégration uma.moe"))
         self.integration_hint.setText(
-            t("L’URL et la clé sont utilisées par toutes les recherches distantes. Elles ne modifient jamais les pondérations du score.")
+            t("Utilisées pour les recherches distantes.")
         )
         self.api_base_label.setText(t("Base API"))
         self.api_key_label.setText(t("Clé API"))
@@ -209,6 +227,11 @@ class ToolsPage(QWidget):
     def _accent_selected(self, _index: int) -> None:
         accent = str(self.accent_combo.currentData() or "olive")
         self.context.update_appearance(accent=accent)
+
+    def _text_scale_selected(self, _index: int) -> None:
+        scale = self.text_scale_combo.currentData()
+        if scale is not None:
+            self.context.update_text_scale(float(scale))
 
     def _toggle_key(self) -> None:
         hidden = self.api_key.echoMode() == QLineEdit.EchoMode.Password

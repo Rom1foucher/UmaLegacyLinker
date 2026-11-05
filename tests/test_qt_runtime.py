@@ -24,6 +24,10 @@ class QtRuntimeSmokeTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         assert QApplication is not None
         cls.application = QApplication.instance() or QApplication([])
+        from ui_qt.theme import load_application_fonts
+        from ui_qt.typography import application_font
+        load_application_fonts()
+        cls.application.setFont(application_font())
 
     def test_every_page_constructs_and_retranslates(self) -> None:
         from ui_qt.context import AppContext
@@ -233,7 +237,7 @@ class QtRuntimeSmokeTests(unittest.TestCase):
         from ui_qt.context import AppContext
         from uma_legacy_linker.application import SettingsStore
         from ui_qt.layout_audit import _dispose_widget
-        from ui_qt.pages_transfer import STATE_LOADED, STATE_STALE, TransferPage
+        from ui_qt.pages_transfer import CURRENT_REASON_FORMAT, STATE_LOADED, STATE_STALE, TransferPage
 
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -242,7 +246,7 @@ class QtRuntimeSmokeTests(unittest.TestCase):
             (output / "transfer_helper_report.json").write_text(
                 json.dumps({
                     "metadata": {
-                        "format_version": 13,
+                        "format_version": CURRENT_REASON_FORMAT,
                         "generated_at_utc": "2026-08-29T08:15:00+00:00",
                     },
                     "records": [{
@@ -298,30 +302,23 @@ class QtRuntimeSmokeTests(unittest.TestCase):
 
             self.assertEqual(page.views.currentWidget(), page.roster)
             self.assertEqual(page.roster.count(), 3)
-            self.assertEqual(
-                page.roster.item(0).data(Qt.ItemDataRole.UserRole)["rank_score"],
-                25344,
-            )
-            self.assertEqual(
-                page.roster.item(0).data(Qt.ItemDataRole.UserRole)["status"],
-                "recommended_transfer",
-            )
+            roster_index = page.roster.item(0).data(Qt.ItemDataRole.UserRole)
+            self.assertIsInstance(roster_index, int)
+            self.assertEqual(page._roster_row(page.roster.item(0))[
+                "rank_score"], 25344)
+            self.assertEqual(page._roster_row(page.roster.item(0))[
+                "status"], "recommended_transfer")
             self.assertEqual(page.selected_row()["trained_chara_id"], 2)
             self.assertEqual(
                 len({page.roster.visualItemRect(page.roster.item(index)).y() for index in range(5)}),
                 1,
             )
 
-            page.roster_columns.setValue(6)
+            # The game uses five columns; card width is capped on large windows.
+            page.resize(1600, 900)
             self.application.processEvents()
-            self.assertEqual(
-                len({page.roster.visualItemRect(page.roster.item(index)).y() for index in range(6)}),
-                1,
-            )
-            self.assertEqual(page.roster.fixed_columns, 6)
-            page.roster_columns.setValue(4)
-            self.assertEqual(page.roster.fixed_columns, 4)
-            self.assertEqual(page.context.store.get("ui_transfer_roster_columns_v01"), "4")
+            self.assertEqual(page.roster.fixed_columns, 5)
+            self.assertFalse(hasattr(page, "roster_columns"))
 
             page._set_view_mode("list")
             self.assertEqual(page.context.store.get("ui_transfer_view_mode_v01"), "list")
@@ -329,45 +326,32 @@ class QtRuntimeSmokeTests(unittest.TestCase):
             self.assertEqual(page.selected_row()["trained_chara_id"], 2)
             _dispose_widget(page, self.application)
 
-    def test_transfer_tree_remains_available_when_a_report_has_no_scored_roles(self) -> None:
+    def test_diagnostic_without_scored_roles_has_no_stale_role_or_spark_panel(self) -> None:
         from ui_qt.context import AppContext
         from ui_qt.layout_audit import _dispose_widget
         from ui_qt.transfer_reason_panel import TransferReasonPanel
         from uma_legacy_linker.application import SettingsStore
-
-        def lineage_member(name):
-            return {
-                "card_name": name,
-                "uma_name": name,
-                "factors": {"by_type": {"blue_stat": [], "red_aptitude": [], "unique": []}},
-                "when_used_as_parent": {
-                    "grandparent_1": {"card_name": f"{name} GP A", "factors": {"by_type": {}}},
-                    "grandparent_2": {"card_name": f"{name} GP B", "factors": {"by_type": {}}},
-                },
-            }
 
         with tempfile.TemporaryDirectory() as temp_dir:
             context = AppContext(SettingsStore(Path(temp_dir) / "config.json"))
             candidate = {
                 "trained_chara_id": 1,
                 "status": "safe_transfer",
-                "comparison_veteran": lineage_member("Studied"),
                 "transfer_reason": {
                     "code": "replaced_by", "refs": [{"trained_chara_id": 2}], "roles": [],
                 },
             }
-            replacement = {
-                "trained_chara_id": 2,
-                "comparison_veteran": lineage_member("Replacement"),
-            }
+            replacement = {"trained_chara_id": 2}
             panel = TransferReasonPanel(context, [candidate, replacement], {}, {})
             panel.set_candidate(candidate)
 
-            self.assertIn("p1", panel.tree.nodes)
-            self.assertIn("p1-1", panel.tree.nodes)
-            self.assertIn("p2", panel.tree.nodes)
-            self.assertFalse(panel.tree_scroll.isHidden())
+            self.assertFalse(panel.row_widgets)
+            self.assertFalse(panel.pip_strips)
+            self.assertTrue(panel.model_data.title)
+            self.assertFalse(hasattr(panel, "tree"))
+            self.assertFalse(hasattr(panel, "band"))
             _dispose_widget(panel, self.application)
+
     def test_transfer_history_marks_old_report_for_rerun(self) -> None:
         from uma_legacy_linker.output_history import PREVIOUS_REVISION, write_json_with_history
         from ui_qt.context import AppContext
@@ -765,7 +749,7 @@ class QtRuntimeSmokeTests(unittest.TestCase):
         self.assertTrue(QFontDatabase.hasFamily(FONT_FAMILY_SANS))
         self.assertTrue(QFontDatabase.hasFamily(FONT_FAMILY_MONO))
 
-    def test_transfer_workspace_starts_with_candidates_sorted_by_game_score(self) -> None:
+    def test_transfer_workspace_filters_records_in_game_score_order(self) -> None:
         from PySide6.QtCore import Qt
         from ui_qt.context import AppContext
         from ui_qt.layout_audit import _dispose_widget
@@ -784,33 +768,35 @@ class QtRuntimeSmokeTests(unittest.TestCase):
             )
             self.application.processEvents()
 
-            self.assertEqual(page.status_combo.currentData(), "candidates")
-            self.assertEqual(page.model.rowCount(), 2)
-            self.assertEqual(page.model.row(0)["rank_score"], 15400)
-            self.assertEqual(page.model.row(1)["rank_score"], 12100)
+            self.assertTrue(page.filter_buttons["all"].isChecked())
+            self.assertEqual(page.model.rowCount(), 3)
             self.assertEqual(
-                page.model.data(
-                    page.model.index(0, 1), Qt.ItemDataRole.DisplayRole
-                ),
-                "Reco.",
+                [page.model.row(index)["rank_score"] for index in range(3)],
+                [24000, 15400, 12100],
+            )
+            self.assertFalse(page.table.isSortingEnabled())
+
+            page.filter_buttons["transfer"].click()
+            self.application.processEvents()
+            self.assertEqual(page.model.rowCount(), 2)
+            self.assertEqual(
+                [page.model.row(index)["rank_score"] for index in range(2)],
+                [15400, 12100],
             )
             self.assertEqual(
-                page.model.data(
-                    page.model.index(0, 1), Qt.ItemDataRole.ToolTipRole
-                ),
+                page.model.data(page.model.index(0, 2), Qt.ItemDataRole.DisplayRole),
+                "À transférer",
+            )
+            self.assertEqual(
+                page.model.data(page.model.index(0, 2), Qt.ItemDataRole.ToolTipRole),
                 "Transfert recommandé",
             )
             self.assertEqual(
                 [index for index in range(page.model.columnCount()) if not page.table.isColumnHidden(index)],
-                [0, 1, 2, 3, 8],
-            )
-            self.assertEqual(page.table.horizontalHeader().sortIndicatorSection(), 0)
-            self.assertEqual(
-                page.table.horizontalHeader().sortIndicatorOrder(),
-                Qt.SortOrder.DescendingOrder,
+                [0, 1, 2, 3],
             )
 
-            page.status_combo.setCurrentIndex(page.status_combo.findData("all"))
+            page.filter_buttons["all"].click()
             self.application.processEvents()
             self.assertEqual(page.model.rowCount(), 3)
             _dispose_widget(page, self.application)
@@ -839,7 +825,7 @@ class QtRuntimeSmokeTests(unittest.TestCase):
             self.assertEqual(transfer.model.columnCount(), 4)
             self.assertEqual(
                 [transfer.model.headerData(i, Qt.Orientation.Horizontal) for i in range(4)],
-                ["Score", "Uma", "Verdict", "Raison"],
+                ["SCORE", "UMA", "VERDICT", "RAISON"],
             )
             self.assertEqual(set(transfer.filter_buttons), {"all", "transfer", "keep"})
             _dispose_widget(data, self.application)
@@ -2268,10 +2254,14 @@ class QtRuntimeSmokeTests(unittest.TestCase):
                             f"{language}/transfer/{width}: {issues}",
                         )
                         for control in (
-                            transfer.upcoming_cm_check,
+                            transfer.result_state,
+                            transfer.generated_at,
+                            transfer.loop_protection_summary,
                             transfer.run_button,
-                            transfer.load_button,
-                            transfer.open_button,
+                            transfer.menu_button,
+                            transfer.view_list_button,
+                            transfer.view_grid_button,
+                            transfer.search,
                         ):
                             self.assertFalse(_text_overflow(control))
             finally:

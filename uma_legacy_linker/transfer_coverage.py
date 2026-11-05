@@ -432,12 +432,16 @@ def _with_roles(reason, candidate_index, group_indices, selected, requirements, 
     if (records[candidate_index].get("status") in {"keep", "protected"}
             or reason.get("code") in {"holds_role", "carries_asset", "last_copy"}):
         roles = [item for item in roles if item.get("held")]
-    elif reason.get("code") in {"outclassed", "covered_by"}:
+    elif reason.get("code") == "outclassed":
         outside = [item for item in roles if item["gap"] > regret_tolerance + 1e-9]
-        # A portfolio-covered copy may have no single role inside the top
-        # band. Keep its closest roles visible so the report can explain the
-        # collective replacement and provide an honest point of comparison.
         roles = sorted(outside or roles, key=lambda item: (item["gap"], item["profile"]))[:3]
+    elif reason.get("code") == "covered_by":
+        roles = [
+            item for item in roles
+            if item["gap"] <= regret_tolerance + 1e-9
+            and item.get("holder_score") is not None
+            and float(item["best"]) - float(item["holder_score"]) <= regret_tolerance + 1e-9
+        ]
     else:
         # A positive transfer row only lists roles where both the copy and its
         # retained holder fit inside the same solver tolerance band.
@@ -455,7 +459,7 @@ def build_transfer_reason(
     selected: set[int],
     requirements: dict[str, dict[str, Any]],
     records: list[dict[str, Any]],
-    regret_tolerance: float = 2.5,
+    regret_tolerance: float = 1.0,
 ) -> dict[str, Any]:
     """Build the line-level verdict rationale from solver evidence."""
     record = records[candidate_index]
@@ -567,9 +571,23 @@ def build_transfer_reason(
         records,
     )
     worst = min(gaps, key=lambda item: (item["gap"], item["profile"])) if gaps else None
+    replacement_indices = set(ref_indices)
+    covered_requirements = []
+    for requirement in candidate_requirements.values():
+        if requirement.get("kind") == "performance":
+            continue
+        holders = sorted(set(requirement.get("covered_by") or ()) & replacement_indices)
+        if holders:
+            covered_requirements.append({
+                "kind": str(requirement.get("kind") or ""),
+                "label": str(requirement.get("label") or ""),
+                "refs": [_reference(records[index]) for index in holders],
+            })
+    covered_requirements.sort(key=lambda item: (item["label"].casefold(), item["kind"]))
     result = {
         "code": "covered_by",
         "refs": [_reference(records[index]) for index in ref_indices],
+        "covered_requirements": covered_requirements,
         "subject": "",
         "more": 0,
     }

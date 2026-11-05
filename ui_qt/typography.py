@@ -4,6 +4,8 @@ from PySide6.QtGui import QFont, QPainter
 
 
 BASE_POINT_SIZE = 10.0
+TEXT_SCALE = 1.0
+TEXT_SCALE_OPTIONS = (0.9, 1.0, 1.1, 1.2)
 
 # One closed scale shared by QSS, Qt painter code and rich-text diagnostics.
 # Keeping the factors explicit makes a future application-level text scale a
@@ -24,6 +26,14 @@ TYPE_SCALE_PT = {
     for role, factor in TYPE_SCALE_FACTORS.items()
 }
 
+
+def set_text_scale(scale: float) -> float:
+    """Set the app-wide text scale to one of the supported UI settings."""
+    global TEXT_SCALE
+    selected = min(TEXT_SCALE_OPTIONS, key=lambda option: abs(option - float(scale)))
+    TEXT_SCALE = selected
+    return selected
+
 FONT_FAMILY_SANS = "Archivo"
 FONT_FAMILY_MONO = "Martian Mono"
 FONT_FAMILY_QSS = '"Archivo", "Segoe UI", sans-serif'
@@ -35,7 +45,7 @@ FONT_FAMILY_MONO_WIDTH = 87.5
 def point_size(role: str) -> float:
     """Return the point size for a named typography role."""
     try:
-        return TYPE_SCALE_PT[role]
+        return TYPE_SCALE_PT[role] * TEXT_SCALE
     except KeyError as error:
         raise ValueError(f"Unknown typography role: {role}") from error
 

@@ -5,12 +5,10 @@ Stars, skill utilities and index points are deliberately kept in separate units.
 """
 from html import escape
 from math import isfinite
-from math import isfinite
 
 from uma_legacy_linker.transfer_comparison import comparison_evaluation, factor_inventory, white_inventory
 from uma_legacy_linker.skill_catalog import slugify
 from uma_legacy_linker.parent_optimizer import _scenario_stat_targets
-from ui_qt.theme import COLORS
 
 
 COMPONENT_LABELS = {
@@ -259,6 +257,8 @@ def fact_text(fact, translate):
 
 
 def explanation_html(explanation, translate, compact=False):
+    from ui_qt.theme import COLORS
+
     t = translate
     if not explanation.get('available'):
         return '<p>' + escape(t('Décomposition indisponible : les données enregistrées ne permettent pas de vérifier les motifs.')) + '</p>'

@@ -32,6 +32,7 @@ from uma_legacy_linker.application import APP_NAME, APP_VERSION
 from ui_qt.icon_catalog import stateful_icon
 from ui_qt.presentation import refresh_theme_palette
 from ui_qt.theme import COLORS, apply_application_theme
+from ui_qt.typography import application_font, set_text_scale
 
 NAV_ICON_SIZE = QSize(18, 18)
 NAV_ICON_KEYS = {
@@ -76,6 +77,7 @@ class MainWindow(QMainWindow):
         }
         self._shortcuts: list[QShortcut] = []
         self.context.appearance_changed.connect(self._appearance_changed)
+        self.context.text_scale_changed.connect(self._text_scale_changed)
         self._apply_appearance()
         application = QApplication.instance()
         if application is not None:
@@ -224,6 +226,18 @@ class MainWindow(QMainWindow):
     def _appearance_changed(self, _mode: str, _accent: str) -> None:
         self._apply_appearance()
 
+    @Slot(float)
+    def _text_scale_changed(self, scale: float) -> None:
+        application = QApplication.instance()
+        if application is None:
+            return
+        set_text_scale(scale)
+        application.setFont(application_font())
+        from ui_qt.transfer_roster import refresh_text_scale
+
+        refresh_text_scale()
+        self._apply_appearance()
+
     @Slot(object)
     def _system_color_scheme_changed(self, _scheme: object) -> None:
         if self.context.ui_theme_mode == "system":
@@ -233,6 +247,8 @@ class MainWindow(QMainWindow):
         application = QApplication.instance()
         if application is None:
             return
+        set_text_scale(self.context.ui_text_scale)
+        application.setFont(application_font())
         scheme = application.styleHints().colorScheme()
         mode, accent = self.context.appearance_preferences()
         apply_application_theme(application, mode, accent, scheme)

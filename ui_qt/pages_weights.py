@@ -292,6 +292,7 @@ class WeightsPage(QWidget):
 
         impact = QFrame()
         impact.setObjectName("infoCallout")
+        self.impact_panel = impact
         impact_layout = QVBoxLayout(impact)
         impact_layout.setContentsMargins(13, 11, 13, 11)
         impact_layout.setSpacing(4)
@@ -336,6 +337,7 @@ class WeightsPage(QWidget):
         percent_row.addWidget(self.percent_slider, 1)
         percent_row.addWidget(self.percent_spin)
         self.percent_range = muted_label("")
+        self.percent_range.hide()
         percent_layout.addLayout(percent_row)
         percent_scale = QHBoxLayout()
         self.percent_low = muted_label("")
@@ -343,7 +345,8 @@ class WeightsPage(QWidget):
         percent_scale.addWidget(self.percent_low)
         percent_scale.addStretch(1)
         percent_scale.addWidget(self.percent_high, 0, Qt.AlignmentFlag.AlignRight)
-        percent_layout.addWidget(self.percent_range, 0, Qt.AlignmentFlag.AlignCenter)
+        # Range details stay available on the control tooltip; the extra line
+        # was clipped between the slider and its endpoint labels at common sizes.
         percent_layout.addLayout(percent_scale)
 
         self.integer_page = QWidget()
@@ -416,7 +419,7 @@ class WeightsPage(QWidget):
         self.distribution_chart = DistributionDonut()
         self.distribution_total = muted_label("")
         distribution_layout.addWidget(self.distribution_title)
-        distribution_layout.addWidget(self.distribution_explanation)
+        self.distribution_explanation.hide()
         distribution_layout.addWidget(self.distribution_chart)
         distribution_layout.addWidget(self.distribution_total)
         self.distribution_panel.setVisible(False)
@@ -453,7 +456,7 @@ class WeightsPage(QWidget):
         editor_layout.addWidget(self.distribution_panel)
         editor_layout.addWidget(comparison)
         editor_layout.addLayout(buttons)
-        editor_layout.addWidget(self.save_hint)
+        self.save_hint.hide()
         editor_layout.addStretch(1)
         editor_scroll.setWidget(editor)
         self.splitter.addWidget(navigation)
@@ -956,25 +959,15 @@ class WeightsPage(QWidget):
             self.state_badge.setText("")
             self.type_badge.setVisible(False)
             self.state_badge.setVisible(False)
-            self.editor_summary.setText(
-                self.context.t(
-                    "Chaque réglage affiche ici son rôle, son impact et la direction de sa valeur."
-                )
-            )
-            self.impact_title.setText(self.context.t("Comment utiliser cet écran"))
-            self.impact_text.setText(
-                self.context.t(
-                    "Choisis un domaine, déplie un bloc de calcul, puis sélectionne un réglage. La recherche traverse toute l’arborescence."
-                )
-            )
+            self.editor_summary.setText(self.context.t("Sélectionne un réglage dans la liste."))
+            self.impact_panel.hide()
             self.current_label.setText(self.context.t("Valeur active"))
             self.value_stack.setMaximumHeight(72)
             self.value_stack.setCurrentWidget(self.empty_page)
             self.default_value.setText("—")
             self.draft_state.setText("—")
-            self.editor_hint.setText(
-                self.context.t("Choisis un réglage dans la liste pour afficher le contrôle adapté.")
-            )
+            self.editor_hint.clear()
+            self.editor_hint.hide()
             self.reset_button.setEnabled(False)
             self.reset_group_button.setVisible(False)
             self.reset_group_button.setEnabled(False)
@@ -994,11 +987,18 @@ class WeightsPage(QWidget):
         self.editor_summary.setText(help_info.summary)
         self.impact_title.setText(self.context.t("Effet sur le classement"))
         self.impact_text.setText(help_info.impact)
+        self.impact_panel.show()
         self._editor_loading = True
         try:
             self._configure_editor(path, value, default)
         finally:
             self._editor_loading = False
+        if self._editor_kind == "relative_weight":
+            # The summary and distribution chart already explain this control.
+            self.impact_panel.hide()
+            self.editor_hint.hide()
+        else:
+            self.editor_hint.setVisible(bool(self.editor_hint.text()))
         self._editor_pending = False
         if self._editor_kind == "relative_weight":
             self.percent_low.setText(self.context.t("0 pt · ignoré"))
@@ -1063,7 +1063,7 @@ class WeightsPage(QWidget):
     def _set_editor_type(self, source: str) -> None:
         translated = self.context.t(source)
         self.current_label.setText(
-            f"{self.context.t('Valeur active')} · {translated}"
+            self.context.t("Valeur active")
         )
         self.type_badge.setText(translated)
         controls = {
@@ -1119,11 +1119,7 @@ class WeightsPage(QWidget):
             self.value_stack.setMaximumHeight(118)
             self.value_stack.setCurrentWidget(self.percent_page)
             self._set_editor_type("Poids indépendant")
-            self.editor_hint.setText(
-                self.context.t(
-                    "Seul ce poids est modifié. La part effective affichée dans la roue est recalculée sans réécrire les autres valeurs."
-                )
-            )
+            self.editor_hint.clear()
             self._update_distribution_preview()
             return
         if self._is_curve_setting(path, default):
@@ -1338,11 +1334,9 @@ class WeightsPage(QWidget):
 
     def _set_percentage_range_label(self, maximum: float) -> None:
         if self._editor_kind == "relative_weight":
-            self.percent_range.setText(
-                self.context.t(
-                    "Plage du slider : 0 à {maximum} points · la roue normalise le total"
-                ).replace("{maximum}", f"{maximum:g}")
-            )
+            self.percent_range.setText(self.context.t("Plage : 0 à {maximum} points").replace("{maximum}", f"{maximum:g}"))
+            self.percent_spin.setToolTip(self.percent_range.text())
+            self.percent_slider.setToolTip(self.percent_range.text())
             return
         if self._editor_kind == "multiplier":
             self.percent_range.setText(
@@ -1350,12 +1344,16 @@ class WeightsPage(QWidget):
                     "{maximum}", f"{maximum:g}"
                 )
             )
+            self.percent_spin.setToolTip(self.percent_range.text())
+            self.percent_slider.setToolTip(self.percent_range.text())
             return
         self.percent_range.setText(
             self.context.t("Plage du slider : 0 % à {maximum} %").replace(
                 "{maximum}", f"{maximum:g}"
             )
         )
+        self.percent_spin.setToolTip(self.percent_range.text())
+        self.percent_slider.setToolTip(self.percent_range.text())
 
     def _update_bool_text(self, checked: bool) -> None:
         self.bool_edit.setText(self.context.t("Activé" if checked else "Désactivé"))
@@ -1440,6 +1438,7 @@ class WeightsPage(QWidget):
                 "Chaque poids reste indépendant. La roue montre seulement la part effective obtenue après normalisation du groupe."
             )
         )
+        self.distribution_panel.setAccessibleDescription(self.distribution_explanation.text())
         total_share = sum(share for _path, share in distribution)
         raw_total = sum(
             selected_value
@@ -1752,7 +1751,7 @@ class WeightsPage(QWidget):
         t = self.context.t
         self.header.set_text(
             t("Pondérations"),
-            t("Comprends l’effet de chaque réglage, ajuste-le avec un contrôle adapté, puis enregistre uniquement tes différences."),
+            t("Ajuste les poids qui façonnent les scores."),
         )
         self.active_check.setText(t("Utiliser mes pondérations personnalisées"))
         self.import_button.setText(t("Importer…"))
@@ -1768,7 +1767,7 @@ class WeightsPage(QWidget):
         self.reset_all_button.setText(t("Rétablir tout"))
         self.settings_title.setText(t("Réglages par bloc"))
         self.hover_hint.setText(
-            t("Déplie un bloc de calcul, puis survole un réglage pour son résumé.")
+            t("Survole un réglage pour son aide.")
         )
         self.empty_label.setText(t("Aucun réglage sélectionné."))
         self.current_label.setText(t("Valeur active"))
@@ -1781,6 +1780,7 @@ class WeightsPage(QWidget):
         self.save_hint.setText(
             t("Les changements valides rejoignent automatiquement le brouillon. Enregistre le profil pour les conserver sur disque.")
         )
+        self.save_button.setToolTip(self.save_hint.text())
         self.priorities.set_title(t("Priorités individuelles des White Skills · avancé"))
         self.priority_help.setText(
             t(

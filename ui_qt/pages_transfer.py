@@ -7,10 +7,11 @@ from functools import lru_cache, partial
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
+from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QButtonGroup,
     QCheckBox,
     QCompleter,
@@ -27,6 +28,8 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QSpinBox,
+    QStyle,
+    QStyleOptionViewItem,
     QStackedWidget,
     QTableView,
     QTextBrowser,
@@ -72,9 +75,14 @@ from ui_qt.image_assets import image_repository
 from ui_qt.models import Column, ResultTableModel, number
 from ui_qt.presentation import transfer_detail_html
 from ui_qt.provenance import revision_menu_label
-from ui_qt.table_typography import enable_tabular_numbers
+from ui_qt.table_typography import NumericDelegate, enable_tabular_numbers
 from ui_qt.theme import COLORS
-from ui_qt.transfer_roster import TransferRosterDelegate, TransferRosterView
+from ui_qt.transfer_roster import (
+    PORTRAIT_RENDER_SIZE, PORTRAIT_SIZE, TRANSFER_TEXT_SCALE,
+    TransferRosterDelegate, TransferRosterView,
+)
+from ui_qt.transfer_status import transfer_status_color
+from ui_qt.transfer_reason_text import format_reason_label, format_role_label
 from ui_qt.view_state import bind_table_view_state
 
 
@@ -94,8 +102,8 @@ STATE_LABELS = {
     STATE_REANALYZE: "Rapport ancien — relancer l’analyse",
 }
 TRANSFER_STATUSES = {"safe_transfer", "recommended_transfer"}
-FILTER_LABELS = {"all": "Tout", "transfer": "Transférer", "keep": "Garder"}
-CURRENT_REASON_FORMAT = 13
+FILTER_LABELS = {"all": "Tout", "transfer": "À transférer", "keep": "À garder"}
+CURRENT_REASON_FORMAT = 14
 
 
 @lru_cache(maxsize=1)
@@ -113,6 +121,67 @@ def _locked_icon() -> QIcon:
     return QIcon(pixmap)
 
 
+class _TransferTableDelegate(NumericDelegate):
+    def initStyleOption(self, option, index):  # noqa: N802
+        super().initStyleOption(option, index)
+        font = QFont(option.font)
+        font.setPointSizeF(font.pointSizeF() * TRANSFER_TEXT_SCALE)
+        option.font = font
+        option.fontMetrics = QFontMetrics(font)
+
+    def paint(self, painter: QPainter, option: QStyleOptionViewItem, index) -> None:
+        row = index.data(ResultTableModel.RowRole)
+        if index.column() != 2 or not isinstance(row, dict) or row.get("status") not in TRANSFER_STATUSES:
+            super().paint(painter, option, index)
+            return
+        styled = QStyleOptionViewItem(option)
+        self.initStyleOption(styled, index)
+        text = styled.text
+        styled.text = ""
+        style = styled.widget.style() if styled.widget is not None else QApplication.style()
+        style.drawControl(QStyle.ControlElement.CE_ItemViewItem, styled, painter, styled.widget)
+        metrics = QFontMetrics(styled.font)
+        badge_width = min(option.rect.width() - 12, metrics.horizontalAdvance(text) + 18)
+        badge = option.rect.adjusted(0, 0, 0, 0)
+        badge.setWidth(max(0, badge_width))
+        badge.moveCenter(option.rect.center())
+        painter.save()
+        painter.fillRect(badge, QColor(COLORS["accent"]))
+        painter.setFont(styled.font)
+        painter.setPen(QColor(COLORS["on_accent"]))
+        painter.drawText(badge.adjusted(8, 0, -8, 0), Qt.AlignmentFlag.AlignCenter, text)
+        painter.restore()
+
+
+class _TransferResultsStage(QWidget):
+    """Centre the active result view in a quiet, bounded reading area."""
+
+    def __init__(self, views: QStackedWidget, content: QWidget):
+        super().__init__()
+        self.setObjectName("transferResultsStage")
+        self._views = views
+        self._content = content
+        content.setParent(self)
+        views.currentChanged.connect(self._position_view)
+        self._position_view()
+
+    def _position_view(self, *_args: object) -> None:
+        maximum = 1040 if self._views.currentIndex() == 1 else 1380
+        width = min(maximum, max(0, self.width() - 24))
+        # Keep wide-window gutters out of the page's minimum size so it can
+        # shrink immediately when the user resizes the window.
+        self._content.setGeometry(
+            (self.width() - width) // 2, 8, width, max(0, self.height() - 16)
+        )
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        return self._content.minimumSizeHint() + QSize(24, 16)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self._position_view()
+
+
 class TransferPage(QWidget):
     task_requested = Signal(object, str, object)
 
@@ -121,6 +190,7 @@ class TransferPage(QWidget):
         self.context = context
         self._busy = False
         self._records: list[dict[str, Any]] = []
+        self._roster_rows: list[dict[str, Any]] = []
         self._result_state = STATE_EMPTY
         self._result_origin_state = STATE_EMPTY
         self._result_fingerprint = ""
@@ -135,8 +205,11 @@ class TransferPage(QWidget):
         self._report_settings: dict[str, Any] = {}
         self._audit_dialog = None
 
-        root = QVBoxLayout(self)
-        root.setContentsMargins(24, 16, 24, 18)
+        page_root = QVBoxLayout(self)
+        page_root.setContentsMargins(24, 16, 24, 18)
+        content = QWidget()
+        root = QVBoxLayout(content)
+        root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(12)
 
         status_row = QHBoxLayout()
@@ -145,7 +218,11 @@ class TransferPage(QWidget):
         self.result_state = QLabel("")
         self.result_state.setObjectName("pill")
         self.generated_at = muted_label("", wrap=False)
+        self.generated_at.setParent(self)
+        self.generated_at.hide()
         self.loop_protection_summary = muted_label("", wrap=False)
+        self.loop_protection_summary.setParent(self)
+        self.loop_protection_summary.hide()
         self.run_button = QPushButton("")
         self.run_button.setObjectName("primary")
         self.actions_menu = QMenu(self)
@@ -159,8 +236,6 @@ class TransferPage(QWidget):
         self.menu_button = QPushButton("")
         self.menu_button.setMenu(self.actions_menu)
         status_row.addWidget(self.result_state)
-        status_row.addWidget(self.generated_at)
-        status_row.addWidget(self.loop_protection_summary)
         status_row.addStretch(1)
         status_row.addWidget(self.run_button)
         status_row.addWidget(self.menu_button)
@@ -175,6 +250,7 @@ class TransferPage(QWidget):
         for key in ("all", "transfer", "keep"):
             button = QPushButton("")
             button.setObjectName("nav")
+            button.setProperty("filtertype", key)
             button.setCheckable(True)
             self.filter_group.addButton(button)
             self.filter_buttons[key] = button
@@ -195,11 +271,13 @@ class TransferPage(QWidget):
 
         self.legacy_report_banner = QLabel("")
         self.legacy_report_banner.setObjectName("pillWarning")
+        self.legacy_report_banner.setWordWrap(True)
         self.legacy_report_banner.setVisible(False)
         root.addWidget(self.legacy_report_banner)
 
         self.table = QTableView()
         enable_tabular_numbers(self.table)
+        self.table.setItemDelegate(_TransferTableDelegate(self.table))
         self.table.setAlternatingRowColors(True)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
@@ -214,7 +292,7 @@ class TransferPage(QWidget):
         self._save_table_state = bind_table_view_state(
             self.table,
             self.context.store,
-            "ui_table_transfer_v06",
+            "ui_table_transfer_v07",
             default_hidden=(),
         )
         self.roster = TransferRosterView()
@@ -228,12 +306,13 @@ class TransferPage(QWidget):
         self.roster.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.roster.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._roster_avatars = AsyncAvatarProvider(
-            image_repository(self.context), 92, self
+            image_repository(self.context), PORTRAIT_RENDER_SIZE, self
         )
         self._roster_avatars.changed.connect(self.roster.viewport().update)
-        self.roster.setItemDelegate(
-            TransferRosterDelegate(self.context, self._roster_avatars, self.roster)
+        self._roster_delegate = TransferRosterDelegate(
+            self.context, self._roster_avatars, self.roster
         )
+        self.roster.setItemDelegate(self._roster_delegate)
         self.roster.setToolTip(self.context.t(
             "Vétérans triés par score décroissant. Double-clique pour ouvrir l’explication."
         ))
@@ -241,6 +320,8 @@ class TransferPage(QWidget):
         self.views.addWidget(self.table)
         self.views.addWidget(self.roster)
         root.addWidget(self.views, 1)
+        self.results_stage = _TransferResultsStage(self.views, content)
+        page_root.addWidget(self.results_stage, 1)
 
         self.view_group = QButtonGroup(self)
         self.view_group.setExclusive(True)
@@ -252,26 +333,11 @@ class TransferPage(QWidget):
             self.view_group.addButton(button)
         filter_row.addWidget(self.view_list_button)
         filter_row.addWidget(self.view_grid_button)
-        self.roster_columns_label = QLabel(self.context.t("Colonnes"))
-        self.roster_columns = QSpinBox()
-        self.roster_columns.setRange(2, 8)
-        try:
-            default_columns = int(self.context.store.get("ui_transfer_roster_columns_v01", "5"))
-        except (TypeError, ValueError):
-            default_columns = 5
-        self.roster_columns.setValue(max(2, min(8, default_columns)))
-        self.roster_columns.setFixedWidth(64)
-        filter_row.addWidget(self.roster_columns_label)
-        filter_row.addWidget(self.roster_columns)
-        self.roster_columns_label.setVisible(False)
-        self.roster_columns.setVisible(False)
         stored_view = self.context.store.get("ui_transfer_view_mode_v01", "list")
         self.view_grid_button.setChecked(stored_view == "grid")
         self.view_list_button.setChecked(stored_view != "grid")
         self.views.setCurrentWidget(self.roster if stored_view == "grid" else self.table)
-        self.roster_columns_label.setVisible(stored_view == "grid")
-        self.roster_columns.setVisible(stored_view == "grid")
-        self.roster.set_fixed_columns(self.roster_columns.value())
+        self.roster.set_fixed_columns(5)
 
         self.run_button.clicked.connect(self.start_analysis)
         self.search.textChanged.connect(self.apply_filters)
@@ -281,7 +347,6 @@ class TransferPage(QWidget):
         self.table.customContextMenuRequested.connect(self._show_row_context_menu)
         self.view_list_button.clicked.connect(lambda: self._set_view_mode("list"))
         self.view_grid_button.clicked.connect(lambda: self._set_view_mode("grid"))
-        self.roster_columns.valueChanged.connect(self._set_roster_columns)
         self.roster.currentItemChanged.connect(self._roster_selection_changed)
         self.roster.itemActivated.connect(self._roster_item_activated)
         self.roster.customContextMenuRequested.connect(self._show_roster_context_menu)
@@ -298,11 +363,10 @@ class TransferPage(QWidget):
         header.setSectionsMovable(False)
         header.setSectionsClickable(False)
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
-        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Interactive)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(2, QHeaderView.ResizeMode.Interactive)
         header.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
         self.table.setColumnWidth(0, 116)
-        self.table.setColumnWidth(1, 230)
         self.table.setColumnWidth(2, 132)
 
     def _language_changed(self, _language: str) -> None:
@@ -316,75 +380,9 @@ class TransferPage(QWidget):
 
 
     def _reason_label(self, row: dict[str, Any]) -> str:
-        reason = row.get("transfer_reason") or {}
-        code = str(reason.get("code") or "")
-        references = reason.get("refs") or []
-        score = lambda ref: format_rank_score(ref.get("rank_score"))
-        t = self.context.t
-        if code == "replaced_by":
-            return t("Remplacée par {score}").replace(
-                "{score}", score(references[0]) if references else "—"
-            )
-        if code == "covered_by":
-            if len(references) == 1:
-                return t("Couverte par {score}").replace("{score}", score(references[0]))
-            if len(references) == 2:
-                return (
-                    t("Couverte par {first} + {second}")
-                    .replace("{first}", score(references[0]))
-                    .replace("{second}", score(references[1]))
-                )
-            return t("Couverte par {count} copies").replace(
-                "{count}", str(len(references))
-            )
-        if code == "outclassed":
-            return t("Jamais dans le top")
-        if code == "holds_role":
-            phrase = t("Tient {subject}").replace(
-                "{subject}", str(reason.get("subject") or "")
-            )
-            more = int(reason.get("more") or 0)
-            return phrase + (f" +{more}" if more else "")
-        if code == "carries_asset":
-            phrase = t("Porte {subject}").replace(
-                "{subject}", str(reason.get("subject") or "")
-            )
-            more = int(reason.get("more") or 0)
-            return phrase + (f" +{more}" if more else "")
-        if code == "loop_carrier":
-            packages = reason.get("loop_packages") or []
-            if packages:
-                item = packages[0]
-                return t("Boucle {preset} {score}/{maximum}").replace(
-                    "{preset}", t(str(item.get("preset") or "").title())
-                ).replace("{score}", str(item.get("score") or 0)).replace(
-                    "{maximum}", str(item.get("maximum") or 0)
-                )
-            floors = reason.get("loop_floors") or []
-            if floors:
-                item = floors[0]
-                message = "Seule source {skill} ({presence}/3)" if item.get("sole_source") else "Meilleur porteur {skill} ({presence}/3)"
-                return t(message).replace("{skill}", str(item.get("skill_name") or "")).replace(
-                    "{presence}", str(item.get("presence_count") or 0)
-                )
-            loop_count = int(reason.get("loop_count") or 0)
-            if loop_count > 1:
-                return t("Porte {count} boucles").replace("{count}", str(loop_count))
-            return t("Porte boucle {subject}").replace(
-                "{subject}", str(reason.get("subject") or "")
-            )
-        if code == "last_copy":
-            return t("Dernière copie")
-        if code == "protected":
-            subject = str(reason.get("subject") or "")
-            if subject == "locked_in_game":
-                return t("Verrouillée")
-            if subject == "memo_present":
-                return t("Mémo en jeu")
-            return t("Protégée")
-        if code == "insufficient":
-            return t("À vérifier — couverture insuffisante")
-        return ""
+        return format_reason_label(
+            row, self.context.t, self.context.language, self._comparison_model
+        )
 
     def _reason_tooltip(self, row: dict[str, Any]) -> str:
         reason = row.get("transfer_reason") or {}
@@ -401,47 +399,34 @@ class TransferPage(QWidget):
                 line += f" ({technical})"
             lines.append(line)
 
-        raw_gap = reason.get("worst_gap")
-        if raw_gap is not None:
-            try:
-                gap = float(raw_gap)
-                gap_text = f"{gap:+.1f}"
-                if self.context.language == "fr":
-                    gap_text = gap_text.replace(".", ",")
-                gap_role = reason.get("gap_role") or {}
-                profile = str(gap_role.get("profile") or "")
-                if reason.get("code") == "holds_role":
-                    loss_text = f"{abs(gap):.1f}"
-                    if self.context.language == "fr":
-                        loss_text = loss_text.replace(".", ",")
-                    detail = t(
-                        "Sans elle, la meilleure copie gardée serait à {gap} pt du top."
-                    ).replace("{gap}", loss_text)
-                else:
-                    count = int(reason.get("gap_count") or 0)
-                    detail = t("Pire écart parmi {count} rôles : {gap} pt")
-                    detail = detail.replace("{count}", str(count)).replace(
-                        "{gap}", gap_text
-                    )
-                    if profile:
-                        detail += f" · {profile}"
-                lines.append(detail)
-            except (TypeError, ValueError):
-                pass
+        for requirement in reason.get("covered_requirements") or []:
+            asset = str(requirement.get("label") or requirement.get("kind") or "")
+            for reference in requirement.get("refs") or []:
+                lines.append(f"{asset} — {canonical_veteran_label(reference)}")
 
-        if reason.get("code") == "outclassed" and reason.get("closest_top_gap") is not None:
-            try:
-                gap = float(reason["closest_top_gap"])
-                gap_text = f"{gap:.1f}"
-                if self.context.language == "fr":
-                    gap_text = gap_text.replace(".", ",")
-                profile = str((reason.get("gap_role") or {}).get("profile") or "")
-                detail = t("Écart minimal au top : {gap} pt · {profile}")
-                lines.append(
-                    detail.replace("{gap}", gap_text).replace("{profile}", profile)
-                )
-            except (TypeError, ValueError):
-                pass
+        role_rows = list(reason.get("roles") or [])
+        role_labels = list(dict.fromkeys(
+            format_role_label(role, t, self.context.language, self._comparison_model)
+            for role in role_rows
+        ))
+        lines.extend(role_labels[:8])
+        omitted_roles = max(
+            int(reason.get("more") or 0),
+            max(0, len(role_labels) - 8),
+        )
+        if omitted_roles:
+            lines.append(t("{count} rôles en plus").replace(
+                "{count}", str(omitted_roles)
+            ))
+        if reason.get("code") == "carries_asset":
+            subject = str(reason.get("subject") or "")
+            if subject:
+                lines.append(t("Atout : {subject}").replace("{subject}", subject))
+            more = int(reason.get("more") or 0)
+            if more:
+                lines.append(t("{count} atouts en plus").replace(
+                    "{count}", str(more)
+                ))
 
         if reason.get("code") == "protected":
             model_reasons = reason.get("model_reasons") or [reason.get("subject")]
@@ -491,12 +476,12 @@ class TransferPage(QWidget):
         return "\n".join(lines)
 
     def _verdict_label(self, row: dict[str, Any]) -> str:
-        label = "Transférer" if row.get("status") in TRANSFER_STATUSES else "Garder"
+        label = "À transférer" if row.get("status") in TRANSFER_STATUSES else "À garder"
         return self.context.t(label)
 
     def _verdict_tooltip(self, row: dict[str, Any]) -> str:
         key = {
-            "safe_transfer": "Transfert strictement sûr",
+            "safe_transfer": "Transfert recommandé",
             "recommended_transfer": "Transfert recommandé",
             "review": "À examiner — garder par prudence",
             "keep": "Nécessaire au portefeuille",
@@ -507,13 +492,8 @@ class TransferPage(QWidget):
     @staticmethod
     def _verdict_color(row: dict[str, Any]) -> QColor:
         status = str(row.get("status") or "")
-        if status == "safe_transfer":
-            return QColor(COLORS["success"])
-        if status in {"recommended_transfer", "review"}:
-            return QColor(COLORS["warning"])
-        if status == "protected":
-            return QColor(COLORS["muted"])
-        return QColor(COLORS["info"])
+        return QColor(COLORS["on_accent"] if status in TRANSFER_STATUSES
+                      else transfer_status_color(status))
 
     def _uma_display(self, row: dict[str, Any]) -> str:
         name = str(veteran_name(row) or row.get("uma_name") or "—")
@@ -855,6 +835,9 @@ class TransferPage(QWidget):
     def retranslate(self) -> None:
         t = self.context.t
         self.run_button.setText(t("Analyser"))
+        action_font = self.run_button.font()
+        action_font.setBold(True)
+        self.run_button.setMinimumWidth(QFontMetrics(action_font).horizontalAdvance(self.run_button.text()) + 48)
         self.run_button.setToolTip(t(
             "Analyse la collection sans modifier ni supprimer aucun vétéran."
         ))
@@ -866,8 +849,6 @@ class TransferPage(QWidget):
         self.view_grid_button.setText(t("Grille"))
         self.view_list_button.setToolTip(t("Afficher les vétérans sous forme de liste."))
         self.view_grid_button.setToolTip(t("Afficher les vétérans comme dans le roster du jeu."))
-        self.roster_columns_label.setText(t("Colonnes"))
-        self.roster_columns.setToolTip(t("Nombre de colonnes dans la grille des vétérans."))
         describe_control(
             self.run_button, self.run_button.text(), self.run_button.toolTip()
         )
@@ -902,7 +883,7 @@ class TransferPage(QWidget):
             self.table.toolTip(),
         )
         self.legacy_report_banner.setText(t(
-            "Rapport ancien : relance l’analyse pour calculer les raisons de chaque ligne."
+            "Ancien rapport : l’arbre, les comparaisons de sparks et les rôles d’exemple apparaissent après une nouvelle analyse."
         ))
         self._refresh_filter_buttons()
         self._render_result_state()
@@ -925,6 +906,9 @@ class TransferPage(QWidget):
         for key, button in self.filter_buttons.items():
             button.setText(f"{self.context.t(FILTER_LABELS[key])} ({counts[key]})")
             button.setToolTip(self.context.t(descriptions[key]))
+            bold_font = button.font()
+            bold_font.setBold(True)
+            button.setMinimumWidth(QFontMetrics(bold_font).horizontalAdvance(button.text()) + 30)
             describe_control(button, button.text(), button.toolTip())
 
     def _set_filter(self, key: str) -> None:
@@ -957,13 +941,17 @@ class TransferPage(QWidget):
 
     def _render_result_state(self) -> None:
         state = self._result_state
-        self.result_state.setText(self.context.t(STATE_LABELS[state]))
+        status_text = self.context.t(STATE_LABELS[state])
+        if self._generated_at:
+            status_text += " · " + self.context.t("Généré le {date}").replace("{date}", self._generated_at)
+        self.result_state.setText(status_text)
+        self.result_state.setToolTip(self.loop_protection_summary.text())
         warning = state in {STATE_STALE, STATE_REANALYZE}
-        self.result_state.setObjectName("pillWarning" if warning else "pillAccent")
+        self.result_state.setObjectName("pillWarning" if warning else "muted")
         self.result_state.style().unpolish(self.result_state)
         self.result_state.style().polish(self.result_state)
         self.generated_at.setText(
-            self.context.t("Rapport généré le {date}").replace(
+            "· " + self.context.t("Généré le {date}").replace(
                 "{date}", self._generated_at
             )
             if self._generated_at else ""
@@ -1111,15 +1099,23 @@ class TransferPage(QWidget):
         ))
         self.model.set_columns(self._columns())
         self.model.set_rows(rows)
-        self.roster.clear()
-        for row in rows:
-            item = QListWidgetItem()
-            item.setData(Qt.ItemDataRole.UserRole, row)
-            tooltip = self._reason_label(row)
-            detail = self._reason_tooltip(row)
-            item.setToolTip("\n".join(part for part in (tooltip, detail) if part))
-            item.setSizeHint(self.roster.cell_size())
-            self.roster.addItem(item)
+        self._roster_rows = rows
+        self._roster_delegate.set_rows(rows)
+        self.roster.setUpdatesEnabled(False)
+        try:
+            self.roster.clear()
+            for row_index, row in enumerate(rows):
+                item = QListWidgetItem()
+                item.setData(Qt.ItemDataRole.UserRole, row_index)
+                item.setData(Qt.ItemDataRole.UserRole + 1, filter_key)
+                reason = self._reason_label(row)
+                item.setToolTip(reason)
+                item.setData(Qt.ItemDataRole.AccessibleTextRole,
+                             canonical_veteran_label(row) + " · " + self._verdict_label(row))
+                item.setData(Qt.ItemDataRole.AccessibleDescriptionRole, reason)
+                self.roster.addItem(item)
+        finally:
+            self.roster.setUpdatesEnabled(True)
         target = next(
             (
                 index for index, row in enumerate(rows)
@@ -1137,8 +1133,7 @@ class TransferPage(QWidget):
     def selected_row(self) -> dict[str, Any] | None:
         if self.views.currentWidget() is self.roster:
             item = self.roster.currentItem()
-            row = item.data(Qt.ItemDataRole.UserRole) if item else None
-            return row if isinstance(row, dict) else None
+            return self._roster_row(item)
         indexes = self.table.selectionModel().selectedRows()
         return self.model.row(indexes[0].row()) if indexes else None
 
@@ -1149,26 +1144,28 @@ class TransferPage(QWidget):
         self.views.setCurrentWidget(self.roster if use_grid else self.table)
         self.view_grid_button.setChecked(use_grid)
         self.view_list_button.setChecked(not use_grid)
-        self.roster_columns_label.setVisible(use_grid)
-        self.roster_columns.setVisible(use_grid)
         self.context.store.update({"ui_transfer_view_mode_v01": "grid" if use_grid else "list"})
         if selected_id:
             self._select_record_id(selected_id)
 
-    def _set_roster_columns(self, columns: int) -> None:
-        self.roster.set_fixed_columns(columns)
-        self.context.store.update({"ui_transfer_roster_columns_v01": int(columns)})
+    def _roster_row(self, item) -> dict[str, Any] | None:
+        if item is None:
+            return None
+        row_index = item.data(Qt.ItemDataRole.UserRole)
+        if isinstance(row_index, int) and 0 <= row_index < len(self._roster_rows):
+            return self._roster_rows[row_index]
+        return row_index if isinstance(row_index, dict) else None
 
     def _roster_selection_changed(self, current, _previous) -> None:
         if self._audit_dialog is None or not self._audit_dialog.isVisible() or current is None:
             return
-        row = current.data(Qt.ItemDataRole.UserRole)
-        if isinstance(row, dict):
+        row = self._roster_row(current)
+        if row is not None:
             self._audit_dialog.set_candidate(row)
 
     def _roster_item_activated(self, item) -> None:
-        row = item.data(Qt.ItemDataRole.UserRole) if item is not None else None
-        if isinstance(row, dict):
+        row = self._roster_row(item)
+        if row is not None:
             self.open_audit(row)
 
     def _show_roster_context_menu(self, position) -> None:
@@ -1177,7 +1174,7 @@ class TransferPage(QWidget):
             return
         self.roster.setCurrentItem(item)
         menu = QMenu(self)
-        audit = menu.addAction(self.context.t("Audit…"))
+        audit = menu.addAction(self.context.t("Pourquoi cette copie ?"))
         audit.triggered.connect(lambda _checked=False, selected=item: self._roster_item_activated(selected))
         menu.exec(self.roster.viewport().mapToGlobal(position))
 
@@ -1271,19 +1268,35 @@ class TransferPage(QWidget):
             self._audit_dialog.raise_()
             self._audit_dialog.activateWindow()
             return
-        # Old reports do not contain frozen model data for a verified duel.
+        # Old reports lack the frozen model needed by the interactive diagnostic.
         dialog = QDialog(self)
-        dialog.setWindowTitle(f"{self.context.t('Audit…')} — {canonical_veteran_label(selected)}")
+        dialog.setWindowTitle(
+            f"{self.context.t('Rapport ancien — relancer l’analyse')} — "
+            f"{canonical_veteran_label(selected)}"
+        )
         dialog.resize(1000, 760)
         layout = QVBoxLayout(dialog)
+        notice = QLabel(self.context.t(
+            "Ce rapport ancien ne contient pas le modèle figé nécessaire à l’arbre, aux comparaisons de sparks et aux rôles d’exemple. Relance l’analyse pour les afficher."
+        ), dialog)
+        notice.setObjectName("pillWarning")
+        notice.setWordWrap(True)
+        layout.addWidget(notice)
         browser = QTextBrowser(dialog)
         browser.setHtml(transfer_detail_html(selected, self.context.language))
         layout.addWidget(browser, 1)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        buttons.button(QDialogButtonBox.StandardButton.Close).setText(self.context.t("Fermer"))
+        buttons = QDialogButtonBox(dialog)
+        analyze = buttons.addButton(
+            self.context.t("Analyser"), QDialogButtonBox.ButtonRole.AcceptRole
+        )
+        analyze.setObjectName("primary")
+        close = buttons.addButton(QDialogButtonBox.StandardButton.Close)
+        close.setText(self.context.t("Fermer"))
+        buttons.accepted.connect(dialog.accept)
         buttons.rejected.connect(dialog.reject)
         layout.addWidget(buttons)
-        dialog.exec()
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self.start_analysis()
 
     def _selection_changed(self, current, _previous) -> None:
         if self._audit_dialog is None or not self._audit_dialog.isVisible() or not current.isValid():

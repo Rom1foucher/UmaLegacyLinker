@@ -334,3 +334,48 @@ def test_vodka_copy_choice_uses_the_portfolio_selected_copy_even_without_roles()
     data = versus_model(candidate, [candidate, nonselected, selected], {}, {}, lambda s: s, "fr")
     assert len(data.opponents) == 1
     assert data.opponents[0].record["trained_chara_id"] == 5345
+
+
+@pytest.mark.parametrize("roleless", [False, True])
+def test_dialog_uses_opponent_context_instead_of_candidate_default(tmp_path, monkeypatch, roleless):
+    app = QApplication.instance() or QApplication([])
+    store = SettingsStore(tmp_path / "settings.json")
+    store.update({"output_dir": str(tmp_path / "output"), "online_images_enabled": 0})
+    context = AppContext(store)
+    candidate, target, model = example()
+    model["contexts"]["front"] = {
+        "surface": "dirt", "distance": "mile", "style": "front_runner",
+        "aces": [{"card_id": 7}],
+    }
+    candidate["best_parent_context"] = {"context_key": "front", "ace_card_id": 7}
+    if roleless:
+        candidate.pop("dominated_by")
+        candidate["status"] = "keep"
+        candidate["transfer_reason"] = {
+            "code": "carries_asset", "subject": "3★ Stamina", "roles": [],
+        }
+    else:
+        candidate["transfer_reason"]["roles"].insert(0, {
+            "role": "parent", "context_key": "front", "ace_index": 0,
+        })
+    from ui_qt import transfer_versus_dialog as dialog_module
+    original = dialog_module.versus_for
+    contexts = []
+    def capture(*args, **kwargs):
+        data = original(*args, **kwargs)
+        contexts.append(data["context"])
+        return data
+    monkeypatch.setattr(dialog_module, "versus_for", capture)
+    panel = TransferVersusDialog(context, [candidate, target], model, {})
+    try:
+        panel.set_candidate(candidate)
+        assert contexts
+        if roleless:
+            assert contexts[-1]["key"] is None
+            assert contexts[-1]["origin"] == "none"
+        else:
+            assert panel.model_data.opponents[0].roles[0]["context_key"] == "context"
+            assert contexts[-1]["key"] == "context"
+            assert contexts[-1]["profile"] == "Turf · Long · Late Surger"
+    finally:
+        _dispose_widget(panel, app)

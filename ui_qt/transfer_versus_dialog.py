@@ -80,15 +80,16 @@ def _mono(label, multiplier=1.0, bold=False):
 def _short_course_context(role, context_key, contexts):
     context = (contexts or {}).get(str(context_key or "")) or {}
     key = str(context.get("course_key") or context_key or "").casefold()
-    match = re.search(r"cm(?:20)?(\d{2})[_:-]+([a-z]+)[_:-]+(\d{3,4})", key)
+    match = re.search(r"(cm|loh)(\d+)[_:-]+([a-z]+)[_:-]+(\d{3,4})", key)
     if not match:
         return ""
-    year, venue, distance = match.groups()
+    family, edition, venue, distance = match.groups()
     venue_names = {"nakayama": "Nakayama", "tokyo": "Tokyo", "kyoto": "Kyoto",
                    "hanshin": "Hanshin", "chukyo": "Chukyo", "sapporo": "Sapporo",
                    "kokura": "Kokura", "niigata": "Niigata", "fukushima": "Fukushima"}
     venue = venue_names.get(venue, venue.title())
-    return f"CM{year} {venue} {distance} m"
+    label = "LoH" if family == "loh" else "CM"
+    return f"{label}{edition} {venue} {distance} m"
 
 
 class PipStrip(QWidget):
@@ -392,8 +393,16 @@ class TransferVersusDialog(QDialog):
             if asset:
                 asset = re.sub(r"^\d+\s*[★☆]\s*", "", asset).strip()
             pinned = loop_names if reason_data.get("code") == "loop_carrier" else set()
+            selected_context = None
+            if opponent.roles:
+                selected_role = opponent.roles[0]
+                selected_context = (
+                    selected_role["role"], selected_role["context_key"],
+                    selected_role["ace_index"], "shown",
+                )
             grouped_data = versus_for(self.candidate, opponent.record, self.comparison_model,
-                                      asset=asset, pinned=pinned)
+                                      asset=asset, pinned=pinned, context=selected_context,
+                                      use_candidate_context=False)
             if not grouped_data["context"].get("course") and grouped_data["context"].get("key"):
                 grouped_data["context"]["course"] = _short_course_context(
                     (self.comparison_model.get("contexts") or {}).get(grouped_data["context"]["key"]) or {},

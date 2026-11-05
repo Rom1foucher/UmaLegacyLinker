@@ -10,8 +10,10 @@ from typing import Any, Mapping
 
 COURSE_CATEGORY_ORDER = {
     "champions_meeting_upcoming": 0,
+    "league_of_heroes_upcoming": 0,
     "team_trials": 1,
     "champions_meeting_archive": 2,
+    "league_of_heroes_archive": 2,
     "other": 3,
 }
 
@@ -117,8 +119,12 @@ def course_preset_sort_key(item: tuple[str, Mapping[str, Any]]) -> tuple[int, in
     category = str(course.get("category") or "other")
     category_order = COURSE_CATEGORY_ORDER.get(category, COURSE_CATEGORY_ORDER["other"])
     sequence = _cm_number(key, course)
-    if category == "champions_meeting_upcoming":
-        sequence_order = sequence if sequence is not None else 9999
+    if category in {"champions_meeting_upcoming", "league_of_heroes_upcoming"}:
+        try:
+            moment = datetime.fromisoformat(str((course.get("global_event_window") or {})["start"]).replace("Z", "+00:00"))
+            sequence_order = int(moment.timestamp()) if moment.tzinfo else 10**12
+        except (ValueError, KeyError, TypeError):
+            sequence_order = 10**12 + (sequence if sequence is not None else 9999)
     elif category == "champions_meeting_archive":
         # Most recent archived CM first.
         sequence_order = -(sequence if sequence is not None else 0)
@@ -152,7 +158,7 @@ def upcoming_cm_presets(
     """Select the current and next CMs using the Global calendar, never JP dates.
 
     A fresh Global MDB often knows only the current event. Later numbered
-    presets remain useful, but their dates are explicitly unknown. The legacy
+    presets may provide sourced Global estimates or explicitly unknown dates. The legacy
     ``event_window`` field contains historical Japanese dates and is ignored.
     """
     moment = as_of or datetime.now(timezone.utc)
@@ -190,7 +196,11 @@ def upcoming_cm_presets(
         (key, course) for key, course in ordered_course_presets(payload)
         if str(course.get("category") or "").startswith("champions_meeting")
     ]
-    # Custom files may supply explicit ISO Global dates, independent of the MDB.
+    schedule_details = {
+        number: {"source": "master.champions_schedule", "status": "confirmed"}
+        for number in schedule
+    }
+    # Explicit Global windows can be confirmed or estimated; the MDB wins.
     for key, course in courses:
         number = _cm_number(key, course)
         window = course.get("global_event_window") or {}
@@ -202,6 +212,10 @@ def upcoming_cm_presets(
             if start.tzinfo is None or end.tzinfo is None or end < start:
                 continue
             schedule[number] = (start.timestamp(), end.timestamp())
+            schedule_details[number] = {
+                "source": str(window.get("source") or "global_event_window"),
+                "status": "estimated" if window.get("status") == "estimated" else "confirmed",
+            }
             if source == "unavailable":
                 source = "global_event_window"
         except (ValueError, TypeError, KeyError):
@@ -215,6 +229,8 @@ def upcoming_cm_presets(
             if preparation_cutoffs.get(number, window[1]) < now:
                 continue
             state = "current" if window[0] <= now else "scheduled"
+            if schedule_details[number]["status"] == "estimated":
+                state = "estimated_" + state
         elif latest_known is not None:
             if number is None or number <= latest_known:
                 continue
@@ -225,10 +241,12 @@ def upcoming_cm_presets(
             continue
         selected = dict(course)
         selected["calendar_status"] = state
+        selected["calendar_source"] = (schedule_details.get(number) or {}).get("source", "unavailable")
         if window is not None:
             selected["global_event_window"] = {
                 "start": datetime.fromtimestamp(window[0], timezone.utc).isoformat(),
                 "end": datetime.fromtimestamp(window[1], timezone.utc).isoformat(),
+                **schedule_details[number],
             }
         if number in preparation_cutoffs:
             selected['preparation_cutoff_utc'] = datetime.fromtimestamp(preparation_cutoffs[number], timezone.utc).isoformat()
@@ -240,16 +258,24 @@ def upcoming_cm_presets(
     audit = {
         "as_of_utc": moment.astimezone(timezone.utc).isoformat(),
         "source": source,
-        "latest_known_cm": latest_known,
+        "latest_known_cm": max(
+            (number for number, detail in schedule_details.items() if detail["status"] == "confirmed"),
+            default=None,
+        ),
+        "latest_dated_cm": latest_known,
         "next_transition_utc": datetime.fromtimestamp(min(transitions), timezone.utc).isoformat()
             if selected and transitions else None,
         "selected": [
             {"key": key, "sequence": _cm_number(key, course),
              "status": course["calendar_status"],
+             "source": course["calendar_source"],
              "global_event_window": course.get("global_event_window"),
              "preparation_cutoff_utc": course.get("preparation_cutoff_utc")}
             for key, course in selected
         ],
+        "estimated_date_count": sum(
+            course["calendar_status"].startswith("estimated_") for _, course in selected
+        ),
         "unknown_date_count": sum(
             course["calendar_status"] in {"undated_after_latest_known", "legacy_category_unverified"}
             for _, course in selected

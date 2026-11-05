@@ -55,7 +55,7 @@ def test_date_selection_does_not_shrink_permanent_baseline(tmp_path):
     contexts = _build_profile_contexts(payload, analysis_mode='exhaustive', include_upcoming_cm_context=True,
                                        upcoming_cm_limit=1, master_path=master,
                                        as_of=datetime(2026, 10, 10, tzinfo=timezone.utc))
-    assert sum(c.scope == 'permanent' for c in contexts) == 28
+    assert sum(c.scope == 'permanent' for c in contexts) == 24
     assert {c.course_key for c in contexts if c.scope == 'upcoming_cm'} == {'cm20_test'}
 
 
@@ -81,3 +81,35 @@ def test_preparation_stops_at_final_team_registration_not_league_selection(tmp_p
     assert audit['next_transition_utc'] == '2026-10-15T10:00:00+00:00'
     selected, _ = upcoming_cm_presets(payload, master, as_of=datetime(2026, 10, 15, 10, tzinfo=timezone.utc))
     assert selected[0][1]['sequence'] == 21
+
+
+def test_global_mdb_overrides_estimated_dates_and_status(tmp_path):
+    master, payload = fixture(tmp_path)
+    payload['courses']['cm20_test']['global_event_window'] = {
+        'start': '2030-01-01T00:00:00Z', 'end': '2030-01-10T00:00:00Z',
+        'status': 'estimated', 'source': 'https://uma.moe/timeline',
+    }
+    selected, audit = upcoming_cm_presets(payload, master,
+        as_of=datetime(2026, 10, 10, tzinfo=timezone.utc), limit=1)
+    assert selected[0][1]['calendar_status'] == 'current'
+    assert selected[0][1]['calendar_source'] == 'master.champions_schedule'
+    assert audit['estimated_date_count'] == 0
+    assert selected[0][1]['global_event_window']['start'] == '2026-10-08T00:00:00+00:00'
+
+
+def test_estimated_global_calendar_stays_explicit_and_expires():
+    payload = {'courses': {'cm23_test': {
+        'category': 'champions_meeting_upcoming', 'sequence': 23,
+        'global_event_window': {'start': '2026-12-08T22:00:00Z', 'end': '2026-12-18T21:59:59Z',
+            'status': 'estimated', 'source': 'https://uma.moe/timeline'},
+    }}}
+    selected, audit = upcoming_cm_presets(payload,
+        as_of=datetime(2026, 11, 5, tzinfo=timezone.utc))
+    assert selected[0][1]['calendar_status'] == 'estimated_scheduled'
+    assert audit['estimated_date_count'] == 1
+    assert audit['unknown_date_count'] == 0
+    assert audit['latest_known_cm'] is None
+    assert audit['latest_dated_cm'] == 23
+    assert audit['selected'][0]['source'] == 'https://uma.moe/timeline'
+    assert upcoming_cm_presets(payload,
+        as_of=datetime(2026, 12, 18, 22, tzinfo=timezone.utc))[0] == []

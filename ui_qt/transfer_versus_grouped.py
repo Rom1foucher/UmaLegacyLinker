@@ -55,13 +55,17 @@ def pick_context(candidate: dict, model: dict) -> tuple[str, str, int, str] | No
 
 
 def versus_for(candidate: dict, opponent: dict, model: dict, asset: str | None = None,
-               pinned: Iterable[str] = ()) -> dict[str, Any]:
+               pinned: Iterable[str] = (), *,
+               context: tuple[str, str, int, str] | None = None,
+               use_candidate_context: bool = True) -> dict[str, Any]:
     """Single entry point: picks the context and builds rows with the SAME role.
 
     Use this instead of calling pick_context and grouped_versus separately, so the
-    role shown in the header can never disagree with the numbers.
+    role shown in the header can never disagree with the numbers. Pass the
+    selected duel context and disable candidate inference for a roleless duel.
     """
-    context = pick_context(candidate, model)
+    if context is None and use_candidate_context:
+        context = pick_context(candidate, model)
     role, key, ace, origin = context if context else ("parent", None, None, "none")
     data = grouped_versus(candidate, opponent, model, key, ace, role, pinned=pinned, asset=asset)
     data["context"] = {"role": role, "key": key, "ace": ace, "origin": origin,
@@ -378,12 +382,14 @@ class VersusCard(QFrame):
         text = QVBoxLayout()
         text.setSpacing(2)
         tag_label = QLabel(tag.upper())
+        self._tag_label = tag_label
         tag_label.setObjectName("liveryTag" if leaving else "etiquette")
         tag_label.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
         text.addWidget(tag_label, 0, Qt.AlignmentFlag.AlignLeft)
         score_row = QHBoxLayout()
         score_row.setSpacing(5)
         score_label = QLabel(score, objectName="versusScore")
+        self._score_label = score_label
         score_label.setToolTip(score)
         score_row.addWidget(score_label)
         rank_label = QLabel()
@@ -429,6 +435,23 @@ class VersusCard(QFrame):
             text.addWidget(why)
         text.addStretch(1)
         row.addLayout(text, 1)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        if not hasattr(self, "_score_label"):
+            return
+        # Preserve full scores at large text scales; the portrait is optional
+        # when the card is too narrow to display both portrait and identity.
+        layout = self.layout()
+        margins = layout.contentsMargins()
+        identity_width = max(
+            self._tag_label.sizeHint().width(),
+            self._score_label.sizeHint().width() + 24 + 5,
+        )
+        required = margins.left() + margins.right() + identity_width + 48 + 10
+        compact = self.width() < required
+        self.main_portrait_label.setFixedWidth(0 if compact else 48)
+        layout.setSpacing(0 if compact else 10)
 
 
 class ContextColumn(QWidget):

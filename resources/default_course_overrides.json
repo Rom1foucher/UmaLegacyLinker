@@ -1,7 +1,7 @@
 {
   "metadata": {
     "schema_version": 2,
-    "purpose": "Selectable race profiles. CM9-CM16 retain documented exact-course skill corrections; CM17-CM46 provide exact static race conditions; Team Trials entries provide generic distance profiles.",
+    "purpose": "Selectable CM and LoH race profiles with sourced Global calendars. Exact-course corrections and static conditions are preserved; Team Trials entries are generic distance profiles.",
     "operations": [
       "override",
       "multiplier",
@@ -10,15 +10,23 @@
       "bonus"
     ],
     "display_order": [
-      "CM16-CM46 (next Global Champion Meetings)",
+      "Current and next Global CM and LoH events (date order)",
       "Team Trials generic profiles",
-      "CM9-CM15 archive"
-    ]
+      "CM9-CM20 archive"
+    ],
+    "global_calendar": {
+      "source": "https://uma.moe/timeline",
+      "timeline_version": 38,
+      "checked_at_utc": "2026-11-05T20:34:32.334196+00:00",
+      "updated_cm_count": 38,
+      "updated_loh_count": 15,
+      "note": "Global MDB dates take precedence. Future uma.moe dates remain estimates; event_window retains historical JP dates."
+    }
   },
   "courses": {
     "cm16_nakayama_1200_turf": {
       "label": "CM16 — Leo Cup — Nakayama Turf 1200 m",
-      "category": "champions_meeting_upcoming",
+      "category": "champions_meeting_archive",
       "sequence": 16,
       "event_name": "Leo Cup",
       "event_window": {
@@ -105,6 +113,16 @@
             }
           ]
         }
+      },
+      "global_event_window": {
+        "start": "2026-07-12T22:00:00+00:00",
+        "end": "2026-07-20T21:59:59+00:00",
+        "status": "confirmed",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-15",
+        "source_jp_start": "2022-08-13T03:00:00Z",
+        "source_end_exclusive": "2026-07-20T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
       }
     },
     "cm15_hanshin_2200_turf": {
@@ -123,7 +141,17 @@
       "skills": {},
       "category": "champions_meeting_archive",
       "sequence": 15,
-      "event_name": "CM15"
+      "event_name": "CM15",
+      "global_event_window": {
+        "start": "2026-06-21T22:00:00+00:00",
+        "end": "2026-06-29T21:59:59+00:00",
+        "status": "confirmed",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-14",
+        "source_jp_start": "2022-07-14T03:00:00Z",
+        "source_end_exclusive": "2026-06-29T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm14_tokyo_1600_turf": {
       "label": "CM14 — Tokyo Turf 1600 m",
@@ -154,7 +182,17 @@
       },
       "category": "champions_meeting_archive",
       "sequence": 14,
-      "event_name": "CM14"
+      "event_name": "CM14",
+      "global_event_window": {
+        "start": "2026-05-31T22:00:00+00:00",
+        "end": "2026-06-09T21:59:59+00:00",
+        "status": "confirmed",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-13",
+        "source_jp_start": "2022-06-14T03:00:00Z",
+        "source_end_exclusive": "2026-06-09T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm13_tokyo_2400_turf": {
       "label": "CM13 — Tokyo Turf 2400 m",
@@ -185,7 +223,17 @@
       },
       "category": "champions_meeting_archive",
       "sequence": 13,
-      "event_name": "CM13"
+      "event_name": "CM13",
+      "global_event_window": {
+        "start": "2026-05-10T22:00:00+00:00",
+        "end": "2026-05-19T21:59:59+00:00",
+        "status": "confirmed",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-12",
+        "source_jp_start": "2022-05-24T03:00:00Z",
+        "source_end_exclusive": "2026-05-19T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm12_nakayama_2000_turf": {
       "label": "CM12 — Nakayama Turf 2000 m",
@@ -203,7 +251,17 @@
       "skills": {},
       "category": "champions_meeting_archive",
       "sequence": 12,
-      "event_name": "CM12"
+      "event_name": "CM12",
+      "global_event_window": {
+        "start": "2026-04-20T22:00:00+00:00",
+        "end": "2026-04-28T21:59:59+00:00",
+        "status": "confirmed",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-11",
+        "source_jp_start": "2022-04-22T03:00:00Z",
+        "source_end_exclusive": "2026-04-28T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm11_hanshin_3200_turf": {
       "label": "CM11 — Hanshin Turf 3200 m",
@@ -250,7 +308,17 @@
       },
       "category": "champions_meeting_archive",
       "sequence": 11,
-      "event_name": "CM11"
+      "event_name": "CM11",
+      "global_event_window": {
+        "start": "2026-03-26T22:00:00+00:00",
+        "end": "2026-04-04T21:59:59+00:00",
+        "status": "confirmed",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-10",
+        "source_jp_start": "2022-03-22T03:00:00Z",
+        "source_end_exclusive": "2026-04-04T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm10_tokyo_1600_dirt": {
       "label": "CM10 — Tokyo Dirt 1600 m",
@@ -278,7 +346,17 @@
       },
       "category": "champions_meeting_archive",
       "sequence": 10,
-      "event_name": "CM10"
+      "event_name": "CM10",
+      "global_event_window": {
+        "start": "2026-03-02T22:00:00+00:00",
+        "end": "2026-03-12T21:59:59+00:00",
+        "status": "confirmed",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-9",
+        "source_jp_start": "2022-02-18T03:00:00Z",
+        "source_end_exclusive": "2026-03-12T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm9_chukyo_1200_turf": {
       "label": "CM9 — Chukyo Turf 1200 m",
@@ -315,11 +393,21 @@
       },
       "category": "champions_meeting_archive",
       "sequence": 9,
-      "event_name": "CM9"
+      "event_name": "CM9",
+      "global_event_window": {
+        "start": "2026-02-09T22:00:00+00:00",
+        "end": "2026-02-19T21:59:59+00:00",
+        "status": "confirmed",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-8",
+        "source_jp_start": "2022-01-22T03:00:00Z",
+        "source_end_exclusive": "2026-02-19T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm17_ooi_2000_dirt": {
       "label": "CM17 — Virgo Cup — Ooi Dirt 2000 m",
-      "category": "champions_meeting_upcoming",
+      "category": "champions_meeting_archive",
       "sequence": 17,
       "event_name": "Virgo Cup",
       "event_window": {
@@ -348,11 +436,21 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2026-08-05T22:00:00+00:00",
+        "end": "2026-08-13T21:59:59+00:00",
+        "status": "confirmed",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-16",
+        "source_jp_start": "2022-09-15T03:00:00Z",
+        "source_end_exclusive": "2026-08-13T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm18_hanshin_1600_turf": {
       "label": "CM18 — Libra Cup — Hanshin Turf 1600 m",
-      "category": "champions_meeting_upcoming",
+      "category": "champions_meeting_archive",
       "sequence": 18,
       "event_name": "Libra Cup",
       "event_window": {
@@ -381,11 +479,21 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2026-08-25T22:00:00+00:00",
+        "end": "2026-09-02T21:59:59+00:00",
+        "status": "confirmed",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-17",
+        "source_jp_start": "2022-10-14T03:00:00Z",
+        "source_end_exclusive": "2026-09-02T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm19_kyoto_2200_turf": {
       "label": "CM19 — Scorpio Cup — Kyoto Turf 2200 m",
-      "category": "champions_meeting_upcoming",
+      "category": "champions_meeting_archive",
       "sequence": 19,
       "event_name": "Scorpio Cup",
       "event_window": {
@@ -414,11 +522,21 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2026-09-15T22:00:00+00:00",
+        "end": "2026-09-24T21:59:59+00:00",
+        "status": "confirmed",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-18",
+        "source_jp_start": "2022-11-13T03:00:00Z",
+        "source_end_exclusive": "2026-09-24T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm20_nakayama_2500_turf": {
       "label": "CM20 — Sagittarius Cup — Nakayama Turf 2500 m",
-      "category": "champions_meeting_upcoming",
+      "category": "champions_meeting_archive",
       "sequence": 20,
       "event_name": "Sagittarius Cup",
       "event_window": {
@@ -447,7 +565,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2026-10-07T22:00:00+00:00",
+        "end": "2026-10-15T21:59:59+00:00",
+        "status": "confirmed",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-19",
+        "source_jp_start": "2022-12-15T03:00:00Z",
+        "source_end_exclusive": "2026-10-15T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm21_chukyo_1200_turf": {
       "label": "CM21 — Capricorn Cup — Chukyo Turf 1200 m",
@@ -480,7 +608,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2026-10-27T22:00:00+00:00",
+        "end": "2026-11-06T21:59:59+00:00",
+        "status": "confirmed",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-20",
+        "source_jp_start": "2023-01-14T03:00:00Z",
+        "source_end_exclusive": "2026-11-06T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm22_tokyo_1600_dirt": {
       "label": "CM22 — Aquarius Cup — Tokyo Dirt 1600 m",
@@ -513,7 +651,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2026-11-17T22:00:00+00:00",
+        "end": "2026-11-27T21:59:59+00:00",
+        "status": "confirmed",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-21",
+        "source_jp_start": "2023-02-17T03:00:00Z",
+        "source_end_exclusive": "2026-11-27T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm23_nakayama_2000_turf": {
       "label": "CM23 — Pisces Cup — Nakayama Turf 2000 m",
@@ -549,7 +697,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2026-12-08T22:00:00+00:00",
+        "end": "2026-12-18T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-22",
+        "source_jp_start": "2023-03-14T03:00:00Z",
+        "source_end_exclusive": "2026-12-18T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm24_kyoto_3200_turf": {
       "label": "CM24 — Aries Cup — Kyoto Turf 3200 m",
@@ -585,7 +743,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2027-01-01T22:00:00+00:00",
+        "end": "2027-01-10T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-23",
+        "source_jp_start": "2023-04-13T03:00:00Z",
+        "source_end_exclusive": "2027-01-10T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm25_tokyo_1600_turf": {
       "label": "CM25 — MILE — Tokyo Turf 1600 m",
@@ -621,7 +789,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2027-02-08T22:00:00+00:00",
+        "end": "2027-02-18T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-24",
+        "source_jp_start": "2023-06-13T03:00:00Z",
+        "source_end_exclusive": "2027-02-18T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm26_funabashi_1600_dirt": {
       "label": "CM26 — DIRT — Funabashi Dirt 1600 m",
@@ -654,7 +832,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2027-03-25T22:00:00+00:00",
+        "end": "2027-04-03T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-25",
+        "source_jp_start": "2023-08-18T03:00:00Z",
+        "source_end_exclusive": "2027-04-03T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm27_longchamp_2400_turf": {
       "label": "CM27 — CLASSIC — Longchamp Turf 2400 m",
@@ -687,7 +875,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2027-05-01T22:00:00+00:00",
+        "end": "2027-05-09T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-26",
+        "source_jp_start": "2023-10-13T03:00:00Z",
+        "source_end_exclusive": "2027-05-09T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm28_nakayama_2500_turf": {
       "label": "CM28 — LONG — Nakayama Turf 2500 m",
@@ -720,7 +918,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2027-06-14T22:00:00+00:00",
+        "end": "2027-06-22T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-27",
+        "source_jp_start": "2023-12-14T03:00:00Z",
+        "source_end_exclusive": "2027-06-22T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm29_hanshin_1400_turf": {
       "label": "CM29 — SPRINT — Hanshin Turf 1400 m",
@@ -753,7 +961,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2027-07-26T22:00:00+00:00",
+        "end": "2027-08-04T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-28",
+        "source_jp_start": "2024-02-18T03:00:00Z",
+        "source_end_exclusive": "2027-08-04T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm30_hanshin_1600_turf": {
       "label": "CM30 — MILE — Hanshin Turf 1600 m",
@@ -789,7 +1007,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2027-09-01T22:00:00+00:00",
+        "end": "2027-09-10T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "champions-meeting-29",
+        "source_jp_start": "2024-04-13T03:00:00Z",
+        "source_end_exclusive": "2027-09-10T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm31_tokyo_2400_turf": {
       "label": "CM31 — CLASSIC — Tokyo Turf 2400 m",
@@ -825,7 +1053,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2027-10-16T22:00:00+00:00",
+        "end": "2027-10-22T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-champions-meeting-2024-06-20",
+        "source_jp_start": "2024-06-20T03:00:00Z",
+        "source_end_exclusive": "2027-10-22T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm32_chukyo_1800_dirt": {
       "label": "CM32 — DIRT — Chukyo Dirt 1800 m",
@@ -858,7 +1096,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2027-11-30T22:00:00+00:00",
+        "end": "2027-12-06T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-champions-meeting-2024-08-25",
+        "source_jp_start": "2024-08-25T03:00:00Z",
+        "source_end_exclusive": "2027-12-06T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm33_tokyo_2000_turf": {
       "label": "CM33 — CLASSIC — Tokyo Turf 2000 m",
@@ -891,7 +1139,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2028-01-08T22:00:00+00:00",
+        "end": "2028-01-14T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-champions-meeting-2024-10-23",
+        "source_jp_start": "2024-10-23T03:00:00Z",
+        "source_end_exclusive": "2028-01-14T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm34_nakayama_2500_turf": {
       "label": "CM34 — LONG — Nakayama Turf 2500 m",
@@ -924,7 +1182,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2028-02-19T22:00:00+00:00",
+        "end": "2028-02-25T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-champions-meeting-2024-12-22",
+        "source_jp_start": "2024-12-22T03:00:00Z",
+        "source_end_exclusive": "2028-02-25T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm35_hanshin_2400_turf": {
       "label": "CM35 — CLASSIC — Hanshin Turf 2400 m",
@@ -957,7 +1225,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2028-03-10T22:00:00+00:00",
+        "end": "2028-03-16T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-champions-meeting-2025-01-24",
+        "source_jp_start": "2025-01-24T03:00:00Z",
+        "source_end_exclusive": "2028-03-16T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm36_hanshin_1600_turf": {
       "label": "CM36 — MILE — Hanshin Turf 1600 m",
@@ -993,7 +1271,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2028-04-20T22:00:00+00:00",
+        "end": "2028-04-26T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-champions-meeting-2025-03-25",
+        "source_jp_start": "2025-03-25T03:00:00Z",
+        "source_end_exclusive": "2028-04-26T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm37_kyoto_3200_turf": {
       "label": "CM37 — LONG — Kyoto Turf 3200 m",
@@ -1029,7 +1317,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2028-05-09T22:00:00+00:00",
+        "end": "2028-05-15T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-champions-meeting-2025-04-23",
+        "source_jp_start": "2025-04-23T03:00:00Z",
+        "source_end_exclusive": "2028-05-15T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm38_tokyo_2400_turf": {
       "label": "CM38 — CLASSIC — Tokyo Turf 2400 m",
@@ -1065,7 +1363,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2028-06-18T22:00:00+00:00",
+        "end": "2028-06-24T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-champions-meeting-2025-06-21",
+        "source_jp_start": "2025-06-21T03:00:00Z",
+        "source_end_exclusive": "2028-06-24T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm39_hanshin_2200_turf": {
       "label": "CM39 — CLASSIC — Hanshin Turf 2200 m",
@@ -1098,7 +1406,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2028-07-12T22:00:00+00:00",
+        "end": "2028-07-18T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-champions-meeting-2025-07-25",
+        "source_jp_start": "2025-07-25T03:00:00Z",
+        "source_end_exclusive": "2028-07-18T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm40_kyoto_2000_turf": {
       "label": "CM40 — CLASSIC — Kyoto Turf 2000 m",
@@ -1131,7 +1449,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2028-08-21T22:00:00+00:00",
+        "end": "2028-08-27T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-champions-meeting-2025-09-22",
+        "source_jp_start": "2025-09-22T03:00:00Z",
+        "source_end_exclusive": "2028-08-27T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm41_niigata_1200_turf": {
       "label": "CM41 — SPRINT — Niigata Turf 1200 m",
@@ -1164,7 +1492,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2028-09-09T22:00:00+00:00",
+        "end": "2028-09-15T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-champions-meeting-2025-10-23",
+        "source_jp_start": "2025-10-23T03:00:00Z",
+        "source_end_exclusive": "2028-09-15T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm42_hanshin_1600_turf": {
       "label": "CM42 — MILE — Hanshin Turf 1600 m",
@@ -1197,7 +1535,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2028-10-18T22:00:00+00:00",
+        "end": "2028-10-24T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-champions-meeting-2025-12-21",
+        "source_jp_start": "2025-12-21T03:00:00Z",
+        "source_end_exclusive": "2028-10-24T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm43_nakayama_2500_turf": {
       "label": "CM43 — LONG — Nakayama Turf 2500 m",
@@ -1230,7 +1578,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2028-11-11T22:00:00+00:00",
+        "end": "2028-11-17T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-champions-meeting-2026-01-22",
+        "source_jp_start": "2026-01-22T03:00:00Z",
+        "source_end_exclusive": "2028-11-17T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm44_unknown_racetrack_2200_turf": {
       "label": "CM44 — CLASSIC — Unknown racetrack Turf 2200 m",
@@ -1266,7 +1624,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2028-12-20T22:00:00+00:00",
+        "end": "2028-12-26T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-champions-meeting-2026-03-22",
+        "source_jp_start": "2026-03-22T03:00:00Z",
+        "source_end_exclusive": "2028-12-26T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm45_unknown_racetrack_2000_dirt": {
       "label": "CM45 — DIRT — Unknown racetrack Dirt 2000 m",
@@ -1302,7 +1670,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2029-01-11T22:00:00+00:00",
+        "end": "2029-01-17T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-champions-meeting-2026-04-23",
+        "source_jp_start": "2026-04-23T03:00:00Z",
+        "source_end_exclusive": "2029-01-17T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "cm46_tokyo_2400_turf": {
       "label": "CM46 — CLASSIC — Tokyo Turf 2400 m",
@@ -1338,7 +1716,17 @@
       },
       "source": null,
       "notes": "Exact race conditions preset. Generic profile weights are used unless a skill-specific course correction is configured.",
-      "skills": {}
+      "skills": {},
+      "global_event_window": {
+        "start": "2029-02-19T22:00:00+00:00",
+        "end": "2029-02-25T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-champions-meeting-2026-06-23",
+        "source_jp_start": "2026-06-23T03:00:00Z",
+        "source_end_exclusive": "2029-02-25T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     },
     "team_trials_turf_sprint": {
       "label": "Team Trials — Turf Sprint",
@@ -1424,6 +1812,726 @@
       "source": "https://gametora.com/umamusume/team-trials-pvp-scoring",
       "notes": "Generic Team Trials profile: no fixed racecourse, direction, season, weather or ground condition. It uses the selected surface/distance/style weights without exact-course green activation assumptions.",
       "skills": {}
+    },
+    "loh1_tokyo_2400_turf": {
+      "label": "LoH1 — Tokyo Turf 2400 m",
+      "category": "league_of_heroes_upcoming",
+      "sequence": 1,
+      "event_name": "League of Heroes",
+      "timeline_event_id": "news-event-league-of-heroes-2023-05-12",
+      "profile": {
+        "surface": "turf",
+        "distance": "medium"
+      },
+      "race": {
+        "racecourse": "Tokyo",
+        "distance_m": 2400,
+        "surface": "turf",
+        "distance_label": "Medium",
+        "rotation_label": "Left",
+        "season_label": "Spring",
+        "time_label": "Day",
+        "weather_label": "Random",
+        "ground_label": "Random"
+      },
+      "conditions": {
+        "rotation": 2,
+        "season": 1
+      },
+      "variable_conditions": [
+        "weather",
+        "ground_condition"
+      ],
+      "race_format": {
+        "stage": "main",
+        "runner_count": 12,
+        "npc_count": 6
+      },
+      "source": "https://umapyoi.net/news/1334?lang=jp",
+      "notes": "Course conditions from the corresponding JP announcement; Global dates from uma.moe. Weather and ground are variable. Generic inheritance priorities are used; no LoH finishing-probability simulation is implied.",
+      "skills": {},
+      "global_event_window": {
+        "start": "2027-01-22T22:00:00+00:00",
+        "end": "2027-01-28T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-league-of-heroes-2023-05-12",
+        "source_jp_start": "2023-05-12T03:00:00Z",
+        "source_end_exclusive": "2027-01-28T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
+    },
+    "loh2_nakayama_1200_turf": {
+      "label": "LoH2 — Nakayama Turf 1200 m",
+      "category": "league_of_heroes_upcoming",
+      "sequence": 2,
+      "event_name": "League of Heroes",
+      "timeline_event_id": "news-event-league-of-heroes-2023-07-13",
+      "profile": {
+        "surface": "turf",
+        "distance": "sprint"
+      },
+      "race": {
+        "racecourse": "Nakayama",
+        "distance_m": 1200,
+        "surface": "turf",
+        "distance_label": "Sprint",
+        "rotation_label": "Right",
+        "season_label": "Summer",
+        "time_label": "Day",
+        "weather_label": "Random",
+        "ground_label": "Random"
+      },
+      "conditions": {
+        "rotation": 1,
+        "season": 2
+      },
+      "variable_conditions": [
+        "weather",
+        "ground_condition"
+      ],
+      "race_format": {
+        "stage": "main",
+        "runner_count": 12,
+        "npc_count": 6
+      },
+      "source": "https://umapyoi.net/news/1409?lang=jp",
+      "notes": "Course conditions from the corresponding JP announcement; Global dates from uma.moe. Weather and ground are variable. Generic inheritance priorities are used; no LoH finishing-probability simulation is implied.",
+      "skills": {},
+      "global_event_window": {
+        "start": "2027-03-05T22:00:00+00:00",
+        "end": "2027-03-11T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-league-of-heroes-2023-07-13",
+        "source_jp_start": "2023-07-13T03:00:00Z",
+        "source_end_exclusive": "2027-03-11T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
+    },
+    "loh3_kyoto_3000_turf": {
+      "label": "LoH3 — Kyoto Turf 3000 m",
+      "category": "league_of_heroes_upcoming",
+      "sequence": 3,
+      "event_name": "League of Heroes",
+      "timeline_event_id": "news-event-league-of-heroes-2023-09-13",
+      "profile": {
+        "surface": "turf",
+        "distance": "long"
+      },
+      "race": {
+        "racecourse": "Kyoto",
+        "distance_m": 3000,
+        "surface": "turf",
+        "distance_label": "Long",
+        "rotation_label": "Right",
+        "season_label": "Autumn",
+        "time_label": "Day",
+        "weather_label": "Random",
+        "ground_label": "Random"
+      },
+      "conditions": {
+        "rotation": 1,
+        "season": 3
+      },
+      "variable_conditions": [
+        "weather",
+        "ground_condition"
+      ],
+      "race_format": {
+        "stage": "main",
+        "runner_count": 12,
+        "npc_count": 6
+      },
+      "source": "https://umapyoi.net/news/1514?lang=jp",
+      "notes": "Course conditions from the corresponding JP announcement; Global dates from uma.moe. Weather and ground are variable. Generic inheritance priorities are used; no LoH finishing-probability simulation is implied.",
+      "skills": {},
+      "global_event_window": {
+        "start": "2027-04-15T22:00:00+00:00",
+        "end": "2027-04-21T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-league-of-heroes-2023-09-13",
+        "source_jp_start": "2023-09-13T03:00:00Z",
+        "source_end_exclusive": "2027-04-21T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
+    },
+    "loh4_kyoto_1600_turf": {
+      "label": "LoH4 — Kyoto Turf 1600 m",
+      "category": "league_of_heroes_upcoming",
+      "sequence": 4,
+      "event_name": "League of Heroes",
+      "timeline_event_id": "news-event-league-of-heroes-2023-11-12",
+      "profile": {
+        "surface": "turf",
+        "distance": "mile"
+      },
+      "race": {
+        "racecourse": "Kyoto",
+        "distance_m": 1600,
+        "surface": "turf",
+        "distance_label": "Mile",
+        "rotation_label": "Right",
+        "season_label": "Autumn",
+        "time_label": "Day",
+        "weather_label": "Random",
+        "ground_label": "Random"
+      },
+      "conditions": {
+        "rotation": 1,
+        "season": 3
+      },
+      "variable_conditions": [
+        "weather",
+        "ground_condition"
+      ],
+      "race_format": {
+        "stage": "main",
+        "runner_count": 12,
+        "npc_count": 6
+      },
+      "source": "https://umapyoi.net/news/1617?lang=jp",
+      "notes": "Course conditions from the corresponding JP announcement; Global dates from uma.moe. Weather and ground are variable. Generic inheritance priorities are used; no LoH finishing-probability simulation is implied.",
+      "skills": {},
+      "global_event_window": {
+        "start": "2027-05-25T22:00:00+00:00",
+        "end": "2027-05-31T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-league-of-heroes-2023-11-12",
+        "source_jp_start": "2023-11-12T03:00:00Z",
+        "source_end_exclusive": "2027-05-31T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
+    },
+    "loh5_kawasaki_2100_dirt": {
+      "label": "LoH5 — Kawasaki Dirt 2100 m",
+      "category": "league_of_heroes_upcoming",
+      "sequence": 5,
+      "event_name": "League of Heroes",
+      "timeline_event_id": "news-event-league-of-heroes-2024-01-12",
+      "profile": {
+        "surface": "dirt",
+        "distance": "medium"
+      },
+      "race": {
+        "racecourse": "Kawasaki",
+        "distance_m": 2100,
+        "surface": "dirt",
+        "distance_label": "Medium",
+        "rotation_label": "Left",
+        "season_label": "Winter",
+        "time_label": "Evening",
+        "weather_label": "Random",
+        "ground_label": "Random"
+      },
+      "conditions": {
+        "rotation": 2,
+        "season": 4
+      },
+      "variable_conditions": [
+        "weather",
+        "ground_condition"
+      ],
+      "race_format": {
+        "stage": "main",
+        "runner_count": 12,
+        "npc_count": 6
+      },
+      "source": "https://umapyoi.net/news/1715?lang=jp",
+      "notes": "Course conditions from the corresponding JP announcement; Global dates from uma.moe. Weather and ground are variable. Generic inheritance priorities are used; no LoH finishing-probability simulation is implied.",
+      "skills": {},
+      "global_event_window": {
+        "start": "2027-07-05T22:00:00+00:00",
+        "end": "2027-07-11T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-league-of-heroes-2024-01-12",
+        "source_jp_start": "2024-01-12T03:00:00Z",
+        "source_end_exclusive": "2027-07-11T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
+    },
+    "loh6_kyoto_3200_turf": {
+      "label": "LoH6 — Kyoto Turf 3200 m",
+      "category": "league_of_heroes_upcoming",
+      "sequence": 6,
+      "event_name": "League of Heroes",
+      "timeline_event_id": "news-event-league-of-heroes-2024-05-14",
+      "profile": {
+        "surface": "turf",
+        "distance": "long"
+      },
+      "race": {
+        "racecourse": "Kyoto",
+        "distance_m": 3200,
+        "surface": "turf",
+        "distance_label": "Long",
+        "rotation_label": "Right",
+        "season_label": "Spring",
+        "time_label": "Day",
+        "weather_label": "Random",
+        "ground_label": "Random"
+      },
+      "conditions": {
+        "rotation": 1,
+        "season": 1
+      },
+      "variable_conditions": [
+        "weather",
+        "ground_condition"
+      ],
+      "race_format": {
+        "stage": "main",
+        "runner_count": 12,
+        "npc_count": 6
+      },
+      "source": "https://umapyoi.net/news/1934?lang=jp",
+      "notes": "Course conditions from the corresponding JP announcement; Global dates from uma.moe. Weather and ground are variable. Generic inheritance priorities are used; no LoH finishing-probability simulation is implied.",
+      "skills": {},
+      "global_event_window": {
+        "start": "2027-09-26T22:00:00+00:00",
+        "end": "2027-10-02T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-league-of-heroes-2024-05-14",
+        "source_jp_start": "2024-05-14T03:00:00Z",
+        "source_end_exclusive": "2027-10-02T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
+    },
+    "loh7_niigata_1000_turf": {
+      "label": "LoH7 — Niigata Turf 1000 m",
+      "category": "league_of_heroes_upcoming",
+      "sequence": 7,
+      "event_name": "League of Heroes",
+      "timeline_event_id": "news-event-league-of-heroes-2024-07-22",
+      "profile": {
+        "surface": "turf",
+        "distance": "sprint"
+      },
+      "race": {
+        "racecourse": "Niigata",
+        "distance_m": 1000,
+        "surface": "turf",
+        "distance_label": "Sprint",
+        "rotation_label": "Straight",
+        "season_label": "Summer",
+        "time_label": "Day",
+        "weather_label": "Random",
+        "ground_label": "Random"
+      },
+      "conditions": {
+        "rotation": 4,
+        "season": 2
+      },
+      "variable_conditions": [
+        "weather",
+        "ground_condition"
+      ],
+      "race_format": {
+        "stage": "main",
+        "runner_count": 12,
+        "npc_count": 6
+      },
+      "source": "https://umapyoi.net/news/2029?lang=jp",
+      "notes": "Course conditions from the corresponding JP announcement; Global dates from uma.moe. Weather and ground are variable. Generic inheritance priorities are used; no LoH finishing-probability simulation is implied.",
+      "skills": {},
+      "global_event_window": {
+        "start": "2027-11-11T22:00:00+00:00",
+        "end": "2027-11-17T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-league-of-heroes-2024-07-22",
+        "source_jp_start": "2024-07-22T03:00:00Z",
+        "source_end_exclusive": "2027-11-17T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
+    },
+    "loh8_kyoto_1600_turf": {
+      "label": "LoH8 — Kyoto Turf 1600 m",
+      "category": "league_of_heroes_upcoming",
+      "sequence": 8,
+      "event_name": "League of Heroes",
+      "timeline_event_id": "news-event-league-of-heroes-2024-09-23",
+      "profile": {
+        "surface": "turf",
+        "distance": "mile"
+      },
+      "race": {
+        "racecourse": "Kyoto",
+        "distance_m": 1600,
+        "surface": "turf",
+        "distance_label": "Mile",
+        "rotation_label": "Right",
+        "season_label": "Autumn",
+        "time_label": "Day",
+        "weather_label": "Random",
+        "ground_label": "Random"
+      },
+      "conditions": {
+        "rotation": 1,
+        "season": 3
+      },
+      "variable_conditions": [
+        "weather",
+        "ground_condition"
+      ],
+      "race_format": {
+        "stage": "main",
+        "runner_count": 12,
+        "npc_count": 6
+      },
+      "source": "https://umapyoi.net/news/2137?lang=jp",
+      "notes": "Course conditions from the corresponding JP announcement; Global dates from uma.moe. Weather and ground are variable. Generic inheritance priorities are used; no LoH finishing-probability simulation is implied.",
+      "skills": {},
+      "global_event_window": {
+        "start": "2027-12-23T22:00:00+00:00",
+        "end": "2027-12-29T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-league-of-heroes-2024-09-23",
+        "source_jp_start": "2024-09-23T03:00:00Z",
+        "source_end_exclusive": "2027-12-29T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
+    },
+    "loh9_kyoto_2200_turf": {
+      "label": "LoH9 — Kyoto Turf 2200 m",
+      "category": "league_of_heroes_upcoming",
+      "sequence": 9,
+      "event_name": "League of Heroes",
+      "timeline_event_id": "news-event-league-of-heroes-2024-11-21",
+      "profile": {
+        "surface": "turf",
+        "distance": "medium"
+      },
+      "race": {
+        "racecourse": "Kyoto",
+        "distance_m": 2200,
+        "surface": "turf",
+        "distance_label": "Medium",
+        "rotation_label": "Right",
+        "season_label": "Autumn",
+        "time_label": "Day",
+        "weather_label": "Random",
+        "ground_label": "Random"
+      },
+      "conditions": {
+        "rotation": 1,
+        "season": 3
+      },
+      "variable_conditions": [
+        "weather",
+        "ground_condition"
+      ],
+      "race_format": {
+        "stage": "main",
+        "runner_count": 12,
+        "npc_count": 6
+      },
+      "source": "https://umapyoi.net/news/2230?lang=jp",
+      "notes": "Course conditions from the corresponding JP announcement; Global dates from uma.moe. Weather and ground are variable. Generic inheritance priorities are used; no LoH finishing-probability simulation is implied.",
+      "skills": {},
+      "global_event_window": {
+        "start": "2028-02-01T22:00:00+00:00",
+        "end": "2028-02-07T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-league-of-heroes-2024-11-21",
+        "source_jp_start": "2024-11-21T03:00:00Z",
+        "source_end_exclusive": "2028-02-07T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
+    },
+    "loh10_nakayama_1200_turf": {
+      "label": "LoH10 — Nakayama Turf 1200 m",
+      "category": "league_of_heroes_upcoming",
+      "sequence": 10,
+      "event_name": "League of Heroes",
+      "timeline_event_id": "news-event-league-of-heroes-2025-02-16",
+      "profile": {
+        "surface": "turf",
+        "distance": "sprint"
+      },
+      "race": {
+        "racecourse": "Nakayama",
+        "distance_m": 1200,
+        "surface": "turf",
+        "distance_label": "Sprint",
+        "rotation_label": "Right",
+        "season_label": "Winter",
+        "time_label": "Day",
+        "weather_label": "Random",
+        "ground_label": "Random"
+      },
+      "conditions": {
+        "rotation": 1,
+        "season": 4
+      },
+      "variable_conditions": [
+        "weather",
+        "ground_condition"
+      ],
+      "race_format": {
+        "stage": "main",
+        "runner_count": 12,
+        "npc_count": 6
+      },
+      "source": "https://umapyoi.net/news/2366?lang=jp",
+      "notes": "Course conditions from the corresponding JP announcement; Global dates from uma.moe. Weather and ground are variable. Generic inheritance priorities are used; no LoH finishing-probability simulation is implied.",
+      "skills": {},
+      "global_event_window": {
+        "start": "2028-03-30T22:00:00+00:00",
+        "end": "2028-04-05T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-league-of-heroes-2025-02-16",
+        "source_jp_start": "2025-02-16T03:00:00Z",
+        "source_end_exclusive": "2028-04-05T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
+    },
+    "loh11_ohi_2000_dirt": {
+      "label": "LoH11 — Ohi Dirt 2000 m",
+      "category": "league_of_heroes_upcoming",
+      "sequence": 11,
+      "event_name": "League of Heroes",
+      "timeline_event_id": "news-event-league-of-heroes-2025-05-24",
+      "profile": {
+        "surface": "dirt",
+        "distance": "medium"
+      },
+      "race": {
+        "racecourse": "Ohi",
+        "distance_m": 2000,
+        "surface": "dirt",
+        "distance_label": "Medium",
+        "rotation_label": "Right",
+        "season_label": "Spring",
+        "time_label": "Night",
+        "weather_label": "Random",
+        "ground_label": "Random"
+      },
+      "conditions": {
+        "rotation": 1,
+        "season": 1
+      },
+      "variable_conditions": [
+        "weather",
+        "ground_condition"
+      ],
+      "race_format": {
+        "stage": "main",
+        "runner_count": 12,
+        "npc_count": 6
+      },
+      "source": "https://umapyoi.net/news/2566?lang=jp",
+      "notes": "Course conditions from the corresponding JP announcement; Global dates from uma.moe. Weather and ground are variable. Generic inheritance priorities are used; no LoH finishing-probability simulation is implied.",
+      "skills": {},
+      "global_event_window": {
+        "start": "2028-06-03T22:00:00+00:00",
+        "end": "2028-06-09T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-league-of-heroes-2025-05-24",
+        "source_jp_start": "2025-05-24T03:00:00Z",
+        "source_end_exclusive": "2028-06-09T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
+    },
+    "loh12_sapporo_2600_turf": {
+      "label": "LoH12 — Sapporo Turf 2600 m",
+      "category": "league_of_heroes_upcoming",
+      "sequence": 12,
+      "event_name": "League of Heroes",
+      "timeline_event_id": "news-event-league-of-heroes-2025-08-15",
+      "profile": {
+        "surface": "turf",
+        "distance": "long"
+      },
+      "race": {
+        "racecourse": "Sapporo",
+        "distance_m": 2600,
+        "surface": "turf",
+        "distance_label": "Long",
+        "rotation_label": "Right",
+        "season_label": "Summer",
+        "time_label": "Day",
+        "weather_label": "Random",
+        "ground_label": "Random"
+      },
+      "conditions": {
+        "rotation": 1,
+        "season": 2
+      },
+      "variable_conditions": [
+        "weather",
+        "ground_condition"
+      ],
+      "race_format": {
+        "stage": "main",
+        "runner_count": 12,
+        "npc_count": 6
+      },
+      "source": "https://umapyoi.net/news/2691?lang=jp",
+      "notes": "Course conditions from the corresponding JP announcement; Global dates from uma.moe. Weather and ground are variable. Generic inheritance priorities are used; no LoH finishing-probability simulation is implied.",
+      "skills": {},
+      "global_event_window": {
+        "start": "2028-07-29T22:00:00+00:00",
+        "end": "2028-08-04T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-league-of-heroes-2025-08-15",
+        "source_jp_start": "2025-08-15T03:00:00Z",
+        "source_end_exclusive": "2028-08-04T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
+    },
+    "loh13_morioka_1600_dirt": {
+      "label": "LoH13 — Morioka Dirt 1600 m",
+      "category": "league_of_heroes_upcoming",
+      "sequence": 13,
+      "event_name": "League of Heroes",
+      "timeline_event_id": "news-event-league-of-heroes-2025-11-21",
+      "profile": {
+        "surface": "dirt",
+        "distance": "mile"
+      },
+      "race": {
+        "racecourse": "Morioka",
+        "distance_m": 1600,
+        "surface": "dirt",
+        "distance_label": "Mile",
+        "rotation_label": "Left",
+        "season_label": "Autumn",
+        "time_label": "Day",
+        "weather_label": "Random",
+        "ground_label": "Random"
+      },
+      "conditions": {
+        "rotation": 2,
+        "season": 3
+      },
+      "variable_conditions": [
+        "weather",
+        "ground_condition"
+      ],
+      "race_format": {
+        "stage": "main",
+        "runner_count": 12,
+        "npc_count": 6
+      },
+      "source": "https://umapyoi.net/news/2901?lang=jp",
+      "notes": "Course conditions from the corresponding JP announcement; Global dates from uma.moe. Weather and ground are variable. Generic inheritance priorities are used; no LoH finishing-probability simulation is implied.",
+      "skills": {},
+      "global_event_window": {
+        "start": "2028-10-02T22:00:00+00:00",
+        "end": "2028-10-08T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-league-of-heroes-2025-11-21",
+        "source_jp_start": "2025-11-21T03:00:00Z",
+        "source_end_exclusive": "2028-10-08T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
+    },
+    "loh14_tokyo_1600_turf": {
+      "label": "LoH14 — Tokyo Turf 1600 m",
+      "category": "league_of_heroes_upcoming",
+      "sequence": 14,
+      "event_name": "League of Heroes",
+      "timeline_event_id": "news-event-league-of-heroes-2026-02-15",
+      "profile": {
+        "surface": "turf",
+        "distance": "mile"
+      },
+      "race": {
+        "racecourse": "Tokyo",
+        "distance_m": 1600,
+        "surface": "turf",
+        "distance_label": "Mile",
+        "rotation_label": "Left",
+        "season_label": "Winter",
+        "time_label": "Day",
+        "weather_label": "Random",
+        "ground_label": "Random"
+      },
+      "conditions": {
+        "rotation": 2,
+        "season": 4
+      },
+      "variable_conditions": [
+        "weather",
+        "ground_condition"
+      ],
+      "race_format": {
+        "stage": "main",
+        "runner_count": 12,
+        "npc_count": 6
+      },
+      "source": "https://umapyoi.net/news/3057?lang=jp",
+      "notes": "Course conditions from the corresponding JP announcement; Global dates from uma.moe. Weather and ground are variable. Generic inheritance priorities are used; no LoH finishing-probability simulation is implied.",
+      "skills": {},
+      "global_event_window": {
+        "start": "2028-11-29T22:00:00+00:00",
+        "end": "2028-12-05T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-league-of-heroes-2026-02-15",
+        "source_jp_start": "2026-02-15T03:00:00Z",
+        "source_end_exclusive": "2028-12-05T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
+    },
+    "loh15_kyoto_1200_turf": {
+      "label": "LoH15 — Kyoto Turf 1200 m",
+      "category": "league_of_heroes_upcoming",
+      "sequence": 15,
+      "event_name": "League of Heroes",
+      "timeline_event_id": "news-event-league-of-heroes-2026-05-22",
+      "profile": {
+        "surface": "turf",
+        "distance": "sprint"
+      },
+      "race": {
+        "racecourse": "Kyoto",
+        "distance_m": 1200,
+        "surface": "turf",
+        "distance_label": "Sprint",
+        "rotation_label": "Right",
+        "season_label": "Spring",
+        "time_label": "Day",
+        "weather_label": "Random",
+        "ground_label": "Random"
+      },
+      "conditions": {
+        "rotation": 1,
+        "season": 1
+      },
+      "variable_conditions": [
+        "weather",
+        "ground_condition"
+      ],
+      "race_format": {
+        "stage": "main",
+        "runner_count": 12,
+        "npc_count": 6
+      },
+      "source": "https://umapyoi.net/news/3239?lang=jp",
+      "notes": "Course conditions from the corresponding JP announcement; Global dates from uma.moe. Weather and ground are variable. Generic inheritance priorities are used; no LoH finishing-probability simulation is implied.",
+      "skills": {},
+      "global_event_window": {
+        "start": "2029-02-01T22:00:00+00:00",
+        "end": "2029-02-07T21:59:59+00:00",
+        "status": "estimated",
+        "source": "https://uma.moe/timeline",
+        "source_event_id": "news-event-league-of-heroes-2026-05-22",
+        "source_jp_start": "2026-05-22T03:00:00Z",
+        "source_end_exclusive": "2029-02-07T22:00:00+00:00",
+        "checked_at_utc": "2026-11-05T20:34:32.334196+00:00"
+      }
     }
   }
 }

@@ -44,6 +44,8 @@ from uma_legacy_linker.application import (
     open_path,
     run_transfer_analysis,
 )
+from uma_legacy_linker.competitive_events import COMPETITIVE_SCOPE_VERSION
+from uma_legacy_linker.transfer_helper import PERMANENT_ARCHETYPES
 from uma_legacy_linker.backend_process import ProcessTask
 from uma_legacy_linker.error_guidance import actionable_error
 from uma_legacy_linker.output_history import (
@@ -228,8 +230,9 @@ class TransferPage(QWidget):
         self.actions_menu = QMenu(self)
         self.history_menu = self.actions_menu.addMenu("")
         self.history_menu.aboutToShow.connect(self._rebuild_history_menu)
-        self.scope_action = self.actions_menu.addAction("")
-        self.scope_action.triggered.connect(self.open_scope_dialog)
+        self.scope_button = QPushButton("")
+        self.scope_button.setObjectName("secondary")
+        self.scope_button.clicked.connect(self.open_scope_dialog)
         self.actions_menu.addSeparator()
         self.open_output_action = self.actions_menu.addAction("")
         self.open_output_action.triggered.connect(self.open_output)
@@ -238,6 +241,7 @@ class TransferPage(QWidget):
         status_row.addWidget(self.result_state)
         status_row.addStretch(1)
         status_row.addWidget(self.run_button)
+        status_row.addWidget(self.scope_button)
         status_row.addWidget(self.menu_button)
         root.addLayout(status_row)
 
@@ -566,9 +570,7 @@ class TransferPage(QWidget):
                 "transfer_include_upcoming_cm", "1"
             ) in {"1", "true", "True"},
             "upcoming_cm_limit": max(1, min(20, upcoming_limit)),
-            "include_team_trials": store.get(
-                "transfer_include_team_trials", "0"
-            ) in {"1", "true", "True"},
+            "include_team_trials": False,
             "include_generic_profiles": store.get(
                 "transfer_include_generic_profiles", "0"
             ) in {"1", "true", "True"},
@@ -619,9 +621,7 @@ class TransferPage(QWidget):
                     bool(scope["include_upcoming_cm_context"])
                 ),
                 "transfer_upcoming_cm_limit": scope["upcoming_cm_limit"],
-                "transfer_include_team_trials": int(
-                    bool(scope["include_team_trials"])
-                ),
+                "transfer_include_team_trials": 0,
                 "transfer_include_generic_profiles": int(
                     bool(scope["include_generic_profiles"])
                 ),
@@ -633,6 +633,40 @@ class TransferPage(QWidget):
                 ),
             }
         )
+
+    def _loaded_scope_fingerprint(self, payload: dict[str, Any]) -> str:
+        """Use the report's saved scope instead of stamping it with today's options."""
+        settings = payload.get("settings") or {}
+        keys = (
+            "analysis_mode", "include_upcoming_cm_context", "upcoming_cm_limit",
+            "include_team_trials", "include_generic_profiles",
+        )
+        loop = settings.get("loop_protection") or {}
+        if settings.get("include_upcoming_cm_context") and (
+            (settings.get("competitive_calendar") or {}).get("scope_version") != COMPETITIVE_SCOPE_VERSION
+        ):
+            return ""
+        if not all(key in settings for key in keys) or not all(
+            key in loop for key in ("skills", "presets")
+        ):
+            return ""
+        scope = {key: settings[key] for key in keys}
+        scope["loop_protection_skills"] = loop["skills"]
+        scope["loop_protection_presets"] = loop["presets"]
+        # Legacy generic and Team Trials scopes repeated the permanent baseline.
+        signatures = set()
+        for context in payload.get("contexts") or []:
+            if context.get("scope") == "team_trials" or str(context.get("course_key") or "").startswith("team_trials_"):
+                return ""
+            if context.get("course_key"):
+                continue
+            signature = tuple(context.get(key) for key in ("surface", "distance", "style"))
+            if signature[:2] not in PERMANENT_ARCHETYPES:
+                return ""
+            if signature in signatures:
+                return ""
+            signatures.add(signature)
+        return self.context.transfer_fingerprint(scope)
 
     def _current_fingerprint(self) -> str:
         return self.context.transfer_fingerprint(self._scope_values())
@@ -656,23 +690,28 @@ class TransferPage(QWidget):
         mode_combo.setToolTip(t(
             "Le mode rapide repère les redondances ; seul l’audit exhaustif peut conclure à un transfert strictement sûr."
         ))
+        mode_combo.setToolTip(mode_combo.toolTip() + "\n\n" + t(
+            "Rapide : Front, Pace, Late. Exhaustif : les quatre styles, dont End."
+        ) + "\n\n" + t(
+            "Socle par défaut : Turf (Sprint, Mile, Medium, Long) et Dirt (Sprint, Mile). Dirt Medium et Long sont réservés aux profils d’événement."
+        ))
         label_control(mode_label, mode_combo, mode_combo.toolTip())
         layout.addWidget(mode_label)
         layout.addWidget(mode_combo)
 
-        upcoming = QCheckBox(t("Inclure les prochaines CM"))
+        upcoming = QCheckBox(t("Inclure les prochains événements compétitifs"))
         upcoming.setChecked(bool(current["include_upcoming_cm_context"]))
         upcoming_limit = QSpinBox()
         upcoming_limit.setRange(1, 20)
         upcoming_limit.setValue(int(current["upcoming_cm_limit"]))
-        upcoming_limit.setSuffix(" " + t("CM max."))
+        upcoming_limit.setSuffix(" " + t("événements max."))
         upcoming_limit.setEnabled(upcoming.isChecked())
         upcoming.toggled.connect(upcoming_limit.setEnabled)
         upcoming.setToolTip(t(
-            "Évalue chaque vétéran dans le contexte des prochaines Champion Meetings configurées."
+            "Ajoute les prochaines CM et LoH, triées par date, dans une limite commune. Les dates prévisionnelles restent signalées comme estimées."
         ))
         upcoming_limit.setToolTip(t(
-            "Nombre maximal de prochaines Champion Meetings incluses dans l’analyse."
+            "Nombre maximal d’événements CM et LoH inclus au total dans l’analyse."
         ))
         layout.addWidget(upcoming)
         limit_row = QHBoxLayout()
@@ -681,26 +720,11 @@ class TransferPage(QWidget):
         limit_row.addStretch(1)
         layout.addLayout(limit_row)
 
-        team_trials = QCheckBox(t("Inclure Team Trials"))
-        team_trials.setChecked(bool(current["include_team_trials"]))
-        team_trials.setToolTip(t(
-            "Ajoute les rôles des cinq catégories Team Trials aux usages à préserver."
-        ))
-        generic_profiles = QCheckBox(t("Inclure les profils génériques"))
-        generic_profiles.setChecked(bool(current["include_generic_profiles"]))
-        generic_profiles.setToolTip(t(
-            "Ajoute des profils génériques pour protéger les usages qui ne dépendent pas d’une course planifiée."
-        ))
-        layout.addWidget(team_trials)
-        layout.addWidget(generic_profiles)
-
-        loop_label = QLabel(t("Protéger des boucles de White Sparks"))
-        loop_label.setToolTip(t(
-            "Conserve les meilleures copies porteuses des White Sparks choisies, en plus des exigences de performance."
-        ))
-        layout.addWidget(loop_label)
-        preset_label = QLabel(t("Presets de boucle (en plus de la sélection libre)"))
+        preset_label = QLabel(t("Packages de boucle par style"))
+        preset_label.setWordWrap(True)
         preset_label.setToolTip(t(
+            "Packages de White Sparks (indépendants des profils de course)"
+        ) + "\n\n" + t(
             "Chaque preset protège les deux meilleures branches de son package et conserve le meilleur porteur de chaque spark si nécessaire."
         ))
         layout.addWidget(preset_label)
@@ -717,6 +741,13 @@ class TransferPage(QWidget):
         describe_control(preset_label, preset_label.text(), preset_label.toolTip())
         for checkbox in preset_checks.values():
             describe_control(checkbox, checkbox.text(), checkbox.toolTip())
+        individual_label = QLabel(t("Sparks à protéger individuellement"))
+        individual_label.setWordWrap(True)
+        individual_label.setToolTip(t(
+            "Choisis des White Sparks une par une. Elles sont protégées en plus des packages cochés ci-dessus."
+        ))
+        layout.addWidget(individual_label)
+        describe_control(individual_label, individual_label.text(), individual_label.toolTip())
         catalog = self._loop_skill_catalog()
         catalog_by_name: dict[str, dict[str, Any]] = {}
         catalog_by_key: dict[str, dict[str, Any]] = {}
@@ -738,7 +769,7 @@ class TransferPage(QWidget):
         loop_entry = QLineEdit()
         loop_entry.setPlaceholderText(t("Rechercher une White Spark…"))
         loop_entry.setEnabled(bool(catalog))
-        loop_entry.setToolTip(loop_label.toolTip())
+        loop_entry.setToolTip(individual_label.toolTip())
         completer = QCompleter(sorted(catalog_by_name), dialog)
         completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         completer.setFilterMode(Qt.MatchFlag.MatchContains)
@@ -759,7 +790,6 @@ class TransferPage(QWidget):
         )
         catalog_hint.setWordWrap(True)
         layout.addWidget(catalog_hint)
-        describe_control(loop_label, loop_label.text(), loop_label.toolTip())
         describe_control(loop_entry, loop_entry.placeholderText(), loop_entry.toolTip())
         describe_control(catalog_hint, catalog_hint.text())
 
@@ -804,12 +834,8 @@ class TransferPage(QWidget):
         describe_control(upcoming, upcoming.text(), upcoming.toolTip())
         describe_control(
             upcoming_limit,
-            upcoming.text() + " · " + t("CM max."),
+            upcoming.text() + " · " + t("événements max."),
             upcoming_limit.toolTip(),
-        )
-        describe_control(team_trials, team_trials.text(), team_trials.toolTip())
-        describe_control(
-            generic_profiles, generic_profiles.text(), generic_profiles.toolTip()
         )
 
         if dialog.exec() != QDialog.DialogCode.Accepted:
@@ -822,8 +848,8 @@ class TransferPage(QWidget):
             "analysis_mode": str(mode_combo.currentData() or "exhaustive"),
             "include_upcoming_cm_context": upcoming.isChecked(),
             "upcoming_cm_limit": upcoming_limit.value(),
-            "include_team_trials": team_trials.isChecked(),
-            "include_generic_profiles": generic_profiles.isChecked(),
+            "include_team_trials": False,
+            "include_generic_profiles": current["include_generic_profiles"],
             "loop_protection_skills": selected_loop_skills,
             "loop_protection_presets": [
                 key for key, checkbox in preset_checks.items() if checkbox.isChecked()
@@ -841,9 +867,13 @@ class TransferPage(QWidget):
         self.run_button.setToolTip(t(
             "Analyse la collection sans modifier ni supprimer aucun vétéran."
         ))
-        self.menu_button.setText(t("Menu"))
+        self.scope_button.setText(t("Portée…"))
+        self.scope_button.setToolTip(t(
+            "Choisir les profils de course et les White Sparks à préserver."
+        ))
+        self.menu_button.setText(t("Rapports"))
         self.menu_button.setToolTip(t(
-            "Historique, portée de l’analyse et dossier de sortie."
+            "Historique des analyses et dossier des rapports."
         ))
         self.view_list_button.setText(t("Liste"))
         self.view_grid_button.setText(t("Grille"))
@@ -853,12 +883,14 @@ class TransferPage(QWidget):
             self.run_button, self.run_button.text(), self.run_button.toolTip()
         )
         describe_control(
+            self.scope_button, self.scope_button.text(), self.scope_button.toolTip()
+        )
+        describe_control(
             self.menu_button, self.menu_button.text(), self.menu_button.toolTip()
         )
         describe_control(self.view_list_button, self.view_list_button.text(), self.view_list_button.toolTip())
         describe_control(self.view_grid_button, self.view_grid_button.text(), self.view_grid_button.toolTip())
         self.history_menu.setTitle(t("Historique"))
-        self.scope_action.setText(t("Portée de l’analyse…"))
         self.open_output_action.setText(t("Ouvrir le dossier de sortie"))
         for key, button in self.filter_buttons.items():
             button.setText(t(FILTER_LABELS[key]))
@@ -945,7 +977,15 @@ class TransferPage(QWidget):
         if self._generated_at:
             status_text += " · " + self.context.t("Généré le {date}").replace("{date}", self._generated_at)
         self.result_state.setText(status_text)
-        self.result_state.setToolTip(self.loop_protection_summary.text())
+        tooltip = self.loop_protection_summary.text()
+        calendar = self._report_settings.get("competitive_calendar") or self._report_settings.get("cm_calendar") or {}
+        estimated_count = int(calendar.get("estimated_date_count") or 0)
+        if estimated_count:
+            note = self.context.t("Calendrier compétitif : {count} date(s) estimée(s).").replace(
+                "{count}", str(estimated_count)
+            )
+            tooltip = "\n".join(part for part in (tooltip, note) if part)
+        self.result_state.setToolTip(tooltip)
         warning = state in {STATE_STALE, STATE_REANALYZE}
         self.result_state.setObjectName("pillWarning" if warning else "muted")
         self.result_state.style().unpolish(self.result_state)
@@ -998,7 +1038,7 @@ class TransferPage(QWidget):
             ).replace("{additional}", str(additional))
             if retained else ""
         )
-        audit = (payload.get("settings") or {}).get("cm_calendar") or {}
+        audit = (payload.get("settings") or {}).get("competitive_calendar") or (payload.get("settings") or {}).get("cm_calendar") or {}
         try:
             self._calendar_valid_until = datetime.fromisoformat(
                 str(audit.get("next_transition_utc") or "")
@@ -1490,7 +1530,7 @@ class TransferPage(QWidget):
             self._generated_at = format_output_timestamp(
                 provenance.generated_at_utc
             )
-            self._result_fingerprint = self._current_fingerprint()
+            self._result_fingerprint = self._loaded_scope_fingerprint(payload)
             self._result_origin_state = STATE_LOADED
             self._refresh_freshness()
         except (OSError, json.JSONDecodeError, ValueError) as exc:
@@ -1505,6 +1545,7 @@ class TransferPage(QWidget):
         self._busy = busy
         self.run_button.setEnabled(not busy)
         self.menu_button.setEnabled(not busy)
+        self.scope_button.setEnabled(not busy)
         if not busy and self._result_state == STATE_RUNNING:
             self._set_result_state(self._state_before_running)
 

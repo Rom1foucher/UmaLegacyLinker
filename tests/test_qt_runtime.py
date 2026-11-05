@@ -249,6 +249,15 @@ class QtRuntimeSmokeTests(unittest.TestCase):
                         "format_version": CURRENT_REASON_FORMAT,
                         "generated_at_utc": "2026-08-29T08:15:00+00:00",
                     },
+                    "settings": {
+                        "analysis_mode": "exhaustive",
+                        "include_upcoming_cm_context": True,
+                        "upcoming_cm_limit": 5,
+                        "include_team_trials": False,
+                        "include_generic_profiles": False,
+                        "loop_protection": {"skills": [], "presets": []},
+                        "competitive_calendar": {"scope_version": 1},
+                    },
                     "records": [{
                         "trained_chara_id": 1,
                         "status": "keep",
@@ -264,7 +273,7 @@ class QtRuntimeSmokeTests(unittest.TestCase):
             self.assertEqual(page._result_state, STATE_LOADED)
             self.assertTrue(page.generated_at.text())
             scope = page._scope_values()
-            scope["include_team_trials"] = not scope["include_team_trials"]
+            scope["upcoming_cm_limit"] = int(scope["upcoming_cm_limit"]) + 1
             scope["loop_protection_skills"] = ["nimble_navigator"]
             scope["loop_protection_presets"] = ["late", "end"]
             page._persist_scope(scope)

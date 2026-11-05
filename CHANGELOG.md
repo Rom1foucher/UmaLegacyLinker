@@ -6,6 +6,18 @@ This project uses feature-level semantic versioning. Small internal iterations a
 
 ### Changed
 
+- Keep Transfer Helper duel headers and Spark comparisons on the same role,
+  course profile and Ace; avoid inferring a profile for an unscoped comparison.
+- Use six permanent surface/distance archetypes without repeated generic or
+  Team Trials contexts. Reserve Dirt Medium/Long for explicit event profiles.
+- Combine upcoming CMs and LoHs under one chronological event limit. Refresh
+  sourced Global dates, preserve confirmed/estimated provenance, add fifteen
+  LoH presets with variable weather/ground, and retain Global MDB priority.
+- Expose Transfer Helper scope settings beside Analyse, keep report actions in
+  their own menu, and distinguish style-loop packages from individual Sparks.
+  Mark loaded reports stale when their saved scope no longer matches.
+- Preserve full comparison-card scores at large text scales on narrow windows;
+  stabilize the Qt test application lifetime and remove unused translations.
 - Apply the v0.5 light/aluminium and dark/graphite design tokens across the Qt
   shell, tables, lineage/calendar canvases, diagnostics and charts. Bundle
   Archivo and Martian Mono fonts under their OFL notices; load genuine static

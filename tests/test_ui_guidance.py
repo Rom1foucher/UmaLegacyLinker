@@ -42,7 +42,7 @@ class TransferGuidanceTests(unittest.TestCase):
         )
 
     def test_transfer_controls_and_verdicts_have_contextual_help(self) -> None:
-        targets = ("run_button", "menu_button", "search", "table")
+        targets = ("run_button", "scope_button", "menu_button", "search", "table")
         for target in targets:
             with self.subTest(target=target):
                 self.assertIn(f"self.{target}.setToolTip(", self.source)
@@ -52,7 +52,7 @@ class TransferGuidanceTests(unittest.TestCase):
             "Extraire ma collection",
             "Relier un export existant",
             "Maintenance et fichiers",
-            "Historique, portée de l’analyse et dossier de sortie.",
+            "Historique des analyses et dossier des rapports.",
             "Rechercher par nom ou score…",
             "Remplacée par {score}",
             "Couverte par {score}",

@@ -482,13 +482,37 @@ use remain unknown and require manual review.
 
 ### 12.1 Evaluation and dates
 
-Exhaustive mode evaluates seven permanent surface/distance archetypes, all four
-styles, and all viable Ace variants (28 permanent contexts). Additional CM
-contexts use the current UTC date and the Global MDB's `champions_schedule`.
+Exhaustive mode evaluates six permanent surface/distance archetypes, all four
+styles, and all viable Ace variants (24 permanent contexts). Turf covers all four
+distances; Dirt covers Sprint and Mile. Dirt Medium/Long require an explicit
+event context. Generic scopes do not duplicate the permanent baseline. Team Trials no longer
+adds Transfer Helper contexts; legacy enable flags are ignored. Its presets remain
+available in Search. Additional competitive-event
+contexts combine CM and LoH editions in chronological order under one shared
+event limit. CM dates use the Global MDB's `champions_schedule`; LoH dates use
+`heroes_data` when available. Empty or missing LoH tables fall back to explicit
+Global forecast windows, without treating JP dates as Global dates.
 When available, `champions_round_schedule` final team registration (round 3,
 detail 1) is the preparation cutoff. League selection is not the preparation
 cutoff. Without round data, the inclusive event end is the fallback. Later
-numbered presets have explicitly unknown Global dates; JP dates are ignored.
+numbered presets use sourced Global windows from the uma.moe timeline when
+available, with confirmed and estimated dates distinguished. MDB dates always
+take precedence. Missing Global dates remain explicitly unknown; historical JP
+dates are ignored. Refresh bundled CM and LoH dates with
+`python scripts/update_cm_calendar.py`, or pass `--timeline` for a local JSON
+snapshot. The updater matches editions by source identity/JP date and preserves
+race conditions and skill rules. The Global dates pass through generated course
+weights into the Helper. Source end dates are converted to inclusive bounds.
+
+The existing configuration keys `include_upcoming_cm_context` and
+`upcoming_cm_limit` are retained for compatibility; they now control the combined
+CM/LoH scope. Reports expose `competitive_calendar` and a scope version so a
+CM-only report is not silently treated as a current combined-scope report.
+The `cm_calendar` report key remains an alias for older consumers.
+LoH weather and ground are variable, not guaranteed static conditions. Their
+presets use the generic inheritance weights and source-backed course conditions,
+not a twelve-runner finishing-probability model. Event context keys retain the
+CM/LoH edition identity even when the surface, distance and style are identical.
 The report records calendar provenance and the next transition. Open reports
 become stale on input changes, calendar day changes or cutoff expiry.
 

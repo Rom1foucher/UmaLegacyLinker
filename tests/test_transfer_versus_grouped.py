@@ -1,5 +1,6 @@
 import os
 import unittest
+from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -68,6 +69,30 @@ class GroupedVersusModelTest(unittest.TestCase):
 
 
 class VersusForTest(unittest.TestCase):
+    def test_selected_duel_context_overrides_candidate_default(self):
+        candidate = dict(LEFT, transfer_reason={"roles": [
+            {"role": "parent", "context_key": "front", "ace_index": 0}]})
+        model = {"contexts": {
+            "front": {"surface": "turf", "distance": "mile", "style": "front_runner"},
+            "late": {"surface": "dirt", "distance": "long", "style": "late_surger"},
+        }}
+        with patch("ui_qt.transfer_versus_grouped.grouped_versus", return_value={}) as build:
+            data = versus_for(candidate, RIGHT, model,
+                              context=("grandparent", "late", 2, "shown"))
+        self.assertEqual(data["context"]["profile"], "Dirt · Long · Late Surger")
+        self.assertEqual(data["context"]["role"], "grandparent")
+        self.assertEqual(build.call_args.args[3:6], ("late", 2, "grandparent"))
+
+    def test_roleless_duel_does_not_infer_an_unrelated_candidate_profile(self):
+        candidate = dict(LEFT, transfer_reason={"roles": [
+            {"role": "grandparent", "context_key": "unrelated", "ace_index": 0}]})
+        data = versus_for(candidate, RIGHT, {}, use_candidate_context=False)
+        self.assertIsNone(data["context"]["key"])
+        self.assertEqual(data["context"]["origin"], "none")
+        self.assertEqual(data["role"], "parent")
+        stamina = next(row for row in rows(data) if row["name"] == "Stamina")
+        self.assertEqual(stamina["left"], (3, 2))
+
     def test_header_role_always_matches_the_numbers(self):
         candidate = dict(LEFT, transfer_reason={"roles": []},
                          best_grandparent_context={"context_key": "k", "ace_card_id": 7})
@@ -98,7 +123,11 @@ class GroupedVersusWidgetTest(unittest.TestCase):
 
     def test_spark_names_share_one_column(self):
         widget = self.build()
-        centers = {l.geometry().center().x() for l in widget.findChildren(QLabel, "sparkName")}
+        cells = []
+        for label in widget.findChildren(QLabel, "sparkName"):
+            parent = label.parentWidget()
+            cells.append(parent if parent.objectName() == "sparkNameBox" else label)
+        centers = {cell.mapTo(widget, cell.rect().center()).x() for cell in cells}
         self.assertLessEqual(max(centers) - min(centers), 2)
 
     def test_one_impact_bar_per_differing_row(self):

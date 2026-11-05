@@ -378,7 +378,7 @@
     }
   },
   "transfer_helper": {
-    "description": "Collection-portfolio cleanup analysis. Exhaustive mode evaluates all Ace variants and styles by default, then minimizes the retained same-costume set subject to matched-Ace score regret and inheritance-asset coverage. Bounded exact search reports whether cardinality is proven optimal. Protected copies remain mandatory but receive a separate redundancy diagnostic. Upcoming CM profiles use the Global calendar and never replace the permanent safety baseline.",
+    "description": "Collection-portfolio cleanup analysis. Exhaustive mode evaluates all Ace variants and styles by default, then minimizes the retained same-costume set subject to matched-Ace score regret and inheritance-asset coverage. Bounded exact search reports whether cardinality is proven optimal. Protected copies remain mandatory but receive a separate redundancy diagnostic. Upcoming CM and LoH profiles use the Global calendar and never replace the permanent safety baseline.",
     "analysis_mode": "exhaustive",
     "competitive_score_floor": 67.5,
     "competitive_utility_floor": 0.78,

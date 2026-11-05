@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 from uma_legacy_linker.course_presets import (
@@ -39,7 +40,7 @@ class CoursePresetTests(unittest.TestCase):
     def test_bundled_catalog_contains_all_expected_profiles(self) -> None:
         payload = load_course_preset_payload(DEFAULT_PRESETS)
         courses = payload["courses"]
-        self.assertEqual(len(courses), 43)
+        self.assertEqual(len(courses), 58)
         self.assertTrue(any(key.startswith("cm16_") for key in courses))
         self.assertTrue(any(key.startswith("cm46_") for key in courses))
         self.assertIn("team_trials_turf_long", courses)
@@ -49,9 +50,9 @@ class CoursePresetTests(unittest.TestCase):
         payload = load_course_preset_payload(DEFAULT_PRESETS)
         ordered = ordered_course_presets(payload)
         keys = [key for key, _course in ordered]
-        self.assertTrue(keys[0].startswith("cm16_"))
-        self.assertTrue(keys[30].startswith("cm46_"))
-        self.assertEqual(keys[31], "team_trials_turf_sprint")
+        self.assertTrue(keys[0].startswith("cm21_"))
+        self.assertTrue(keys[40].startswith("cm46_"))
+        self.assertEqual(keys[41], "team_trials_turf_sprint")
         self.assertTrue(keys[-1].startswith("cm9_"))
 
     def test_exact_cm_conditions_are_canonical(self) -> None:
@@ -79,12 +80,70 @@ class CoursePresetTests(unittest.TestCase):
         contexts = _build_profile_contexts(payload, include_course_presets=True)
         course_keys = list(dict.fromkeys(context.course_key for context in contexts))
 
-        self.assertEqual(len(contexts), 21)
+        self.assertEqual(len(contexts), 18)
         self.assertEqual(course_keys, [None])
         self.assertEqual({context.scope for context in contexts}, {"permanent"})
         self.assertIn("permanent:turf:long:late_surger", {context.key for context in contexts})
         self.assertIn("permanent:dirt:sprint:front_runner", {context.key for context in contexts})
         self.assertFalse(any(context.style == "end_closer" for context in contexts))
+
+    def test_generic_profiles_extend_baseline_without_repeating_styles(self) -> None:
+        for mode, count in (("fast", 18), ("exhaustive", 24)):
+            with self.subTest(mode=mode):
+                contexts = _build_profile_contexts(
+                    None, analysis_mode=mode, include_generic_profiles=True,
+                )
+                signatures = {(c.surface, c.distance, c.style) for c in contexts}
+                self.assertEqual(len(contexts), count)
+                self.assertEqual(len(signatures), count)
+                extensions = [c for c in contexts if c.scope == "generic"]
+                self.assertEqual(extensions, [])
+                self.assertFalse(any(c.surface == "dirt" and c.distance in {"medium", "long"} for c in contexts))
+
+    def test_generic_profiles_can_cover_all_combinations_without_baseline(self) -> None:
+        contexts = _build_profile_contexts(
+            None, analysis_mode="exhaustive", include_permanent_archetypes=False,
+            include_generic_profiles=True,
+        )
+        self.assertEqual(len(contexts), 24)
+        self.assertEqual({c.scope for c in contexts}, {"generic"})
+
+    def test_legacy_team_trials_flag_does_not_duplicate_the_baseline(self) -> None:
+        payload = load_course_preset_payload(DEFAULT_PRESETS)
+        contexts = _build_profile_contexts(payload, analysis_mode="exhaustive", include_team_trials=True)
+        self.assertEqual(len(contexts), 24)
+        self.assertEqual({context.scope for context in contexts}, {"permanent"})
+
+    def test_exact_courses_remain_separate_from_generic_profiles(self) -> None:
+        payload = {"courses": {"cm99_turf_mile": {
+            "category": "champions_meeting_upcoming", "sequence": 99,
+            "profile": {"surface": "turf", "distance": "mile"},
+            "global_event_window": {"start": "2030-06-01T00:00:00Z", "end": "2030-06-10T00:00:00Z"},
+        }}}
+        contexts = _build_profile_contexts(
+            payload, analysis_mode="exhaustive", include_generic_profiles=True,
+            include_upcoming_cm_context=True, as_of=datetime(2030, 5, 1, tzinfo=timezone.utc),
+        )
+        self.assertEqual(len(contexts), 28)
+        self.assertEqual(sum(c.course_key is not None for c in contexts), 4)
+
+    def test_dirt_medium_and_long_are_only_added_by_explicit_events(self) -> None:
+        payload = {"courses": {f"cm{index}_dirt_{distance}": {
+            "category": "champions_meeting_upcoming", "sequence": index,
+            "profile": {"surface": "dirt", "distance": distance},
+        } for index, distance in ((50, "medium"), (51, "long"))}}
+        for baseline in (True, False):
+            with self.subTest(baseline=baseline):
+                contexts = _build_profile_contexts(
+                    payload, analysis_mode="exhaustive", include_generic_profiles=True,
+                    include_permanent_archetypes=baseline, include_upcoming_cm_context=True,
+                    upcoming_cm_limit=2,
+                )
+                event_only = [c for c in contexts if c.surface == "dirt" and c.distance in {"medium", "long"}]
+                self.assertEqual(len(event_only), 8)
+                self.assertEqual({c.scope for c in event_only}, {"upcoming_cm"})
+                self.assertTrue(all(c.course_key for c in event_only))
+                self.assertEqual(len(contexts), 32)
 
     def test_upcoming_cm_is_optional_evidence_above_permanent_baseline(self) -> None:
         payload = load_course_preset_payload(DEFAULT_PRESETS)
@@ -93,12 +152,13 @@ class CoursePresetTests(unittest.TestCase):
             include_course_presets=True,
             include_upcoming_cm_context=True,
             upcoming_cm_limit=1,
+            as_of=datetime(2026, 11, 5, tzinfo=timezone.utc),
         )
-        self.assertEqual(len(contexts), 24)
-        self.assertEqual(sum(context.scope == "permanent" for context in contexts), 21)
+        self.assertEqual(len(contexts), 21)
+        self.assertEqual(sum(context.scope == "permanent" for context in contexts), 18)
         upcoming = [context for context in contexts if context.scope == "upcoming_cm"]
         self.assertEqual(len(upcoming), 3)
-        self.assertTrue(all(context.course_key == "cm16_nakayama_1200_turf" for context in upcoming))
+        self.assertTrue(all(context.course_key == "cm21_chukyo_1200_turf" for context in upcoming))
 
 
 class ManualWeightsCourseMetadataTests(unittest.TestCase):
@@ -139,6 +199,11 @@ class ManualWeightsCourseMetadataTests(unittest.TestCase):
                                 "label": "CM Test",
                                 "category": "champions_meeting_upcoming",
                                 "sequence": 99,
+                                "global_event_window": {
+                                    "start": "2030-06-01T22:00:00Z",
+                                    "end": "2030-06-07T21:59:59Z",
+                                    "status": "estimated", "source": "https://uma.moe/timeline",
+                                },
                                 "profile": {"surface": "turf", "distance": "mile"},
                                 "race": {"racecourse": "Tokyo"},
                                 "conditions": {"rotation": 2, "season": [1, 5]},
@@ -157,6 +222,12 @@ class ManualWeightsCourseMetadataTests(unittest.TestCase):
             self.assertEqual(course["category"], "champions_meeting_upcoming")
             self.assertEqual(course["sequence"], 99)
             self.assertEqual(course["conditions"], {"rotation": 2, "season": [1, 5]})
+            self.assertEqual(course["global_event_window"]["status"], "estimated")
+            contexts = _build_profile_contexts(
+                generated, include_permanent_archetypes=False, include_upcoming_cm_context=True,
+                as_of=datetime(2030, 5, 1, tzinfo=timezone.utc),
+            )
+            self.assertEqual({context.course_key for context in contexts}, {"cm_test"})
 
 
 if __name__ == "__main__":

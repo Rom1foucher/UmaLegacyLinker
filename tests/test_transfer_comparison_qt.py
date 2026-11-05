@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -126,4 +127,90 @@ def test_empty_search_can_be_cleared_without_losing_records(app_context):
     assert page.model.rowCount() == 0
     page.search.clear()
     assert page.model.rowCount() == 1
+    page.close()
+
+
+@pytest.mark.parametrize("changed", [None, "analysis_mode", "include_upcoming_cm_context",
+    "upcoming_cm_limit", "include_team_trials", "include_generic_profiles",
+    "loop_protection_skills", "loop_protection_presets"])
+def test_loaded_report_keeps_its_saved_scope(app_context, changed):
+    _, context = app_context
+    page = TransferPage(context)
+    scope = page._scope_values()
+    saved = dict(scope)
+    if changed == "analysis_mode":
+        saved[changed] = "fast" if scope[changed] == "exhaustive" else "exhaustive"
+    elif changed == "upcoming_cm_limit":
+        saved[changed] = int(scope[changed]) + 1
+    elif changed == "loop_protection_skills":
+        saved[changed] = ["groundwork"]
+    elif changed == "loop_protection_presets":
+        saved[changed] = ["front"]
+    elif changed:
+        saved[changed] = not scope[changed]
+    settings = {key: value for key, value in saved.items() if not key.startswith("loop_")}
+    settings["competitive_calendar"] = {"scope_version": 1}
+    settings["loop_protection"] = {
+        "skills": saved["loop_protection_skills"], "presets": saved["loop_protection_presets"],
+    }
+    payload = {"metadata": {"format_version": 14}, "settings": settings, "records": [{
+        "trained_chara_id": 1, "status": "keep",
+        "transfer_reason": {"code": "last_copy", "roles": []},
+    }]}
+    path = page._report_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    page.load_latest(show_errors=False)
+    assert page._result_state == (STATE_STALE if changed else STATE_LOADED)
+    page.close()
+
+
+def test_loaded_scope_with_duplicate_generic_profiles_requires_rerun(app_context):
+    _, context = app_context
+    page = TransferPage(context)
+    scope = page._scope_values()
+    settings = {key: value for key, value in scope.items() if not key.startswith("loop_")}
+    settings["competitive_calendar"] = {"scope_version": 1}
+    settings["loop_protection"] = {"skills": [], "presets": []}
+    profile = {"surface": "turf", "distance": "mile", "style": "front_runner"}
+    assert page._loaded_scope_fingerprint({"settings": settings, "contexts": [
+        {**profile, "scope": "permanent"}, {**profile, "scope": "generic"},
+    ]}) == ""
+    assert page._loaded_scope_fingerprint({"settings": settings, "contexts": [
+        {**profile, "scope": "permanent"}, {**profile, "course_key": "cm_test"},
+    ]}) == page._current_fingerprint()
+    page.close()
+
+
+@pytest.mark.parametrize("distance", ["medium", "long"])
+def test_loaded_unconditional_dirt_event_distance_requires_rerun(app_context, distance):
+    _, context = app_context
+    page = TransferPage(context)
+    scope = page._scope_values()
+    settings = {key: value for key, value in scope.items() if not key.startswith("loop_")}
+    settings["competitive_calendar"] = {"scope_version": 1}
+    settings["loop_protection"] = {"skills": [], "presets": []}
+    profile = {"surface": "dirt", "distance": distance, "style": "front_runner"}
+    assert page._loaded_scope_fingerprint({"settings": settings, "contexts": [profile]}) == ""
+    assert page._loaded_scope_fingerprint({"settings": settings, "contexts": [
+        {**profile, "course_key": "cm_event"},
+    ]}) == page._current_fingerprint()
+    page.close()
+
+
+def test_cm_only_report_requires_rerun_when_competitive_events_are_enabled(app_context):
+    _, context = app_context
+    page = TransferPage(context)
+    settings = dict(page._scope_values())
+    settings["include_upcoming_cm_context"] = True
+    settings["loop_protection"] = {"skills": [], "presets": []}
+    assert page._loaded_scope_fingerprint({"settings": settings}) == ""
+    page.close()
+
+
+def test_saved_team_trials_setting_is_ignored_in_transfer_scope(app_context):
+    _, context = app_context
+    context.store.update({"transfer_include_team_trials": 1})
+    page = TransferPage(context)
+    assert page._scope_values()["include_team_trials"] is False
     page.close()

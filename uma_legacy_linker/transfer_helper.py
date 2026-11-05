@@ -17,7 +17,7 @@ from uma_legacy_linker.veteran_identity import (
     canonical_veteran_labels,
 )
 
-from uma_legacy_linker.course_presets import ordered_course_presets, upcoming_cm_presets
+from uma_legacy_linker.competitive_events import upcoming_competitive_presets
 from uma_legacy_linker.solver_pairs import PairPreparation
 from uma_legacy_linker.solver_runtime import solver_search, optimized_solver
 from uma_legacy_linker.transfer_portfolio import minimum_portfolio
@@ -95,7 +95,6 @@ PERMANENT_ARCHETYPES = (
     ("turf", "long"),
     ("dirt", "sprint"),
     ("dirt", "mile"),
-    ("dirt", "medium"),
 )
 
 
@@ -381,10 +380,11 @@ def _build_profile_contexts(
 ) -> list[ProfileContext]:
     """Build a stable cleanup scope, independent from the current CM rotation.
 
-    Fast mode covers seven permanent surface/distance archetypes over three
-    useful style families.  Upcoming CM presets are optional extra evidence;
+    Fast mode covers six permanent surface/distance archetypes over three
+    useful style families.  Upcoming CM/LoH presets are optional extra evidence;
     their absence can never remove a permanent archetype.  Exhaustive mode
     keeps all four styles and may add the legacy course-preset scopes for audit.
+    Dirt Medium/Long are event-only: unconditional profiles never include them.
     """
 
     contexts: list[ProfileContext] = []
@@ -402,7 +402,7 @@ def _build_profile_contexts(
             for surface, distance in PERMANENT_ARCHETYPES
             for style in styles
         )
-    if include_generic_profiles:
+    if include_generic_profiles and not include_permanent_archetypes:
         contexts.extend(
             ProfileContext(
                 key=f"generic:{surface}:{distance}:{style}",
@@ -412,26 +412,18 @@ def _build_profile_contexts(
                 style=style,
                 scope="generic",
             )
-            for surface in SURFACES
-            for distance in DISTANCES
+            for surface, distance in PERMANENT_ARCHETYPES
             for style in styles
         )
 
     if not include_course_presets or not course_payload:
         return contexts
 
-    ordered = ordered_course_presets(course_payload)
-    upcoming = upcoming_cm_presets(
+    upcoming = upcoming_competitive_presets(
         course_payload, master_path, as_of=as_of, limit=upcoming_cm_limit,
     )[0] if include_upcoming_cm_context else []
-    team_trials = [
-        (course_key, course)
-        for course_key, course in ordered
-        if include_team_trials
-        and str(course.get("category") or "") == "team_trials"
-    ]
-
-    for course_key, course in [*upcoming, *team_trials]:
+    # include_team_trials is accepted for older callers but no longer adds contexts.
+    for course_key, course in upcoming:
         profile = course.get("profile") or {}
         surface = str(profile.get("surface") or "")
         distance = str(profile.get("distance") or "")
@@ -439,11 +431,9 @@ def _build_profile_contexts(
             continue
         label = str(course.get("label") or course_key)
         conditions = dict(course.get("conditions") or {})
-        scope = (
-            "upcoming_cm"
-            if str(course.get("category") or "").startswith("champions_meeting")
-            else "team_trials"
-        )
+        category = str(course.get("category") or "")
+        scope = ("upcoming_loh" if category.startswith("league_of_heroes") else
+                 "upcoming_cm")
         for style in styles:
             contexts.append(
                 ProfileContext(
@@ -457,8 +447,8 @@ def _build_profile_contexts(
                     scope=scope,
                 )
             )
-    # Optional scopes can duplicate a permanent/generic key. Exact-course
-    # contexts remain distinct because their static conditions can matter.
+    # Generic profiles only extend the permanent baseline. Exact-course
+    # contexts remain distinct because their weights and conditions can matter.
     return list({context.key: context for context in contexts}.values())
 
 
@@ -1733,6 +1723,8 @@ def analyze_transfer_candidates(
     active_loop_ids: Iterable[int] = (),
 ) -> TransferHelperResult:
     log = logger or _logger_default
+    # Use one calendar instant for both evaluated contexts and saved provenance.
+    as_of = as_of or datetime.now(timezone.utc)
     master = Path(master_path).expanduser().resolve()
     linked_path = Path(linked_veterans_path).expanduser().resolve()
     weights_path = Path(skill_weights_path).expanduser().resolve()
@@ -1792,7 +1784,7 @@ def analyze_transfer_candidates(
         helper_config.get("include_upcoming_cm_context", False)
     )
     upcoming_cm_limit = max(0, int(helper_config.get("upcoming_cm_limit", 5)))
-    include_team_trials = bool(helper_config.get("include_team_trials", False))
+    include_team_trials = False  # Retired: these contexts duplicate the permanent baseline.
     include_generic_profiles = bool(helper_config.get("include_generic_profiles", False))
     portfolio_node_budget = max(1, int(helper_config.get("portfolio_node_budget", 50000)))
     minimum_ace_aptitude_rank = max(
@@ -1828,7 +1820,7 @@ def analyze_transfer_candidates(
             "preset_skills": dict(loop_protection_config.get("preset_skills") or {}),
             "carriers_per_skill": int(loop_protection_config.get("carriers_per_skill", 2)),
         },
-        "course_preset_scope": "seven permanent archetypes by default; upcoming Champion Meetings and Team Trials are optional extra evidence",
+        "course_preset_scope": "six permanent archetypes by default; upcoming CM/LoH events are optional extra evidence",
         "portfolio_scope": "minimum same-costume collection covering every competitive permanent niche within the configured regret and every protected inheritance asset",
         "replacement_scope": "same costume ID and inherited Unique signature only",
         "strict_transfer_scope": "model equivalence only; transfer requires manual review of racing use and refarming costs",
@@ -1855,10 +1847,12 @@ def analyze_transfer_candidates(
         master_path=master,
         as_of=as_of,
     )
-    settings["cm_calendar"] = upcoming_cm_presets(
+    settings["competitive_calendar"] = upcoming_competitive_presets(
         course_payload or {}, master, as_of=as_of,
-        limit=upcoming_cm_limit if include_upcoming_cm_context else 0,
+        limit=upcoming_cm_limit if include_upcoming_cm_context and include_course_presets else 0,
     )[1]
+    # Retain the old report key for readers predating the combined event scope.
+    settings["cm_calendar"] = settings["competitive_calendar"]
     if not contexts:
         raise TransferHelperError(
             "Aucun profil actif pour le Transfer Helper. Activez le socle permanent "
@@ -2502,6 +2496,7 @@ def analyze_transfer_candidates(
             "generic_profile_count": sum(context.scope == "generic" for context in contexts),
             "course_profile_count": sum(context.course_key is not None for context in contexts),
             "upcoming_cm_context_count": sum(context.scope == "upcoming_cm" for context in contexts),
+            "upcoming_loh_context_count": sum(context.scope == "upcoming_loh" for context in contexts),
             "team_trials_context_count": sum(context.scope == "team_trials" for context in contexts),
             "ace_variant_counts": {
                 "/".join(key): len(value) for key, value in sorted(ace_cache.items())
@@ -2523,7 +2518,7 @@ def analyze_transfer_candidates(
             "safety_notes": [
                 "The helper never modifies the source collection export and never transfers a veteran automatically.",
                 "Locked veterans and veterans carrying a memo are always Protected before portfolio selection.",
-                "The default exhaustive scope covers seven permanent surface/distance archetypes with all four running styles and all Ace variants; it does not shrink when the upcoming Champion Meeting rotation changes.",
+                "The default exhaustive scope covers six permanent surface/distance archetypes with all four running styles and all Ace variants; it does not shrink when the upcoming Champion Meeting rotation changes.",
                 "Keep means the copy is required by the minimum same-costume collection portfolio to stay within the configured regret in every competitive niche or to preserve a protected inheritance asset.",
                 "Model equivalence compares the same Ace in every viable context; it requires a retained same-costume/same-Unique replacement within the dominance tolerance, individually preserved critical inheritance assets. This is model equivalence, not an in-game safety guarantee.",
                 "Recommended transfer means the copy is redundant at collection level. Its coverage may come from several retained veterans, so the report deliberately does not invent a single replacement.",

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import stat as stat_module
 import subprocess
 import sys
 from copy import deepcopy
@@ -170,8 +171,17 @@ def candidate_master_paths() -> list[Path]:
 
 
 def auto_detect_master() -> Path | None:
-    valid = [path for path in candidate_master_paths() if path.is_file()]
-    return max(valid, key=lambda path: path.stat().st_mtime) if valid else None
+    valid: list[tuple[float, Path]] = []
+    for path in candidate_master_paths():
+        try:
+            metadata = path.stat()
+        except OSError:
+            # Discovery is best-effort: an offline or locked Steam volume must
+            # not prevent the application from starting.
+            continue
+        if stat_module.S_ISREG(metadata.st_mode):
+            valid.append((metadata.st_mtime, path))
+    return max(valid, key=lambda item: item[0])[1] if valid else None
 
 
 def auto_detect_extractor() -> Path | None:
@@ -184,7 +194,13 @@ def auto_detect_extractor() -> Path | None:
         base / "tools" / "umaextractor.exe",
         base / "tools" / "UmaExtractor.exe",
     )
-    return next((path for path in candidates if path.is_file()), None)
+    for path in candidates:
+        try:
+            if path.is_file():
+                return path
+        except OSError:
+            continue
+    return None
 
 
 def default_output_dir() -> Path:
@@ -211,9 +227,9 @@ def open_path(path: str | Path) -> None:
 
 def collection_size(path: str | Path) -> int | None:
     candidate = Path(path).expanduser()
-    if not candidate.is_file():
-        return None
     try:
+        if not candidate.is_file():
+            return None
         payload = json.loads(candidate.read_text(encoding="utf-8-sig"))
         return len(normalize_json_root(payload))
     except (OSError, json.JSONDecodeError, LinkerError):

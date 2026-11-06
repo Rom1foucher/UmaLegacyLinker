@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from functools import partial
 from pathlib import Path
+import stat as stat_module
 
 from PySide6.QtCore import QTimer, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
@@ -50,6 +51,15 @@ def _command_card(button: QPushButton) -> tuple[QFrame, QLabel]:
     layout.addWidget(detail)
     layout.addStretch(1)
     return card, detail
+
+
+def _available_file_mtime(path: Path) -> float | None:
+    """Return a file's mtime when its volume is reachable and accessible."""
+    try:
+        metadata = path.stat()
+    except OSError:
+        return None
+    return metadata.st_mtime if stat_module.S_ISREG(metadata.st_mode) else None
 
 
 class HomePage(QWidget):
@@ -154,7 +164,7 @@ class HomePage(QWidget):
     def refresh(self) -> None:
         t = self.context.t
         master = Path(self.context.master_path).expanduser()
-        if master.is_file():
+        if _available_file_mtime(master) is not None:
             self.master_card.set_content(
                 t("Base du jeu"), t("Détectée"), master.name, "ok"
             )
@@ -164,7 +174,7 @@ class HomePage(QWidget):
             )
 
         data_path = Path(self.context.veterans_json_path).expanduser()
-        count = collection_size(data_path) if data_path.is_file() else None
+        count = collection_size(data_path)
         if count is not None:
             self.collection_card.set_content(
                 t("Collection locale"),
@@ -172,7 +182,7 @@ class HomePage(QWidget):
                 data_path.name,
                 "ok",
             )
-        elif data_path.is_file():
+        elif _available_file_mtime(data_path) is not None:
             self.collection_card.set_content(
                 t("Collection locale"), t("JSON invalide"), data_path.name, "error"
             )
@@ -187,13 +197,13 @@ class HomePage(QWidget):
         rankings = latest_rankings_path(self.context.output_dir)
         output = Path(self.context.output_dir).expanduser()
         result_candidates = [
-            path for path in (
+            (path, modified) for path in (
                 rankings,
                 output / "uma_moe_parent_pairs.json",
                 output / "uma_moe_grandparent_pairs.json",
                 output / "transfer_helper_report.json",
             )
-            if path.is_file()
+            if (modified := _available_file_mtime(path)) is not None
         ]
         linked = linked_veterans_path(self.context.output_dir)
         freshness = linked_data_freshness(
@@ -201,7 +211,8 @@ class HomePage(QWidget):
             self.context.veterans_json_path,
             self.context.output_dir,
         )
-        if linked.is_file() and freshness.state != "ready":
+        linked_available = _available_file_mtime(linked) is not None
+        if linked_available and freshness.state != "ready":
             self.results_card.set_content(
                 t("Dernier calcul"),
                 t("Sources modifiées"),
@@ -209,11 +220,11 @@ class HomePage(QWidget):
                 "warning",
             )
         elif result_candidates:
-            latest = max(result_candidates, key=lambda path: path.stat().st_mtime)
+            latest, _modified = max(result_candidates, key=lambda item: item[1])
             self.results_card.set_content(
                 t("Dernier calcul"), t("Disponible"), latest.name, "ok"
             )
-        elif linked.is_file():
+        elif linked_available:
             self.results_card.set_content(
                 t("Dernier calcul"), t("Données liées"), t("Prêt pour une optimisation"), "neutral"
             )
@@ -532,7 +543,7 @@ class DataPage(QWidget):
             self.context.veterans_json_path,
             output,
         )
-        self.force_link_button.setVisible(linked.is_file())
+        self.force_link_button.setVisible(_available_file_mtime(linked) is not None)
         if freshness.state == "ready":
             self.result_card.set_content(
                 t("État de la liaison"),

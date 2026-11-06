@@ -371,7 +371,11 @@ class PathPicker(QWidget):
 
     def browse(self) -> None:
         current = Path(self.text()).expanduser() if self.text() else Path.home()
-        start = current if current.is_dir() else current.parent
+        try:
+            current_is_directory = current.is_dir()
+        except OSError:
+            current_is_directory = False
+        start = current if current_is_directory else current.parent
         selected = ""
         if self.mode == "directory":
             selected = QFileDialog.getExistingDirectory(self, self.dialog_title, str(start))

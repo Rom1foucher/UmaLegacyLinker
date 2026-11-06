@@ -69,12 +69,20 @@ def resolve_course_overrides_path(
 
     if configured_path:
         configured = Path(configured_path).expanduser()
-        if configured.is_file():
-            return configured.resolve()
+        try:
+            if configured.is_file():
+                return configured.resolve()
+        except OSError:
+            # A stale override on an unavailable volume must not block startup;
+            # the bundled preset remains a valid fallback.
+            pass
     if bundled_path:
         bundled = Path(bundled_path).expanduser()
-        if bundled.is_file():
-            return bundled.resolve()
+        try:
+            if bundled.is_file():
+                return bundled.resolve()
+        except OSError:
+            pass
     return None
 
 
@@ -82,9 +90,9 @@ def load_course_preset_payload(path: str | Path | None) -> dict[str, Any]:
     if path is None:
         return {"metadata": {}, "courses": {}}
     preset_path = Path(path).expanduser()
-    if not preset_path.is_file():
-        return {"metadata": {}, "courses": {}}
     try:
+        if not preset_path.is_file():
+            return {"metadata": {}, "courses": {}}
         payload = json.loads(preset_path.read_text(encoding="utf-8-sig"))
     except (OSError, json.JSONDecodeError):
         return {"metadata": {}, "courses": {}}

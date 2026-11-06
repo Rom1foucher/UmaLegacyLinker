@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import ast
 import os
+import stat as stat_module
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,6 +17,7 @@ from PySide6.QtWidgets import QApplication
 from tests.check_i18n import FRENCH_MARKERS
 from uma_legacy_linker.i18n import EXACT_EN, scoring_label, translate_text
 from uma_legacy_linker.output_history import read_json_output_revision
+from uma_legacy_linker.course_presets import resolve_course_overrides_path
 from uma_legacy_linker.parent_optimizer import OptimizerError
 from uma_legacy_linker.scoring_config import iter_leaf_paths, read_json_object
 from uma_legacy_linker.application import (
@@ -25,6 +27,8 @@ from uma_legacy_linker.application import (
     SettingsStore,
     TransferRequest,
     VeteranOption,
+    auto_detect_extractor,
+    auto_detect_master,
     default_skill_priorities_path,
     collection_size,
     materialize_skill_priorities,
@@ -404,6 +408,55 @@ class QtUiCoreTests(unittest.TestCase):
                 encoding="utf-8",
             )
             self.assertEqual(collection_size(path), 2)
+
+    def test_collection_size_treats_permission_error_as_unavailable(self) -> None:
+        path = Path("Z:/locked/veterans.json")
+        with patch.object(Path, "is_file", side_effect=PermissionError("locked")):
+            self.assertIsNone(collection_size(path))
+
+    def test_course_override_detection_falls_back_when_saved_volume_is_locked(self) -> None:
+        configured = Path("Z:/game/course_overrides.json")
+        bundled = Path("C:/app/resources/course_overrides.json")
+
+        def is_file(path: Path, *_args, **_kwargs):
+            if path == configured:
+                raise PermissionError("volume is locked")
+            return path == bundled
+
+        with patch.object(Path, "is_file", autospec=True, side_effect=is_file):
+            self.assertEqual(resolve_course_overrides_path(configured, bundled), bundled)
+
+    def test_auto_detect_master_skips_locked_and_missing_volumes(self) -> None:
+        locked = Path("Z:/Steam/locked/master.mdb")
+        valid = Path("C:/Steam/working/master.mdb")
+
+        def stat_for(path: Path, *_args, **_kwargs):
+            if path == locked:
+                raise PermissionError("BitLocker volume is locked")
+            if path == valid:
+                return type("Stat", (), {"st_mode": stat_module.S_IFREG, "st_mtime": 10})()
+            raise FileNotFoundError(str(path))
+
+        with (
+            patch("uma_legacy_linker.application.candidate_master_paths", return_value=[locked, valid]),
+            patch.object(Path, "stat", autospec=True, side_effect=stat_for),
+        ):
+            self.assertEqual(auto_detect_master(), valid)
+
+    def test_auto_detect_extractor_skips_unavailable_candidate(self) -> None:
+        unavailable = Path("C:/app/umadump.exe")
+        available = Path("C:/app/tools/umadump.exe")
+
+        def is_file(path: Path, *_args, **_kwargs):
+            if path == unavailable:
+                raise OSError("drive disconnected")
+            return path == available
+
+        with (
+            patch("uma_legacy_linker.application.app_base_dir", return_value=Path("C:/app")),
+            patch.object(Path, "is_file", autospec=True, side_effect=is_file),
+        ):
+            self.assertEqual(auto_detect_extractor(), available)
 
     def test_latest_result_payload_must_be_an_object(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:

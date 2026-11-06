@@ -126,7 +126,12 @@ def _validated_link_manifest(
     if not all(isinstance(inputs.get(name), dict) for name in ("master", "veterans")):
         return None
     paths = _link_artifact_paths(destination)
-    if not all(path.is_file() for path in paths.values()):
+    try:
+        if not all(path.is_file() for path in paths.values()):
+            return None
+    except OSError:
+        # A disconnected output volume should make the cached result
+        # unavailable, not break the UI that is checking its freshness.
         return None
     if not isinstance(result.get("veteran_count"), int):
         return None

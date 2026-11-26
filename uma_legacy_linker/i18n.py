@@ -1590,6 +1590,8 @@ FRAGMENTS_EN.update({
     "Parent opposé local introuvable : #": "Local opposing parent not found: #",
     "Parent local introuvable : #": "Local parent not found: #",
     "uma.moe : cohorte ": "uma.moe: cohort ",
+    "uma.moe : pagination interrompue à la page ": "uma.moe: pagination interrupted at page ",
+    "Recherche partielle : la cohorte large a échoué ({error}).": "Partial search: the broad cohort failed ({error}).",
     " indisponible (": " unavailable (",
     "); budget rendu à la recherche large.": "); budget returned to the broad search.",
     " sur ": " on ",

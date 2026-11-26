@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import io
+import importlib
 import json
 import re
 import sqlite3
 import struct
+import sys
+import types
 import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -441,6 +444,36 @@ def _decrypt_bundle(payload: bytes, key: int, base_key: bytes) -> bytearray:
     return data
 
 
+def _texture2d_converter(UnityPy):
+    """Load UnityPy's texture converter without its unrelated audio exports."""
+
+    package_name = "UnityPy.export"
+    package = sys.modules.get(package_name)
+    created_package = package is None
+    if package is None:
+        # UnityPy.export.__init__ eagerly imports AudioClipConverter, which in
+        # turn loads FMOD's native DLL. This app only decodes images and must
+        # not bundle FMOD as a desktop tool, so load the texture module alone.
+        package_path = Path(UnityPy.__file__).resolve().parent / "export"
+        package = types.ModuleType(package_name)
+        package.__package__ = package_name
+        package.__path__ = [str(package_path)]
+        package.__file__ = str(package_path / "__init__.py")
+        sys.modules[package_name] = package
+
+    converter_name = f"{package_name}.Texture2DConverter"
+    converter = sys.modules.get(converter_name)
+    if converter is None:
+        try:
+            converter = importlib.import_module(converter_name)
+        except Exception:
+            if created_package:
+                sys.modules.pop(package_name, None)
+            raise
+    package.Texture2DConverter = converter
+    return converter
+
+
 def _decode_textures(payload: bytearray, expected_names: set[str]) -> dict[str, bytes]:
     try:
         import UnityPy
@@ -450,13 +483,14 @@ def _decode_textures(payload: bytearray, expected_names: set[str]) -> dict[str, 
         ) from exc
 
     environment = UnityPy.load(bytes(payload))
+    texture_converter = _texture2d_converter(UnityPy)
     textures: list[tuple[str, int, bytes]] = []
     for obj in environment.objects:
         if getattr(getattr(obj, "type", None), "name", "") != "Texture2D":
             continue
         try:
             texture = obj.read()
-            image = texture.image
+            image = texture_converter.get_image_from_texture2d(texture)
             width, height = int(image.width), int(image.height)
             if width <= 0 or height <= 0 or width > 8192 or height > 8192:
                 continue

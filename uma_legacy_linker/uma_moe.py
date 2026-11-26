@@ -1051,6 +1051,8 @@ class UmaMoeApiClient:
         filters: dict[str, Any] | None = None,
         desired_candidates: int = 250,
         page_size: int = 100,
+        skip_identities: set[str] | None = None,
+        max_pages: int | None = None,
         logger: Callable[[str], None] | None = None,
     ) -> tuple[dict[str, Any], dict[str, Any]]:
         logger = logger or (lambda _message: None)
@@ -1063,13 +1065,24 @@ class UmaMoeApiClient:
         pages_fetched: list[int] = []
         page = 0
         total_pages: int | None = None
-        # Bound both the retained candidates and the amount requested from the API.
-        # At the global cap this is at most 20 pages of 100 parents.
-        max_pages = max(1, math.ceil(desired_candidates / page_size))
+        # Bound retained candidates; callers may allow extra pages when skipping
+        # identities already collected by another cohort.
+        page_cap = (
+            max(1, int(max_pages))
+            if max_pages is not None
+            else max(1, math.ceil(desired_candidates / page_size))
+        )
+        skipped_identities = set(skip_identities or ())
+        partial_error: str | None = None
 
-        while len(merged_items) < desired_candidates and len(pages_fetched) < max_pages:
+        while len(merged_items) < desired_candidates and len(pages_fetched) < page_cap:
             logger(f"uma.moe : page {page + 1}, objectif {desired_candidates} candidats…")
-            payload, operation = self.search(filters=filters, limit=page_size, page=page)
+            try:
+                payload, operation = self.search(filters=filters, limit=page_size, page=page)
+            except UmaMoeError as exc:
+                partial_error = str(exc)
+                logger(f"uma.moe : pagination interrompue à la page {page + 1} ({exc}).")
+                break
             if first_operation is None:
                 first_operation = dict(operation)
             if isinstance(payload, dict):
@@ -1089,11 +1102,13 @@ class UmaMoeApiClient:
 
             pages_fetched.append(page)
             added = 0
+            skipped = 0
             for item in items:
                 if not isinstance(item, dict):
                     continue
                 identity = self._record_identity(item)
-                if identity in seen:
+                if identity in seen or identity in skipped_identities:
+                    skipped += 1
                     continue
                 seen.add(identity)
                 merged_items.append(item)
@@ -1102,7 +1117,7 @@ class UmaMoeApiClient:
                     break
             logger(f"uma.moe : page {page + 1} reçue, {added} nouveaux candidats, {len(merged_items)} cumulés.")
 
-            if not items or added == 0 or len(items) < page_size:
+            if not items or (added == 0 and skipped == 0) or len(items) < page_size:
                 break
             page += 1
             if total_pages is not None and page >= total_pages:
@@ -1117,6 +1132,8 @@ class UmaMoeApiClient:
         merged["unique_items"] = len(merged_items)
         if total_pages is not None:
             merged["total_pages"] = total_pages
+        if partial_error:
+            merged["partial_error"] = partial_error
         operation = first_operation or {"method": "GET", "path": "/api/v3/search"}
         operation.update({
             "pages_fetched": pages_fetched,
@@ -1124,8 +1141,9 @@ class UmaMoeApiClient:
             "requested_candidates": desired_candidates,
             "received_candidates": len(merged_items),
             "page_size": page_size,
-            "max_pages": max_pages,
+            "max_pages": page_cap,
             "filters": filters or {},
+            **({"partial_error": partial_error} if partial_error else {}),
             "retrieval_plan_applied": False,
         })
         return merged, operation
@@ -1183,10 +1201,11 @@ class UmaMoeApiClient:
         seen: set[str] = set()
         strategy_diagnostics: list[dict[str, Any]] = []
         total_api_items = 0
+        broad_error: str | None = None
         first_payload: dict[str, Any] | None = None
 
         def run_cohort(cohort: dict[str, Any], budget: int) -> None:
-            nonlocal total_api_items, first_payload
+            nonlocal total_api_items, first_payload, broad_error
             if budget <= 0:
                 return
             name = str(cohort.get("name") or cohort.get("kind") or "cohort")
@@ -1198,6 +1217,15 @@ class UmaMoeApiClient:
                     filters=filters,
                     desired_candidates=budget,
                     page_size=page_size,
+                    skip_identities=seen if cohort.get("kind") == "broad" else None,
+                    max_pages=(
+                        min(
+                            math.ceil(MAX_FETCH_CANDIDATES / page_size),
+                            2 * math.ceil(budget / page_size),
+                        )
+                        if cohort.get("kind") == "broad"
+                        else None
+                    ),
                     logger=logger,
                 )
             except UmaMoeError as exc:
@@ -1211,7 +1239,13 @@ class UmaMoeApiClient:
                     "outcome": "error",
                     "error": str(exc),
                 })
-                logger(f"uma.moe : cohorte {name} indisponible ({exc}); budget rendu à la recherche large.")
+                if cohort.get("kind") == "broad":
+                    broad_error = str(exc)
+                    logger(f"uma.moe : cohorte large indisponible ({exc}).")
+                    if not merged_items:
+                        raise
+                else:
+                    logger(f"uma.moe : cohorte {name} indisponible ({exc}); budget rendu à la recherche large.")
                 return
             if first_payload is None:
                 first_payload = dict(payload)
@@ -1225,6 +1259,14 @@ class UmaMoeApiClient:
                 seen.add(identity)
                 merged_items.append(item)
                 added += 1
+            partial_error = (
+                str(payload.get("partial_error") or operation.get("partial_error") or "")
+                if isinstance(payload, dict)
+                else ""
+            )
+            if partial_error and cohort.get("kind") == "broad":
+                broad_error = partial_error
+                logger(f"uma.moe : cohorte large partielle ({partial_error}).")
             strategy_diagnostics.append({
                 "name": name,
                 "kind": cohort.get("kind"),
@@ -1233,8 +1275,9 @@ class UmaMoeApiClient:
                 "filters": filters,
                 "received": len(items),
                 "unique_added": added,
-                "outcome": "empty" if not items else "success",
+                "outcome": "partial" if partial_error else ("empty" if not items else "success"),
                 "operation": operation,
+                **({"partial_error": partial_error} if partial_error else {}),
             })
             if not items:
                 logger(
@@ -1257,11 +1300,11 @@ class UmaMoeApiClient:
             "share": 0.0,
             "filters": {},
         }
-        # A targeted cohort that returns fewer rows yields its unused allowance
-        # to the broad cohort. The number of API records retained never exceeds
-        # the same global 2,000-candidate cap.
-        broad_budget = max(0, desired - total_api_items)
+        # The broad cohort fills the remaining unique-candidate budget.
+        broad_budget = max(0, desired - len(merged_items))
         run_cohort(broad_cohort, broad_budget)
+        if broad_error and not merged_items:
+            raise UmaMoeError(broad_error)
 
         merged = first_payload or {}
         merged["items"] = merged_items[:desired]
@@ -1282,6 +1325,7 @@ class UmaMoeApiClient:
             "filters": base_filters or {},
             "retrieval_plan": retrieval_plan,
             "strategies": strategy_diagnostics,
+            **({"degraded": True, "degraded_error": broad_error} if broad_error and merged_items else {}),
         }
         return merged, operation
 
@@ -1455,7 +1499,7 @@ def build_parent_retrieval_plan(
 
     distance_share = (
         max(0.0, float(retrieval_cfg.get("distance_share", 0.45)))
-        if remaining_distance_stars > 0
+        if remaining_distance_stars > 0 and distance_rank < 7
         else 0.0
     )
     surface_share = max(0.0, surface_share)

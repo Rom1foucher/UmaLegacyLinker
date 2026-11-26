@@ -24,10 +24,11 @@ class QtRuntimeSmokeTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         assert QApplication is not None
         cls.application = QApplication.instance() or QApplication([])
-        from ui_qt.theme import load_application_fonts
+        from ui_qt.theme import application_stylesheet, load_application_fonts
         from ui_qt.typography import application_font
         load_application_fonts()
         cls.application.setFont(application_font())
+        cls.application.setStyleSheet(application_stylesheet())
 
     def test_every_page_constructs_and_retranslates(self) -> None:
         from ui_qt.context import AppContext
@@ -1909,7 +1910,9 @@ class QtRuntimeSmokeTests(unittest.TestCase):
         )
 
         with tempfile.TemporaryDirectory() as temp_dir:
-            context = AppContext(SettingsStore(Path(temp_dir) / "config.json"))
+            store = SettingsStore(Path(temp_dir) / "config.json")
+            store.update({"output_dir": str(Path(temp_dir) / "output")})
+            context = AppContext(store)
             search = SearchPage(context)
             search.resize(1500, 900)
             search.show()

@@ -40,6 +40,9 @@ for distribution in ("UnityPy", "Pillow", "apsw-sqlite3mc"):
     data_files += copy_metadata(distribution)
 
 data_files += collect_data_files("UnityPy")
+# astc_encoder uses archspec's bundled CPU tables at runtime to choose its
+# decoder. PyInstaller collects the Python modules but not these JSON tables.
+data_files += collect_data_files("archspec", includes=["json/cpu/*.json"])
 a = Analysis(
     [str(project_root / "qt_app.py")],
     pathex=[str(project_root)],

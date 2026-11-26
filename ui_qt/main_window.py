@@ -488,7 +488,10 @@ class MainWindow(QMainWindow):
             self._active_worker = None
         self.cancel_button.setEnabled(False)
         self._set_busy(False)
-        self.set_status("Prêt")
+        if not self._status_source.startswith(
+            "Recherche partielle : la cohorte large a échoué"
+        ):
+            self.set_status("Prêt")
         for page in self._pages.values():
             refresher = getattr(page, "refresh", None)
             if callable(refresher) and page is self._pages.get("home"):

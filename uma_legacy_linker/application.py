@@ -1086,7 +1086,12 @@ def run_online_search(
             checkpoint=checkpoint,
             **common,
         )
-    progress(100, "Recherche uma.moe terminée.")
+    if operation and operation.get("degraded"):
+        progress(100, "Recherche partielle : la cohorte large a échoué ({error}).".replace(
+            "{error}", str(operation.get("degraded_error") or "erreur inconnue")
+        ))
+    else:
+        progress(100, "Recherche uma.moe terminée.")
     return result
 
 

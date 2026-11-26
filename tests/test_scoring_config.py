@@ -487,7 +487,7 @@ class UmaMoeFetchLimitTests(unittest.TestCase):
                 self.budgets: list[int] = []
 
             def search_many(  # type: ignore[override]
-                self, *, filters=None, desired_candidates=250, page_size=100, logger=None
+                self, *, filters=None, desired_candidates=250, page_size=100, skip_identities=None, max_pages=None, logger=None
             ):
                 budget = int(desired_candidates)
                 self.budgets.append(budget)
@@ -540,10 +540,26 @@ class UmaMoeFetchLimitTests(unittest.TestCase):
         self.assertEqual(plan["surface"]["final_pair_star_target"], 10)
         self.assertEqual(plan["surface"]["balanced_remote_branch_minimum"], 5)
         self.assertEqual(cohorts["surface"]["filters"]["pink_sparks"], [1105, 1106, 1107, 1108, 1109])
-        self.assertEqual(cohorts["distance"]["filters"]["pink_sparks"][0], 3201)
-        self.assertAlmostEqual(cohorts["distance"]["share"], 0.45)
+        self.assertNotIn("distance", cohorts)
         self.assertAlmostEqual(cohorts["surface"]["share"], 0.40)
-        self.assertAlmostEqual(cohorts["broad"]["share"], 0.15)
+        self.assertAlmostEqual(cohorts["broad"]["share"], 0.60)
+
+    def test_parent_retrieval_returns_distance_share_to_broad_when_ace_is_a(self) -> None:
+        config = read_json_object(DEFAULT_SCORING)
+        plan = build_parent_retrieval_plan(
+            ace_target_aptitudes={
+                "surface": {"rank": 7, "label": "A"},
+                "distance": {"rank": 7, "label": "A"},
+            },
+            surface="turf",
+            distance="mile",
+            config=config,
+            pink_group_ids={"Turf": 110, "Mile": 320},
+        )
+
+        cohorts = {row["kind"]: row for row in plan["cohorts"]}
+        self.assertNotIn("distance", cohorts)
+        self.assertEqual(cohorts["broad"]["share"], 1.0)
 
     def test_diverse_branch_pool_keeps_surface_rich_candidates(self) -> None:
         config = read_json_object(DEFAULT_SCORING)

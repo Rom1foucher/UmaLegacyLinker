@@ -248,7 +248,7 @@ class UmaMoeUqlOptionTests(unittest.TestCase):
                 self.seen_filters: list[dict[str, object]] = []
 
             def search_many(  # type: ignore[override]
-                self, *, filters=None, desired_candidates=250, page_size=100, logger=None
+                self, *, filters=None, desired_candidates=250, page_size=100, skip_identities=None, max_pages=None, logger=None
             ):
                 self.seen_filters.append(dict(filters or {}))
                 return {"items": []}, {"filters": dict(filters or {})}
@@ -318,7 +318,7 @@ class UmaMoeUqlOptionTests(unittest.TestCase):
                 self.seen_filters: list[dict[str, object]] = []
 
             def search_many(  # type: ignore[override]
-                self, *, filters=None, desired_candidates=250, page_size=100, logger=None
+                self, *, filters=None, desired_candidates=250, page_size=100, skip_identities=None, max_pages=None, logger=None
             ):
                 self.seen_filters.append(dict(filters or {}))
                 return {"items": []}, {"filters": dict(filters or {})}

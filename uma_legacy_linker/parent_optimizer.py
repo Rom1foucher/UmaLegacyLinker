@@ -21,7 +21,11 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from uma_legacy_linker.output_history import write_json_with_history
+from uma_legacy_linker.output_history import (
+    OutputProvenance,
+    write_json_with_history,
+    written_output_provenance,
+)
 from uma_legacy_linker.paths import resource_base_dir
 
 from uma_legacy_linker.g1_race_planning import (
@@ -337,6 +341,7 @@ class OptimizerResult:
     future_parent: dict[str, Any] | None
     profile: dict[str, Any]
     scoring_weights: dict[str, Any]
+    provenance: OutputProvenance | None = None
 
 
 def _logger_default(_message: str) -> None:
@@ -3513,6 +3518,7 @@ def optimize_parents(
         parent_pairs_csv = destination / "legacy_parent_pairs.csv"
         future_csv = destination / "legacy_future_grandparents.csv"
         _write_json(rankings_json, payload)
+        provenance = written_output_provenance(rankings_json, payload)
 
         candidate_csv_rows = [
             {
@@ -3656,6 +3662,7 @@ def optimize_parents(
             future_parent=future_parent,
             profile=payload["profile"],
             scoring_weights=payload["scoring_weights"],
+            provenance=provenance,
         )
     finally:
         resolver.close()

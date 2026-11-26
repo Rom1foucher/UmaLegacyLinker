@@ -115,6 +115,24 @@ def output_provenance(
     )
 
 
+def written_output_provenance(
+    path: str | Path,
+    payload: dict[str, Any],
+) -> OutputProvenance:
+    """Provenance of a payload just written as the current revision.
+
+    Producers call this while the payload is still in memory, so consumers
+    never re-read and re-parse a large output only to label it.
+    """
+    current = Path(path)
+    revision = OutputRevision(
+        CURRENT_REVISION,
+        current,
+        datetime.fromtimestamp(current.stat().st_mtime, tz=timezone.utc).isoformat(),
+    )
+    return output_provenance(revision, payload)
+
+
 def read_json_output_revision(
     path: str | Path,
     revision_key: str = CURRENT_REVISION,

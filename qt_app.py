@@ -34,6 +34,9 @@ def configure_windows_font_backend() -> None:
 
 def main() -> int:
     configure_windows_font_backend()
+    from ui_qt import profiling
+
+    profiling.session_header()
     try:
         from PySide6.QtCore import Qt
         from PySide6.QtGui import QGuiApplication
@@ -46,6 +49,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 2
+    profiling.mark("import PySide6")
 
     # Qt 6 already follows per-monitor Windows scaling. Keep fractional DPRs
     # explicitly instead of silently rounding 125/150/175% displays to a very
@@ -58,21 +62,26 @@ def main() -> int:
     application = QApplication(arguments)
     application.setApplicationName("Uma Legacy Linker")
     application.setOrganizationName("UmaLegacyLinker")
+    profiling.mark("QApplication")
 
     application.setStyle("Fusion")
     from ui_qt.context import AppContext
     from ui_qt.theme import apply_application_theme, load_application_fonts
     from ui_qt.typography import application_font, set_text_scale
 
+    profiling.mark("import context/theme")
     context = AppContext()
+    profiling.mark("AppContext")
     set_text_scale(context.ui_text_scale)
     load_application_fonts()
     application.setFont(application_font())
+    profiling.mark("fonts")
     apply_application_theme(
         application,
         *context.appearance_preferences(),
         application.styleHints().colorScheme(),
     )
+    profiling.mark("theme")
 
     if "--diagnose-fonts" in sys.argv:
         import json
@@ -87,12 +96,28 @@ def main() -> int:
     from ui_qt.components import install_no_wheel_filter
     from ui_qt.main_window import MainWindow
 
+    profiling.mark("import UI modules")
     app_icon = application_icon()
     if not app_icon.isNull():
         application.setWindowIcon(app_icon)
     install_no_wheel_filter(application)
+    profiling.install_freeze_watchdog()
     window = MainWindow(context)
+    profiling.mark("MainWindow + home page")
     window.show()
+    profiling.mark("window.show")
+    if profiling.enabled():
+        from PySide6.QtCore import QTimer
+
+        QTimer.singleShot(0, lambda: profiling.mark("first event-loop idle"))
+        QTimer.singleShot(
+            0,
+            lambda: profiling.record(
+                "startup",
+                "total since process creation",
+                profiling.process_age_ms(),
+            ),
+        )
     return application.exec()
 
 

@@ -15,11 +15,32 @@ from uma_legacy_linker.output_history import (
     previous_output_path,
     read_json_output_revision,
     write_json_with_history,
+    written_output_provenance,
 )
 from uma_legacy_linker.simulator_weights import _quantile
 
 
 class OutputHistoryTests(unittest.TestCase):
+    def test_written_provenance_matches_a_reread_of_the_current_revision(self) -> None:
+        payload = {
+            "metadata": {
+                "schema_version": 9,
+                "generated_at_utc": "2026-11-26T10:00:00+00:00",
+                "source": "uma.moe",
+                "source_master": {"filename": "master.mdb", "sha256": "abc"},
+            },
+            "results": [{"rank": 1}],
+        }
+        with tempfile.TemporaryDirectory() as temp_dir:
+            current = Path(temp_dir) / "rankings.json"
+            write_json_with_history(current, payload)
+
+            written = written_output_provenance(current, payload)
+            _payload, reread = read_json_output_revision(current, CURRENT_REVISION)
+
+            self.assertEqual(written, reread)
+            self.assertEqual(written.revision.key, CURRENT_REVISION)
+
     def test_json_writer_retains_exactly_one_previous_generation(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             current = Path(temp_dir) / "rankings.json"

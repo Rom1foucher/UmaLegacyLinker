@@ -49,6 +49,7 @@ from ui_qt.pages_tools import ToolsPage
 from ui_qt.pages_transfer import TransferPage
 from ui_qt.pages_weights import WeightsPage
 from ui_qt.workers import FunctionWorker, ProcessFunctionWorker
+from ui_qt import profiling
 
 
 TaskWorker = FunctionWorker | ProcessFunctionWorker
@@ -243,6 +244,7 @@ class MainWindow(QMainWindow):
         if self.context.ui_theme_mode == "system":
             self._apply_appearance()
 
+    @profiling.profiled("ui")
     def _apply_appearance(self) -> None:
         application = QApplication.instance()
         if application is None:
@@ -272,7 +274,10 @@ class MainWindow(QMainWindow):
         existing = self._pages.get(key)
         if existing is not None:
             return existing
-        page = self._page_factories[key](self.context)
+        started = profiling.now()
+        with profiling.measure("page", f"{key} construct"):
+            page = self._page_factories[key](self.context)
+        profiling.after_idle("page", f"{key} first open until idle", started)
         self._pages[key] = page
         self.stack.addWidget(page)
         if key == "home":
@@ -322,6 +327,7 @@ class MainWindow(QMainWindow):
         if callable(action):
             action()
 
+    @profiling.profiled("ui")
     def retranslate(self) -> None:
         t = self.context.t
         self.cancel_button.setText(t("Annuler la tâche"))
@@ -373,8 +379,10 @@ class MainWindow(QMainWindow):
             key = "search"
         if key not in self._nav_order:
             return
+        started = profiling.now()
         page = self._ensure_page(key)
         self.stack.setCurrentWidget(page)
+        profiling.after_idle("page", f"{key} show until idle", started)
         self._nav_buttons[key].setChecked(True)
 
     def append_log(self, message: str) -> None:
@@ -430,7 +438,9 @@ class MainWindow(QMainWindow):
         self.cancel_button.setEnabled(True)
         worker.signals.progress.connect(self._task_progress)
         worker.signals.log.connect(self.append_log)
-        worker.signals.result.connect(lambda result: self._task_result(on_success, result))
+        worker.signals.result.connect(
+            lambda result, label=title: self._task_result(on_success, result, label)
+        )
         worker.signals.error.connect(self._task_error)
         worker.signals.cancelled.connect(self._task_cancelled)
         worker.signals.finished.connect(lambda: self._task_finished(worker))
@@ -458,9 +468,15 @@ class MainWindow(QMainWindow):
         self.status_label.setText(self.context.t(message))
         self.progress.setAccessibleDescription(self.context.t(message))
 
-    def _task_result(self, callback: Callable[[object], None], result: object) -> None:
+    def _task_result(
+        self,
+        callback: Callable[[object], None],
+        result: object,
+        label: str = "",
+    ) -> None:
         try:
-            callback(result)
+            with profiling.measure("ui", f"result callback: {label}"):
+                callback(result)
         except Exception as exc:
             raw_message = f"Erreur d’affichage : {exc}"
             self.append_log(raw_message)

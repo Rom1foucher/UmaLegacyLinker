@@ -31,7 +31,11 @@ from uma_legacy_linker.g1_race_planning import (
     schedule_export_summary,
 )
 from uma_legacy_linker.legacy_linker import MasterResolver, grouped_factors
-from uma_legacy_linker.output_history import write_json_with_history
+from uma_legacy_linker.output_history import (
+    OutputProvenance,
+    write_json_with_history,
+    written_output_provenance,
+)
 from uma_legacy_linker.paths import resource_base_dir
 from uma_legacy_linker.parent_optimizer import (
     APTITUDE_LABELS,
@@ -626,6 +630,7 @@ class OnlineSearchResult:
     opposing_parent: dict[str, Any] | None
     scoring_context: str
     api_operation: dict[str, Any] | None
+    provenance: OutputProvenance | None = None
 
 
 @dataclass(frozen=True)
@@ -643,6 +648,7 @@ class OnlineParentSearchResult:
     evaluated_pair_count: int
     ace: dict[str, Any]
     api_operation: dict[str, Any] | None
+    provenance: OutputProvenance | None = None
 
 
 class UmaMoeApiClient:
@@ -4127,6 +4133,7 @@ def rank_online_grandparent_pairs(
         "results": top,
     }
     write_json_with_history(rankings_json_path, payload)
+    provenance = written_output_provenance(rankings_json_path, payload)
 
     csv_rows: list[dict[str, Any]] = []
     for rank, row in enumerate(top if use_e2 else summaries, 1):
@@ -4252,6 +4259,7 @@ def rank_online_grandparent_pairs(
     )
 
     return OnlineSearchResult(
+        provenance=provenance,
         rankings_json_path=rankings_json_path,
         rankings_csv_path=rankings_csv_path,
         raw_response_path=raw_response_path,
@@ -5060,6 +5068,7 @@ def rank_online_parent_pairs(
         "results": top,
     }
     write_json_with_history(rankings_json_path, payload)
+    provenance = written_output_provenance(rankings_json_path, payload)
 
     csv_rows: list[dict[str, Any]] = []
     for rank, row in enumerate(summaries, 1):
@@ -5190,6 +5199,7 @@ def rank_online_parent_pairs(
     )
 
     return OnlineParentSearchResult(
+        provenance=provenance,
         rankings_json_path=rankings_json_path,
         rankings_csv_path=rankings_csv_path,
         raw_response_path=raw_response_path,

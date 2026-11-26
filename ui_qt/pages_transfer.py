@@ -68,6 +68,7 @@ from uma_legacy_linker.veteran_identity import (
     technical_veteran_tooltip,
     veteran_name,
 )
+from ui_qt import profiling
 from ui_qt.accessibility import describe_control, label_control
 from ui_qt.avatar import AsyncAvatarProvider
 from ui_qt.comparison_dialog import ResultComparisonDialog
@@ -546,6 +547,7 @@ class TransferPage(QWidget):
             upcoming_limit = 5
         stored_loop_skills = store.get("transfer_loop_protection_skills", "")
         stored_loop_presets = store.get("transfer_loop_protection_presets", "")
+        configured: dict[str, list[str]] | None = None
         loop_skills: list[str] | None = None
         try:
             value = json.loads(stored_loop_skills) if isinstance(stored_loop_skills, str) else stored_loop_skills
@@ -554,7 +556,8 @@ class TransferPage(QWidget):
         except (TypeError, json.JSONDecodeError):
             loop_skills = None
         if loop_skills is None:
-            loop_skills = self._configured_loop_skills()
+            configured = configured or self._configured_loop_protection()
+            loop_skills = configured["skills"]
         loop_presets: list[str] | None = None
         try:
             value = json.loads(stored_loop_presets) if isinstance(stored_loop_presets, str) else stored_loop_presets
@@ -563,7 +566,8 @@ class TransferPage(QWidget):
         except (TypeError, json.JSONDecodeError):
             loop_presets = None
         if loop_presets is None:
-            loop_presets = self._configured_loop_presets()
+            configured = configured or self._configured_loop_protection()
+            loop_presets = configured["presets"]
         return {
             "analysis_mode": str(store.get("transfer_analysis_mode", "exhaustive")),
             "include_upcoming_cm_context": store.get(
@@ -578,29 +582,29 @@ class TransferPage(QWidget):
             "loop_protection_presets": loop_presets,
         }
 
-    def _configured_loop_skills(self) -> list[str]:
-        active = Path(self.context.output_dir).expanduser() / "active_parent_scoring.json"
-        for path in (active, default_scoring_path()):
-            try:
-                payload = json.loads(path.read_text(encoding="utf-8-sig"))
-                skills = (((payload.get("transfer_helper") or {}).get("loop_protection") or {}).get("skills"))
-                if isinstance(skills, list):
-                    return list(dict.fromkeys(str(key).strip() for key in skills if str(key).strip()))
-            except (OSError, json.JSONDecodeError, AttributeError):
-                continue
-        return []
+    def _configured_loop_protection(self) -> dict[str, list[str]]:
+        """Read each scoring file at most once for both loop-protection lists.
 
-    def _configured_loop_presets(self) -> list[str]:
+        Each list falls back independently from the active profile to the
+        bundled default, as before.
+        """
         active = Path(self.context.output_dir).expanduser() / "active_parent_scoring.json"
+        found: dict[str, list[str]] = {}
         for path in (active, default_scoring_path()):
             try:
                 payload = json.loads(path.read_text(encoding="utf-8-sig"))
-                presets = (((payload.get("transfer_helper") or {}).get("loop_protection") or {}).get("presets"))
-                if isinstance(presets, list):
-                    return list(dict.fromkeys(str(key).strip() for key in presets if str(key).strip()))
+                protection = (payload.get("transfer_helper") or {}).get("loop_protection") or {}
             except (OSError, json.JSONDecodeError, AttributeError):
                 continue
-        return []
+            for kind in ("skills", "presets"):
+                values = protection.get(kind) if isinstance(protection, dict) else None
+                if kind not in found and isinstance(values, list):
+                    found[kind] = list(
+                        dict.fromkeys(str(key).strip() for key in values if str(key).strip())
+                    )
+            if len(found) == 2:
+                break
+        return {"skills": found.get("skills", []), "presets": found.get("presets", [])}
 
     def _loop_skill_catalog(self) -> list[dict[str, Any]]:
         path = Path(self.context.output_dir).expanduser() / "skill_condition_catalog.json"
@@ -1505,6 +1509,7 @@ class TransferPage(QWidget):
             parent=self,
         ).exec()
 
+    @profiling.profiled("ui")
     def load_revision(
         self,
         revision_key: str,

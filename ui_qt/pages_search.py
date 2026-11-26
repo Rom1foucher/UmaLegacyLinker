@@ -47,6 +47,7 @@ from uma_legacy_linker.result_comparison import (
     search_payload_rows,
 )
 from uma_legacy_linker.uma_moe import UmaMoeError
+from ui_qt import profiling
 from ui_qt.accessibility import describe_control, label_control
 from ui_qt.asset_catalog import image_asset_key
 from ui_qt.avatar import circular_avatar
@@ -1191,18 +1192,14 @@ class SearchPage(QWidget):
             return output / "uma_moe_grandparent_pairs.json"
         return latest_rankings_path(output)
 
-    def _result_provenance(self, result: object) -> OutputProvenance | None:
-        path = getattr(result, "rankings_json_path", None)
-        if path is None:
-            return None
-        try:
-            _payload, provenance = read_json_output_revision(
-                Path(path), CURRENT_REVISION
-            )
-            return provenance
-        except (OSError, TypeError, json.JSONDecodeError, ValueError):
-            return None
+    @staticmethod
+    def _result_provenance(result: object) -> OutputProvenance | None:
+        # Computed by the worker from the in-memory payload: re-reading the
+        # rankings file here would parse up to tens of MB on the UI thread.
+        provenance = getattr(result, "provenance", None)
+        return provenance if isinstance(provenance, OutputProvenance) else None
 
+    @profiling.profiled("ui")
     def _rebuild_history_menu(self) -> None:
         self.history_menu.clear()
         revisions = available_output_revisions(
@@ -1389,6 +1386,7 @@ class SearchPage(QWidget):
     def load_latest(self, *, show_errors: bool = True) -> None:
         self.load_revision(CURRENT_REVISION, show_errors=show_errors)
 
+    @profiling.profiled("ui")
     def load_revision(
         self,
         revision_key: str,

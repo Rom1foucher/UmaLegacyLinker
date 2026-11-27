@@ -13,7 +13,7 @@ from ui_qt.accessibility import label_control
 from ui_qt.components import ThemedComboBox, CollapsibleSection, SummarySection
 from ui_qt.table_typography import enable_tabular_numbers
 from ui_qt.theme import COLORS
-from uma_legacy_linker.i18n import profile_label
+from uma_legacy_linker.i18n import context_display_label
 from uma_legacy_linker.transfer_comparison import (
     comparison_evaluation, factor_inventory, white_inventory,
 )
@@ -250,10 +250,7 @@ class TransferComparisonDialog(QDialog):
         ) + "</tr>" + "".join("<tr>" + "".join(f"<td>{v}</td>" for v in row) + "</tr>" for row in rows) + "</table>"
 
     def _context_label(self, item: dict, key: str) -> str:
-        prefix = self.context.t("Permanent") if item.get("scope") == "permanent" else str(item.get("label") or key).split(" · ")[0]
-        profile = [profile_label(kind, str(item[kind]), self.context.language)
-                   for kind in ("surface", "distance", "style") if item.get(kind)]
-        return " · ".join([prefix, *profile])
+        return context_display_label({"context_key": key, **item}, self.context.language)
 
     @staticmethod
     def _delta(value: float) -> str:

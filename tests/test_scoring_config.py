@@ -172,16 +172,24 @@ class ScoringConfigTests(unittest.TestCase):
         validate_scoring_config(config)
 
         config = read_json_object(DEFAULT_SCORING)
-        config["transfer_helper"]["loop_protection"]["presets"] = ["front", "late"]
+        projects = config["transfer_helper"]["loop_protection"]["projects"]
+        self.assertEqual(
+            sorted(projects),
+            ["umaladder_end", "umaladder_front", "umaladder_late", "umaladder_pace"],
+        )
+        projects["umaladder_late"]["protect"] = True
+        projects["mine"] = {"label": "Mine", "protect": True, "needed": ["outer_swell"]}
         validate_scoring_config(config)
 
         config = read_json_object(DEFAULT_SCORING)
-        config["transfer_helper"]["loop_protection"]["presets"] = ["front", "unknown"]
+        config["transfer_helper"]["loop_protection"]["projects"]["umaladder_late"]["nice"] = [
+            "uma_stan"
+        ]
         with self.assertRaises(ScoringConfigError):
             validate_scoring_config(config)
 
         config = read_json_object(DEFAULT_SCORING)
-        config["transfer_helper"]["loop_protection"]["preset_skills"]["common"] = ["one", "one"]
+        config["transfer_helper"]["loop_protection"]["frontier_copies"] = -1
         with self.assertRaises(ScoringConfigError):
             validate_scoring_config(config)
 

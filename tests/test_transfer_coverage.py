@@ -185,18 +185,21 @@ class TransferCoverageTests(unittest.TestCase):
         )
         self.assertEqual(last_copy_reason["code"], "last_copy")
 
-    def test_kept_reason_exposes_preset_and_floor_evidence(self) -> None:
+    def test_kept_reason_exposes_loop_project_evidence(self) -> None:
         kept = _record(7, 13000)
         kept["portfolio_required_for"] = [
             {
-                "kind": "loop_preset", "label": "Boucle Late 11/15",
-                "preset_key": "late", "package_score": 11, "package_max": 15,
+                "kind": "loop_project", "rule": "skill",
+                "label": "Late · Uma Stan 3/3", "project_key": "umaladder_late",
+                "project_label": "Late", "skill_name": "Uma Stan", "carriers": 3,
+                "level": {"looped": 2, "direct": 4, "maximum": 8},
                 "was_previously_selected": False,
             },
             {
-                "kind": "loop_floor", "label": "Seule source Uma Stan (3/3)",
-                "skill_key": "uma_stan", "loop_presence_count": 3,
-                "best_presence_count": 3, "sole_source": True,
+                "kind": "loop_project", "rule": "frontier", "ordinal": 1,
+                "label": "Late · #1 5/7", "project_key": "umaladder_late",
+                "project_label": "Late",
+                "level": {"looped": 5, "direct": 7, "maximum": 8},
                 "was_previously_selected": False,
             },
         ]
@@ -204,9 +207,11 @@ class TransferCoverageTests(unittest.TestCase):
         reason = build_transfer_reason(0, [0], {0}, {}, [kept])
 
         self.assertEqual(reason["code"], "loop_carrier")
-        self.assertEqual(reason["loop_packages"][0]["score"], 11)
-        self.assertEqual(reason["loop_packages"][0]["preset"], "late")
-        self.assertTrue(reason["loop_floors"][0]["sole_source"])
+        # The best-lineage rule is the headline, before per-skill carriers.
+        self.assertEqual([item["rule"] for item in reason["loop_projects"]],
+                         ["frontier", "skill"])
+        self.assertEqual(reason["loop_projects"][0]["looped"], 5)
+        self.assertEqual(reason["loop_projects"][1]["skill_name"], "Uma Stan")
 
     def test_protected_reason_keeps_model_diagnosis(self) -> None:
         protected = _record(1, 10000, status="protected")

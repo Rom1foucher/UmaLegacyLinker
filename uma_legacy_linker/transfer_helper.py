@@ -50,6 +50,15 @@ from uma_legacy_linker.parent_optimizer import (
     _white_score,
     load_ace_options,
 )
+from uma_legacy_linker.loop_projects import (
+    carrier_count,
+    lineage_presence,
+    loop_deficits,
+    loop_level,
+    loop_requirements,
+    protected_projects,
+    protected_skills,
+)
 from uma_legacy_linker.spark_protection import (
     build_spark_heritage,
     compare_spark_heritage,
@@ -1014,39 +1023,34 @@ def _solve_portfolio_group(
     return selection
 
 
-def _resolve_loop_presets(
-    loop_config: dict[str, Any] | None,
-) -> dict[str, list[str]]:
-    config = loop_config or {}
-    definitions = config.get("preset_skills") or {}
-    common = list(dict.fromkeys(
-        str(skill).strip() for skill in (definitions.get("common") or [])
-        if str(skill).strip()
-    ))
-    resolved: dict[str, list[str]] = {}
-    for preset in config.get("presets") or []:
-        preset = str(preset)
-        skills = list(dict.fromkeys(
-            common + [
-                str(skill).strip()
-                for skill in (definitions.get(preset) or [])
-                if str(skill).strip()
-            ]
-        ))
-        if skills:
-            resolved[preset] = skills
-    return resolved
-
-
 def _loop_skill_keys(loop_config: dict[str, Any] | None) -> list[str]:
+    """Manual loop skills and the needed skills of every protected project."""
     config = loop_config or {}
     skills = [
         str(skill).strip() for skill in (config.get("skills") or [])
         if str(skill).strip()
     ]
-    for preset_skills in _resolve_loop_presets(config).values():
-        skills.extend(preset_skills)
+    skills.extend(protected_skills(protected_projects(config)))
     return list(dict.fromkeys(skills))
+
+
+def _loop_presences(
+    records: list[dict[str, Any]],
+    veterans: list[dict[str, Any]],
+) -> tuple[list[dict[str, dict[str, int]]], dict[str, str]]:
+    """Lineage presence per record, cached on the record."""
+    names: dict[str, str] = {}
+    presences = []
+    for index, record in enumerate(records):
+        presence = record.get("_loop_presence")
+        if presence is None:
+            veteran = veterans[index] if index < len(veterans) else {}
+            presence, found = lineage_presence(veteran or {})
+            record["_loop_presence"] = presence
+            record["_loop_names"] = found
+        names.update(record.get("_loop_names") or {})
+        presences.append(presence)
+    return presences, names
 
 
 def _select_portfolio(
@@ -1094,16 +1098,12 @@ def _select_portfolio(
     manual_loop_skills = list(dict.fromkeys(
         str(key).strip() for key in loop_config.get("skills") or [] if str(key).strip()
     ))
-    preset_packages = _resolve_loop_presets(loop_config)
-    preset_loop_skills = list(dict.fromkeys(
-        skill for skills in preset_packages.values() for skill in skills
-    ))
-    loop_skills = list(dict.fromkeys(manual_loop_skills + preset_loop_skills))
+    projects = protected_projects(loop_config)
     try:
         carriers_per_skill = max(1, int(loop_config.get("carriers_per_skill", 2)))
     except (TypeError, ValueError):
         carriers_per_skill = 2
-    if manual_loop_skills or preset_packages:
+    if manual_loop_skills or projects:
         group_for_index = {
             index: group_key
             for group_key, indices in groups.items()
@@ -1121,10 +1121,10 @@ def _select_portfolio(
             for index in range(len(records))
         }
         affected_groups: set[str] = set()
-        loop_required_indices: set[int] = set()
 
-        # Keep the existing free-form skill list: each selected skill retains
-        # its own top carriers, independently of any selected package preset.
+        # R5: each manually selected skill retains its own top carriers. A
+        # direct carrier passes first: only its own Spark survives when it
+        # later becomes a grandparent.
         for skill_key in manual_loop_skills:
             candidates = []
             for index, record in enumerate(records):
@@ -1139,7 +1139,7 @@ def _select_portfolio(
                     str(heritage_skill.get("name") or skill_key),
                 ))
             candidates.sort(key=lambda row: (
-                -row[1], -int(row[2]), -int(row[3]), -row[4],
+                -int(row[2]), -row[1], -row[4],
                 -int(records[row[0]].get("rank_score") or 0),
                 str(records[row[0]].get("trained_chara_id") or ""),
             ))
@@ -1159,113 +1159,36 @@ def _select_portfolio(
                     "carrier_ordinal": ordinal,
                     "covered_by": {index},
                 }
-                loop_required_indices.add(index)
                 affected_groups.add(group_key)
 
-        # Rank full branches per selected preset. If presets overlap, the same
-        # record can satisfy both requirements without being retained twice.
-        for preset, package_skills in preset_packages.items():
-            package_max = 3 * len(package_skills)
-            candidates = []
-            for index, record in enumerate(records):
-                if index not in group_for_index:
-                    continue
-                heritage = loop_evidence[index]
-                package_score = sum(
-                    int((heritage.get(skill) or {}).get("white_generation_carrier_count") or 0)
-                    for skill in package_skills
-                )
-                if package_score <= 0:
-                    continue
-                direct_skill_count = sum(
-                    bool((heritage.get(skill) or {}).get("direct"))
-                    for skill in package_skills
-                )
-                package_stars = sum(
-                    int((heritage.get(skill) or {}).get("direct_total_stars") or 0)
-                    for skill in package_skills
-                )
-                candidates.append((
-                    index, package_score, direct_skill_count,
-                    index in first_selected, package_stars,
-                    int(record.get("rank_score") or 0),
-                ))
-            candidates.sort(key=lambda row: (
-                -row[1], -row[2], -int(row[3]), -row[4], -row[5],
-                str(records[row[0]].get("trained_chara_id") or ""),
-            ))
-            for ordinal, (index, package_score, direct_count, preselected, stars, _rank) in enumerate(
-                candidates[:2], 1
+        # R1 to R3: protected loop projects.
+        if projects:
+            presences, names = _loop_presences(records, veterans)
+            try:
+                frontier_copies = max(0, int(loop_config.get("frontier_copies", 2)))
+            except (TypeError, ValueError):
+                frontier_copies = 2
+            try:
+                rare_direct_carriers = max(0, int(loop_config.get("rare_direct_carriers", 2)))
+            except (TypeError, ValueError):
+                rare_direct_carriers = 2
+            try:
+                skill_carriers = max(0, int(loop_config.get("skill_carriers", 2)))
+            except (TypeError, ValueError):
+                skill_carriers = 2
+            skill_carrier_scope = str(loop_config.get("skill_carrier_scope") or "character")
+            for requirement in loop_requirements(
+                records, presences, group_for_index, projects, names,
+                frontier_copies=frontier_copies,
+                skill_carriers=skill_carriers,
+                skill_carrier_scope=skill_carrier_scope,
+                rare_direct_carriers=rare_direct_carriers,
             ):
+                index = next(iter(requirement["covered_by"]))
                 group_key = group_for_index[index]
-                all_requirements[group_key][f"loop:{preset}:{ordinal}"] = {
-                    "kind": "loop_preset",
-                    "label": f"Boucle {preset.title()} {package_score}/{package_max}",
-                    "preset_key": preset,
-                    "package_score": package_score,
-                    "package_max": package_max,
-                    "package_skills": list(package_skills),
-                    "direct_skill_count": direct_count,
-                    "package_stars": stars,
-                    "branch_ordinal": ordinal,
-                    "was_previously_selected": preselected,
-                    "covered_by": {index},
-                }
-                loop_required_indices.add(index)
+                requirement["was_previously_selected"] = index in first_selected
+                all_requirements[group_key][requirement.pop("key")] = requirement
                 affected_groups.add(group_key)
-
-        # The per-skill floor protects the best lineage presence if no
-        # first-pass or package-selected copy retains that maximum.
-        selected_before_floor = set(first_selected) | loop_required_indices
-        for skill_key in preset_loop_skills:
-            candidates = []
-            for index, record in enumerate(records):
-                if index not in group_for_index:
-                    continue
-                heritage_skill = loop_evidence[index].get(skill_key) or {}
-                presence_count = int(heritage_skill.get("white_generation_carrier_count") or 0)
-                if presence_count <= 0:
-                    continue
-                candidates.append((
-                    index, presence_count, bool(heritage_skill.get("direct")),
-                    int(heritage_skill.get("direct_white_max_stars") or 0),
-                    int(record.get("rank_score") or 0),
-                ))
-            if not candidates:
-                continue
-            best_presence = max(row[1] for row in candidates)
-            if any(
-                index in selected_before_floor and presence >= best_presence
-                for index, presence, *_rest in candidates
-            ):
-                continue
-            best_candidates = [row for row in candidates if row[1] == best_presence]
-            best_candidates.sort(key=lambda row: (
-                -int(row[2]), -int(row[0] in first_selected), -row[3], -row[4],
-                str(records[row[0]].get("trained_chara_id") or ""),
-            ))
-            index, presence_count, direct, stars, _rank_score = best_candidates[0]
-            name = str((loop_evidence[index].get(skill_key) or {}).get("name") or skill_key)
-            sole_source = sum(row[1] == best_presence for row in candidates) == 1
-            label = (
-                f"Seule source {name} ({presence_count}/3)"
-                if sole_source else f"Meilleur porteur {name} ({presence_count}/3)"
-            )
-            group_key = group_for_index[index]
-            all_requirements[group_key][f"loop_floor:{skill_key}"] = {
-                "kind": "loop_floor",
-                "label": label,
-                "skill_key": skill_key,
-                "skill_name": name,
-                "loop_presence_count": presence_count,
-                "best_presence_count": best_presence,
-                "direct": direct,
-                "stars": stars,
-                "sole_source": sole_source,
-                "covered_by": {index},
-            }
-            loop_required_indices.add(index)
-            affected_groups.add(group_key)
 
         # Add all requirements first, then rerun only affected costume groups.
         for group_key in affected_groups:
@@ -1305,6 +1228,15 @@ def _select_portfolio(
                     "was_previously_selected": requirement.get("was_previously_selected"),
                     "best_presence_count": requirement.get("best_presence_count"),
                     "sole_source": requirement.get("sole_source"),
+                    "rule": requirement.get("rule"),
+                    "project_key": requirement.get("project_key"),
+                    "project_label": requirement.get("project_label"),
+                    "level": requirement.get("level"),
+                    "carriers": requirement.get("carriers"),
+                    "chara_id": requirement.get("chara_id"),
+                    "ordinal": requirement.get("ordinal"),
+                    "direct_carrier_count": requirement.get("direct_carrier_count"),
+                    "project_skills": requirement.get("project_skills"),
                 }
                 for key, requirement in requirements.items()
                 if index in requirement["covered_by"]
@@ -1344,14 +1276,13 @@ def _loop_protection_report(
     requirements: dict[str, dict[str, dict[str, Any]]],
 ) -> dict[str, Any]:
     manual_carriers: dict[str, list[dict[str, Any]]] = {}
-    preset_branches: dict[str, list[dict[str, Any]]] = {}
-    floor_carriers: dict[str, dict[str, Any]] = {}
+    project_copies: dict[str, dict[str, list[dict[str, Any]]]] = {}
     retained_indices: set[int] = set()
     additional_indices: set[int] = set()
     for group_requirements in requirements.values():
         for requirement in group_requirements.values():
             kind = requirement.get("kind")
-            if kind not in {"loop_skill", "loop_preset", "loop_floor"}:
+            if kind not in {"loop_skill", "loop_project"}:
                 continue
             index = next(iter(requirement.get("covered_by") or ()), None)
             if index is None or index >= len(records):
@@ -1364,48 +1295,64 @@ def _loop_protection_report(
                 "trained_chara_id": record.get("trained_chara_id"),
                 "display_name": record.get("display_name") or record.get("card_name"),
                 "rank_score": record.get("rank_score"),
-                "presence_count": requirement.get("loop_presence_count", 0),
-                "direct": bool(requirement.get("direct")),
-                "total_loop_presences": requirement.get("total_loop_presences", 0),
-                "spark_stars": requirement.get("stars", 0),
                 "label": requirement.get("label"),
                 "already_retained_for_performance": bool(
                     requirement.get("was_previously_selected")
                 ),
             }
             if kind == "loop_skill":
-                manual_carriers.setdefault(str(requirement.get("skill_key") or ""), []).append(entry)
-            elif kind == "loop_preset":
                 entry.update({
-                    "package_score": requirement.get("package_score"),
-                    "package_max": requirement.get("package_max"),
-                    "direct_skill_count": requirement.get("direct_skill_count"),
-                    "package_stars": requirement.get("package_stars"),
+                    "presence_count": requirement.get("loop_presence_count", 0),
+                    "direct": bool(requirement.get("direct")),
+                    "total_loop_presences": requirement.get("total_loop_presences", 0),
+                    "spark_stars": requirement.get("stars", 0),
                 })
-                preset_branches.setdefault(str(requirement.get("preset_key") or ""), []).append(entry)
+                manual_carriers.setdefault(str(requirement.get("skill_key") or ""), []).append(entry)
             else:
                 entry.update({
-                    "best_presence_count": requirement.get("best_presence_count"),
-                    "sole_source": bool(requirement.get("sole_source")),
+                    "level": requirement.get("level"),
+                    "skill_key": requirement.get("skill_key"),
                 })
-                floor_carriers[str(requirement.get("skill_key") or "")] = entry
-    preset_packages = _resolve_loop_presets(loop_config)
-    requested_skills = _loop_skill_keys(loop_config)
-    available_skills = {
+                project_copies.setdefault(
+                    str(requirement.get("project_key") or ""), {}
+                ).setdefault(str(requirement.get("rule") or ""), []).append(entry)
+    projects = protected_projects(loop_config)
+    project_reports = []
+    for project in projects:
+        presences = [record.get("_loop_presence") or {} for record in records]
+        levels = [loop_level(presence, project) for presence in presences]
+        box = max(((level.looped, level.direct) for level in levels), default=(0, 0))
+        project_reports.append({
+            "key": project.key,
+            "label": project.label,
+            "needed": list(project.needed),
+            "nice": list(project.nice),
+            "box_level": list(box),
+            "skills_without_carriers": sorted(
+                skill for skill in project.needed
+                if not any(carrier_count(presence, skill) for presence in presences)
+            ),
+            "retained": project_copies.get(project.key, {}),
+        })
+    manual_skills = [
+        str(skill).strip() for skill in loop_config.get("skills") or [] if str(skill).strip()
+    ]
+    available_manual = {
         skill
         for record in records
         for skill, evidence in (((record.get("_spark_heritage") or {}).get("skills") or {}).items())
         if int((evidence or {}).get("white_generation_carrier_count") or 0) > 0
     }
     return {
-        "skills": list(loop_config.get("skills") or []),
+        "skills": manual_skills,
         "carriers_per_skill": int(loop_config.get("carriers_per_skill", 2) or 2),
-        "presets": list(loop_config.get("presets") or []),
-        "preset_skills": preset_packages,
+        "frontier_copies": int(loop_config.get("frontier_copies", 2) or 0),
+        "rare_direct_carriers": int(loop_config.get("rare_direct_carriers", 2) or 0),
+        "skill_carriers": int(loop_config.get("skill_carriers", 2) or 0),
+        "skill_carrier_scope": str(loop_config.get("skill_carrier_scope") or "character"),
+        "projects": project_reports,
         "selected_carriers": manual_carriers,
-        "selected_branches": preset_branches,
-        "floor_carriers": floor_carriers,
-        "skills_without_carriers": sorted(set(requested_skills) - available_skills),
+        "skills_without_carriers": sorted(set(manual_skills) - available_manual),
         "retained_copy_count": len(retained_indices),
         "additional_retained_copy_count": len(additional_indices),
     }
@@ -1419,11 +1366,20 @@ def _strict_retained_replacement(
     *,
     dominance_mean_margin: float,
     spark_protection_config: dict[str, Any],
+    loop_skills: Iterable[str] = (),
 ) -> tuple[int, DominanceAccumulator, dict[str, Any]] | None:
     candidates: list[tuple[int, DominanceAccumulator, dict[str, Any]]] = []
+    loop_skills = tuple(loop_skills)
     for replacement_index in selected:
         relation = relations.get((index, replacement_index))
         if relation is None or relation.combined_count <= 0:
+            continue
+        # R4: a strict replacement must cover the loop skill by skill.
+        if loop_skills and loop_deficits(
+            records[index].get("_loop_presence") or {},
+            records[replacement_index].get("_loop_presence") or {},
+            loop_skills,
+        ):
             continue
         if not set(records[index].get("_asset_keys") or ()) <= set(
             records[replacement_index].get("_asset_keys") or ()
@@ -1604,8 +1560,10 @@ def classify_portfolio_records(
     spark_protection_config: dict[str, Any],
     regret_tolerance: float = 1.0,
     allow_strict_transfers: bool = True,
+    loop_skills: Iterable[str] = (),
 ) -> None:
     """Assign protection/portfolio verdicts without inventing one replacement."""
+    loop_skills = tuple(loop_skills)
 
     for group_key, group_indices in groups.items():
         group_selected = selected & set(group_indices)
@@ -1657,6 +1615,7 @@ def classify_portfolio_records(
                     relations,
                     dominance_mean_margin=dominance_mean_margin,
                     spark_protection_config=spark_protection_config,
+                    loop_skills=loop_skills,
                 )
             if strict is not None:
                 replacement_index, relation, protection = strict
@@ -1705,6 +1664,85 @@ def classify_portfolio_records(
                 index, group_indices, group_selected, group_requirements, records,
                 regret_tolerance,
             )
+            coverage = (
+                _loop_coverage(index, selected, records, loop_skills)
+                if loop_skills and records[index].get("status") in {
+                    "safe_transfer", "recommended_transfer", "protected"
+                } else None
+            )
+            records[index]["loop_coverage"] = coverage
+            if coverage:
+                records[index]["transfer_reason"]["loop_coverage"] = coverage
+
+
+def _loop_coverage(
+    index: int,
+    selected: set[int],
+    records: list[dict[str, Any]],
+    loop_skills: tuple[str, ...],
+) -> dict[str, Any] | None:
+    """Which retained copies of the same character cover this copy's loop.
+
+    A protected or transferable copy's loop skills are covered skill by skill
+    by retained copies of the same character with at least as many lineage
+    carriers. Uncovered skills are reported as losses.
+    """
+    record = records[index]
+    presence = record.get("_loop_presence") or {}
+    skills = [skill for skill in loop_skills if carrier_count(presence, skill) > 0]
+    if not skills:
+        return None
+    names = record.get("_loop_names") or {}
+    character = record.get("chara_id")
+    retained = [
+        other for other in selected
+        if other != index and character is not None
+        and records[other].get("chara_id") == character
+    ]
+
+    def covered(other: int) -> set[str]:
+        other_presence = records[other].get("_loop_presence") or {}
+        return {
+            skill for skill in skills
+            if carrier_count(other_presence, skill) >= carrier_count(presence, skill)
+        }
+
+    remaining = set(skills)
+    refs = []
+    while remaining and retained:
+        best = max(retained, key=lambda other: (
+            len(covered(other) & remaining),
+            int(records[other].get("rank_score") or 0),
+        ))
+        gained = covered(best) & remaining
+        if not gained:
+            break
+        remaining -= gained
+        retained.remove(best)
+        refs.append({
+            "trained_chara_id": records[best].get("trained_chara_id"),
+            "rank_score": records[best].get("rank_score"),
+            "card_name": records[best].get("card_name"),
+            "uma_name": records[best].get("uma_name"),
+            "rank": records[best].get("rank"),
+        })
+    losses = []
+    for skill in skills:
+        if skill not in remaining:
+            continue
+        best_after = max(
+            (carrier_count(records[other].get("_loop_presence") or {}, skill)
+             for other in selected
+             if other != index and records[other].get("chara_id") == character),
+            default=0,
+        )
+        losses.append({
+            "skill_key": skill,
+            "skill_name": names.get(skill) or skill,
+            "before": carrier_count(presence, skill),
+            "after": best_after,
+        })
+    return {"covered_by": refs, "losses": losses}
 
 
 @solver_search
@@ -1763,7 +1801,7 @@ def analyze_transfer_candidates(
             "transfer_helper.analysis_mode doit valoir 'fast' ou 'exhaustive'."
         )
     competitive_score_floor = float(helper_config.get("competitive_score_floor", 67.5))
-    competitive_utility_floor = float(helper_config.get("competitive_utility_floor", 0.78))
+    competitive_utility_floor = float(helper_config.get("competitive_utility_floor", 0.9))
     elite_utility_floor = float(helper_config.get("elite_utility_floor", 0.92))
     minimum_absolute_floor_ratio = float(helper_config.get("minimum_absolute_floor_ratio", 0.80))
     utility_absolute_weight = float(helper_config.get("utility_absolute_weight", 0.50))
@@ -1816,9 +1854,12 @@ def analyze_transfer_candidates(
         "minimum_ace_aptitude_rank": minimum_ace_aptitude_rank,
         "loop_protection": {
             "skills": list(loop_protection_config.get("skills") or []),
-            "presets": list(loop_protection_config.get("presets") or []),
-            "preset_skills": dict(loop_protection_config.get("preset_skills") or {}),
+            "projects": json.loads(json.dumps(loop_protection_config.get("projects") or {})),
             "carriers_per_skill": int(loop_protection_config.get("carriers_per_skill", 2)),
+            "frontier_copies": int(loop_protection_config.get("frontier_copies", 2)),
+            "rare_direct_carriers": int(loop_protection_config.get("rare_direct_carriers", 2)),
+            "skill_carriers": int(loop_protection_config.get("skill_carriers", 2)),
+            "skill_carrier_scope": str(loop_protection_config.get("skill_carrier_scope") or "character"),
         },
         "course_preset_scope": "six permanent archetypes by default; upcoming CM/LoH events are optional extra evidence",
         "portfolio_scope": "minimum same-costume collection covering every competitive permanent niche within the configured regret and every protected inheritance asset",
@@ -2339,6 +2380,7 @@ def analyze_transfer_candidates(
         spark_protection_config=spark_protection_config,
         regret_tolerance=portfolio_regret_tolerance,
         allow_strict_transfers=analysis_mode == "exhaustive",
+        loop_skills=protected_skills(protected_projects(loop_protection_config)),
     )
     relevant_aces: dict[str, dict[str, dict[str, list[int]]]] = {}
     for group_key, requirements in portfolio_requirements.items():
@@ -2419,6 +2461,7 @@ def analyze_transfer_candidates(
         "keep": 3,
         "protected": 4,
     }
+    report_loop_projects = protected_projects(loop_protection_config)
     for record in records:
         record["model_transfer_candidate"] = bool(record.get("transfer_eligible"))
         record["transfer_eligible"] = False
@@ -2433,6 +2476,12 @@ def analyze_transfer_candidates(
         grandparent_profiles = record.pop("_grandparent_profiles")
         record.pop("_spark_heritage", None)
         record.pop("_asset_keys", None)
+        loop_presence = record.pop("_loop_presence", None) or {}
+        record.pop("_loop_names", None)
+        record["loop_levels"] = {
+            project.key: loop_level(loop_presence, project).as_dict(len(project.needed))
+            for project in report_loop_projects
+        }
         record.pop("_portfolio_selected_before_loop", None)
         record["comparison_profiles"] = {
             role: {p["context_key"]: p["ace_scores"] for p in profiles if "ace_scores" in p}
@@ -2472,7 +2521,7 @@ def analyze_transfer_candidates(
     # the selected dominator already carries the useful evidence.
     payload = {
         "metadata": {
-            "format_version": 14,
+            "format_version": 15,
             "prototype": True,
             "decision_scope": "individual branches; local pairs do not drive default retention",
             "unmodeled_costs": ["refarming effort", "current racing/team use", "future borrowed parent availability"],

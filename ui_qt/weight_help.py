@@ -553,8 +553,8 @@ def describe_weight(path: Sequence[str], value: Any, language: str) -> WeightHel
         if field == "skills":
             summary = _pick(
                 language,
-                "Skills White choisies librement, protégées en plus des presets de boucle.",
-                "White Skills selected freely and protected in addition to loop presets.",
+                "Skills White choisies librement, protégées en plus des projets de loop.",
+                "White Skills selected freely and protected in addition to loop projects.",
             )
             impact = _pick(
                 language,
@@ -572,28 +572,60 @@ def describe_weight(path: Sequence[str], value: Any, language: str) -> WeightHel
                 "L’augmenter garde davantage de sources indépendantes pour chaque skill sélectionnée.",
                 "Increasing it retains more independent sources for each selected skill.",
             )
-        elif field == "presets":
+        elif field == "frontier_copies":
             summary = _pick(
                 language,
-                "Presets de boucle actifs, cumulés à la sélection libre des skills.",
-                "Active loop presets, combined with the freely selected skills.",
+                "Nombre de meilleures lignées gardées pour chaque projet de loop protégé, tous personnages confondus.",
+                "Number of best lineages kept for each protected loop project, across all characters.",
             )
             impact = _pick(
                 language,
-                "Chaque preset conserve ses meilleures branches de package et protège les sources uniques nécessaires.",
-                "Each preset keeps its strongest package branches and protects any required unique sources.",
+                "L’augmenter garde davantage de copies avancées du loop ; chaque personnage garde de toute façon sa meilleure lignée.",
+                "Increasing it keeps more advanced loop copies; each character keeps its best lineage regardless.",
+            )
+        elif field == "skill_carrier_scope":
+            summary = _pick(
+                language,
+                "Où classer les porteurs de chaque skill : « box » garde les meilleurs de toute la box, « character » le meilleur de chaque personnage.",
+                "Where each skill's carriers are ranked: “box” keeps the whole box's best, “character” each character's best.",
+            )
+            impact = _pick(
+                language,
+                "« character » garde beaucoup plus de copies, comme UmaLadder ; « box » suffit à garder chaque skill en circulation.",
+                "“character” keeps many more copies, like UmaLadder; “box” is enough to keep each skill in circulation.",
+            )
+        elif field == "skill_carriers":
+            summary = _pick(
+                language,
+                "Nombre de meilleurs porteurs gardés dans toute la box pour chaque skill needed d’un projet protégé.",
+                "Number of best carriers kept across the whole box for each needed skill of a protected project.",
+            )
+            impact = _pick(
+                language,
+                "L’augmenter garde plus de sources de chaque skill ; le diminuer libère des copies peu utiles au loop.",
+                "Increasing it keeps more sources of each skill; lowering it frees copies of little use to the loop.",
+            )
+        elif field == "rare_direct_carriers":
+            summary = _pick(
+                language,
+                "Si au plus ce nombre de copies portent un skill de projet en propre, elles sont toutes gardées.",
+                "When at most this many copies carry a project skill themselves, all of them are kept.",
+            )
+            impact = _pick(
+                language,
+                "L’augmenter protège davantage de porteurs de skills peu répandus ; 0 désactive la règle.",
+                "Increasing it protects more carriers of uncommon skills; 0 disables the rule.",
             )
         else:
-            preset = _label(path[-1], language)
             summary = _pick(
                 language,
-                f"Skills White qui composent le package du preset « {preset} », avec le socle commun.",
-                f"White Skills in the “{preset}” preset package, together with the shared core.",
+                "Réglage de la protection des boucles White.",
+                "White loop protection setting.",
             )
             impact = _pick(
                 language,
-                "Modifier la liste change les skills utilisées pour classer les branches et calculer leur plancher de protection.",
-                "Editing this list changes which skills rank package branches and receive a protection floor.",
+                "Les projets de loop se modifient dans le Transfer Helper.",
+                "Loop projects are edited in the Transfer Helper.",
             )
         return WeightHelp(summary, impact, scope, low, high, True)
 

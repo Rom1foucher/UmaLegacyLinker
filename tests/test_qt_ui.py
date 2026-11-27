@@ -330,6 +330,8 @@ class QtUiCoreTests(unittest.TestCase):
         for path, _value in iter_leaf_paths(config):
             if any(key in hidden or key.endswith("description") for key in path):
                 continue
+            if tuple(path[:3]) == ("transfer_helper", "loop_protection", "projects"):
+                continue  # edited in the Transfer Helper, not on the weights page
             for language in ("fr", "en"):
                 for key in path:
                     if "_" in key and scoring_label(key, language) == key:
@@ -369,6 +371,8 @@ class QtUiCoreTests(unittest.TestCase):
         for path, value in iter_leaf_paths(config):
             if any(key in hidden or key.endswith("description") for key in path):
                 continue
+            if tuple(path[:3]) == ("transfer_helper", "loop_protection", "projects"):
+                continue  # edited in the Transfer Helper, not on the weights page
             french = describe_weight(path, value, "fr")
             english = describe_weight(path, value, "en")
             with self.subTest(path=path):
@@ -385,7 +389,7 @@ class QtUiCoreTests(unittest.TestCase):
                 self.assertNotEqual(french.summary, english.summary)
                 self.assertFalse(french.summary.startswith("Règle «"))
             checked += 1
-        self.assertEqual(checked, 252)
+        self.assertEqual(checked, 250)
 
     def test_settings_updates_preserve_legacy_keys(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:

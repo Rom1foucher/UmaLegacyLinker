@@ -92,9 +92,11 @@ def test_each_verdict_has_an_honest_comparison_or_a_single_identity(code):
         reason["roles"] = []
         candidate["portfolio_required_for"] = [{"kind": "blue_3star", "label": "3★ Stamina"}]
     if code == "loop_carrier":
-        reason["loop_packages"] = [{"preset": "pace", "score": 2, "maximum": 3}]
+        reason["loop_projects"] = [{"project": "pace", "project_label": "Pace", "rule": "character",
+                                    "looped": 2, "direct": 3}]
         candidate["portfolio_required_for"] = [
-            {"kind": "loop_preset", "preset_key": "pace", "package_skills": ["groundwork"]}]
+            {"kind": "loop_project", "project_key": "pace", "rule": "character",
+             "project_skills": ["groundwork"]}]
     if code == "protected":
         candidate["status"] = "protected"
         reason["model_status"] = "safe_transfer"
@@ -124,9 +126,11 @@ def test_asset_equality_uses_own_stars_and_loop_uses_presence():
 
     candidate["status"] = "keep"
     candidate["transfer_reason"] = {
-        "code": "loop_carrier", "roles": [], "loop_packages": [{"preset": "pace", "score": 2, "maximum": 3}]}
+        "code": "loop_carrier", "roles": [], "loop_projects": [
+            {"project": "pace", "project_label": "Pace", "rule": "character", "looped": 2, "direct": 3}]}
     candidate["portfolio_required_for"] = [
-        {"kind": "loop_preset", "preset_key": "pace", "package_skills": ["groundwork"]}]
+        {"kind": "loop_project", "project_key": "pace", "rule": "character",
+         "project_skills": ["groundwork"]}]
     row = versus_model(candidate, [candidate, target], model, {}, lambda s: s, "fr").opponents[0].rows[0]
     assert row.presence and row.left == (1, 1, 0) and row.right == (1, 0, 0)
 

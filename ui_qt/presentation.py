@@ -3,7 +3,7 @@ from __future__ import annotations
 from html import escape
 from typing import Any
 
-from uma_legacy_linker.i18n import profile_label, translate_text
+from uma_legacy_linker.i18n import context_display_label, profile_label, translate_text
 from ui_qt.lineage_nodes import build_result_lineage_nodes
 from ui_qt.theme import (
     COLORS,
@@ -1395,7 +1395,7 @@ def transfer_detail_html(row: dict[str, Any] | None, language: str) -> str:
     def profiles(items: list[dict[str, Any]]) -> str:
         rows = []
         for profile in items[:6]:
-            label = str(profile.get("profile") or profile.get("context_key") or "—")
+            label = context_display_label(profile, language)
             rows.append(
                 f"<tr><td>{escape(label)}</td>"
                 f"<td align='right'>{_number(profile.get('score'), 2)}</td>"
@@ -1590,7 +1590,7 @@ def transfer_detail_html(row: dict[str, Any] | None, language: str) -> str:
     def context_delta_label(item: dict[str, Any] | None) -> str:
         if not item:
             return "—"
-        label = str(item.get("profile") or item.get("context_key") or "—")
+        label = context_display_label(item, language)
         role = _t(
             "Parent" if item.get("role") == "parent" else "Futur grand-parent",
             language,

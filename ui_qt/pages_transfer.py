@@ -45,6 +45,13 @@ from uma_legacy_linker.application import (
     run_transfer_analysis,
 )
 from uma_legacy_linker.competitive_events import COMPETITIVE_SCOPE_VERSION
+from ui_qt.loop_projects_dialog import (
+    STORE_KEY as LOOP_PROJECTS_STORE_KEY,
+    LoopProjectsEditor,
+    effective_projects,
+    load_overrides,
+    protected_signature,
+)
 from uma_legacy_linker.transfer_helper import PERMANENT_ARCHETYPES
 from uma_legacy_linker.backend_process import ProcessTask
 from uma_legacy_linker.error_guidance import actionable_error
@@ -108,7 +115,24 @@ STATE_LABELS = {
 }
 TRANSFER_STATUSES = {"safe_transfer", "recommended_transfer"}
 FILTER_LABELS = {"all": "Tout", "transfer": "À transférer", "keep": "À garder"}
-CURRENT_REASON_FORMAT = 14
+CURRENT_REASON_FORMAT = 15
+
+DEFAULT_UTILITY_FLOOR = 0.9
+UTILITY_FLOOR_CHOICES = {
+    0.78: "Prudent (0,78)",
+    0.85: "Intermédiaire (0,85)",
+    0.9: "Strict (0,90) — par défaut",
+}
+UTILITY_FLOOR_HINTS = {
+    0.78: "Garde toute copie meilleure de son costume pour un rôle, même nettement derrière la meilleure de la box. Le plus sûr ; risque : beaucoup de copies moyennes gardées.",
+    0.85: "Compromis : écarte les copies loin derrière la meilleure de la box. Risque : quelques copies moyennes restent.",
+    0.9: "Ne garde pour la course que les copies proches de la meilleure de la box. Libère le plus ; risque : perdre une copie utile pour un rôle rare, vérifie les propositions.",
+}
+DEFAULT_SKILL_SCOPE = "character"
+SKILL_SCOPE_CHOICES = {
+    "character": "Meilleur de chaque personnage (comme UmaLadder) — par défaut",
+    "box": "2 meilleurs de la box — libère plus de copies",
+}
 
 
 @lru_cache(maxsize=1)
@@ -549,8 +573,7 @@ class TransferPage(QWidget):
         except (TypeError, ValueError):
             upcoming_limit = 5
         stored_loop_skills = store.get("transfer_loop_protection_skills", "")
-        stored_loop_presets = store.get("transfer_loop_protection_presets", "")
-        configured: dict[str, list[str]] | None = None
+        configured: dict[str, Any] | None = None
         loop_skills: list[str] | None = None
         try:
             value = json.loads(stored_loop_skills) if isinstance(stored_loop_skills, str) else stored_loop_skills
@@ -561,16 +584,6 @@ class TransferPage(QWidget):
         if loop_skills is None:
             configured = configured or self._configured_loop_protection()
             loop_skills = configured["skills"]
-        loop_presets: list[str] | None = None
-        try:
-            value = json.loads(stored_loop_presets) if isinstance(stored_loop_presets, str) else stored_loop_presets
-            if isinstance(value, list) and all(isinstance(item, str) for item in value):
-                loop_presets = list(dict.fromkeys(item.strip() for item in value if item.strip()))
-        except (TypeError, json.JSONDecodeError):
-            loop_presets = None
-        if loop_presets is None:
-            configured = configured or self._configured_loop_protection()
-            loop_presets = configured["presets"]
         return {
             "analysis_mode": str(store.get("transfer_analysis_mode", "exhaustive")),
             "include_upcoming_cm_context": store.get(
@@ -582,32 +595,54 @@ class TransferPage(QWidget):
                 "transfer_include_generic_profiles", "0"
             ) in {"1", "true", "True"},
             "loop_protection_skills": loop_skills,
-            "loop_protection_presets": loop_presets,
+            "loop_protection_projects": protected_signature(self._loop_projects()),
+            "loop_skill_carrier_scope": (
+                str(store.get("transfer_loop_skill_scope"))
+                if store.get("transfer_loop_skill_scope") in SKILL_SCOPE_CHOICES
+                else DEFAULT_SKILL_SCOPE
+            ),
+            "competitive_utility_floor": self._utility_floor(),
         }
 
-    def _configured_loop_protection(self) -> dict[str, list[str]]:
-        """Read each scoring file at most once for both loop-protection lists.
+    def _configured_loop_protection(self) -> dict[str, Any]:
+        """Read each scoring file at most once for the manual skills and projects.
 
-        Each list falls back independently from the active profile to the
+        Each value falls back independently from the active profile to the
         bundled default, as before.
         """
         active = Path(self.context.output_dir).expanduser() / "active_parent_scoring.json"
-        found: dict[str, list[str]] = {}
+        found: dict[str, Any] = {}
         for path in (active, default_scoring_path()):
             try:
                 payload = json.loads(path.read_text(encoding="utf-8-sig"))
                 protection = (payload.get("transfer_helper") or {}).get("loop_protection") or {}
             except (OSError, json.JSONDecodeError, AttributeError):
                 continue
-            for kind in ("skills", "presets"):
-                values = protection.get(kind) if isinstance(protection, dict) else None
-                if kind not in found and isinstance(values, list):
-                    found[kind] = list(
-                        dict.fromkeys(str(key).strip() for key in values if str(key).strip())
-                    )
+            if not isinstance(protection, dict):
+                continue
+            skills = protection.get("skills")
+            if "skills" not in found and isinstance(skills, list):
+                found["skills"] = list(
+                    dict.fromkeys(str(key).strip() for key in skills if str(key).strip())
+                )
+            projects = protection.get("projects")
+            if "projects" not in found and isinstance(projects, dict):
+                found["projects"] = projects
             if len(found) == 2:
                 break
-        return {"skills": found.get("skills", []), "presets": found.get("presets", [])}
+        return {"skills": found.get("skills", []), "projects": found.get("projects", {})}
+
+    def _utility_floor(self) -> float:
+        try:
+            value = float(self.context.store.get("transfer_utility_floor", DEFAULT_UTILITY_FLOOR))
+        except (TypeError, ValueError):
+            return DEFAULT_UTILITY_FLOOR
+        return value if value in UTILITY_FLOOR_CHOICES else DEFAULT_UTILITY_FLOOR
+
+    def _loop_projects(self) -> dict[str, dict[str, Any]]:
+        """Effective loop projects: configured base plus the stored overrides."""
+        base = self._configured_loop_protection()["projects"]
+        return effective_projects(base, load_overrides(self.context.store))
 
     def _loop_skill_catalog(self) -> list[dict[str, Any]]:
         path = Path(self.context.output_dir).expanduser() / "skill_condition_catalog.json"
@@ -620,7 +655,17 @@ class TransferPage(QWidget):
 
     def _persist_scope(self, scope: dict[str, object]) -> None:
         loop_skills = scope.get("loop_protection_skills") or []
-        loop_presets = scope.get("loop_protection_presets") or []
+        updates: dict[str, object] = {}
+        for key, store_key in (
+            ("loop_skill_carrier_scope", "transfer_loop_skill_scope"),
+            ("competitive_utility_floor", "transfer_utility_floor"),
+        ):
+            if key in scope:
+                updates[store_key] = scope[key]
+        if "loop_project_overrides" in scope:
+            updates[LOOP_PROJECTS_STORE_KEY] = json.dumps(
+                scope["loop_project_overrides"], ensure_ascii=False, sort_keys=True
+            )
         self.context.store.update(
             {
                 "transfer_analysis_mode": scope["analysis_mode"],
@@ -635,9 +680,7 @@ class TransferPage(QWidget):
                 "transfer_loop_protection_skills": json.dumps(
                     list(loop_skills), ensure_ascii=False
                 ),
-                "transfer_loop_protection_presets": json.dumps(
-                    list(loop_presets), ensure_ascii=False
-                ),
+                **updates,
             }
         )
 
@@ -654,12 +697,16 @@ class TransferPage(QWidget):
         ):
             return ""
         if not all(key in settings for key in keys) or not all(
-            key in loop for key in ("skills", "presets")
+            key in loop for key in ("skills", "projects")
         ):
             return ""
         scope = {key: settings[key] for key in keys}
         scope["loop_protection_skills"] = loop["skills"]
-        scope["loop_protection_presets"] = loop["presets"]
+        scope["loop_protection_projects"] = protected_signature(loop["projects"])
+        if "competitive_utility_floor" not in settings:
+            return ""
+        scope["loop_skill_carrier_scope"] = str(loop.get("skill_carrier_scope") or DEFAULT_SKILL_SCOPE)
+        scope["competitive_utility_floor"] = float(settings["competitive_utility_floor"])
         # Legacy generic and Team Trials scopes repeated the permanent baseline.
         signatures = set()
         for context in payload.get("contexts") or []:
@@ -727,35 +774,55 @@ class TransferPage(QWidget):
         limit_row.addStretch(1)
         layout.addLayout(limit_row)
 
-        preset_label = QLabel(t("Packages de boucle par style"))
-        preset_label.setWordWrap(True)
-        preset_label.setToolTip(t(
-            "Packages de White Sparks (indépendants des profils de course)"
-        ) + "\n\n" + t(
-            "Chaque preset protège les deux meilleures branches de son package et conserve le meilleur porteur de chaque spark si nécessaire."
+        floor_label = QLabel(t("Exigence pour garder une copie en course"))
+        floor_combo = ThemedComboBox()
+        for value, text in UTILITY_FLOOR_CHOICES.items():
+            floor_combo.addItem(t(text), value)
+        floor_combo.setCurrentIndex(max(0, floor_combo.findData(current["competitive_utility_floor"])))
+        floor_hint = QLabel()
+        floor_hint.setWordWrap(True)
+        floor_hint.setProperty("muted", True)
+
+        def describe_floor(_index: int = 0) -> None:
+            floor_hint.setText(t(UTILITY_FLOOR_HINTS[float(floor_combo.currentData())]))
+
+        floor_combo.currentIndexChanged.connect(describe_floor)
+        describe_floor()
+        floor_combo.setToolTip(t(
+            "Une copie n’est gardée pour un rôle de course que si elle y est assez proche de la meilleure copie de la box."
         ))
-        layout.addWidget(preset_label)
-        preset_checks: dict[str, QCheckBox] = {}
-        preset_row = QHBoxLayout()
-        for key in ("front", "pace", "late", "end"):
-            checkbox = QCheckBox(t(key.title()))
-            checkbox.setChecked(key in set(current.get("loop_protection_presets") or []))
-            checkbox.setToolTip(preset_label.toolTip())
-            preset_checks[key] = checkbox
-            preset_row.addWidget(checkbox)
-        preset_row.addStretch(1)
-        layout.addLayout(preset_row)
-        describe_control(preset_label, preset_label.text(), preset_label.toolTip())
-        for checkbox in preset_checks.values():
-            describe_control(checkbox, checkbox.text(), checkbox.toolTip())
+        label_control(floor_label, floor_combo, floor_combo.toolTip())
+        layout.addWidget(floor_label)
+        layout.addWidget(floor_combo)
+        layout.addWidget(floor_hint)
+
+        catalog = self._loop_skill_catalog()
+        projects_editor = LoopProjectsEditor(
+            self._configured_loop_protection()["projects"],
+            load_overrides(self.context.store),
+            catalog,
+            t,
+        )
+        layout.addWidget(projects_editor, 1)
+        scope_label = QLabel(t("Porteurs gardés pour chaque skill de loop"))
+        scope_combo = ThemedComboBox()
+        for value, text in SKILL_SCOPE_CHOICES.items():
+            scope_combo.addItem(t(text), value)
+        scope_combo.setCurrentIndex(max(0, scope_combo.findData(current["loop_skill_carrier_scope"])))
+        scope_combo.setToolTip(t(
+            "Le meilleur de chaque personnage, comme UmaLadder, est le plus sûr. "
+            "Les 2 meilleurs de la box suffisent à garder chaque skill en circulation et libèrent plus de copies."
+        ))
+        label_control(scope_label, scope_combo, scope_combo.toolTip())
+        layout.addWidget(scope_label)
+        layout.addWidget(scope_combo)
         individual_label = QLabel(t("Sparks à protéger individuellement"))
         individual_label.setWordWrap(True)
         individual_label.setToolTip(t(
-            "Choisis des White Sparks une par une. Elles sont protégées en plus des packages cochés ci-dessus."
+            "Choisis des White Sparks une par une. Elles sont protégées en plus des projets cochés ci-dessus."
         ))
         layout.addWidget(individual_label)
         describe_control(individual_label, individual_label.text(), individual_label.toolTip())
-        catalog = self._loop_skill_catalog()
         catalog_by_name: dict[str, dict[str, Any]] = {}
         catalog_by_key: dict[str, dict[str, Any]] = {}
         for group in catalog:
@@ -858,9 +925,9 @@ class TransferPage(QWidget):
             "include_team_trials": False,
             "include_generic_profiles": current["include_generic_profiles"],
             "loop_protection_skills": selected_loop_skills,
-            "loop_protection_presets": [
-                key for key, checkbox in preset_checks.items() if checkbox.isChecked()
-            ],
+            "loop_project_overrides": projects_editor.overrides(),
+            "loop_skill_carrier_scope": str(scope_combo.currentData() or DEFAULT_SKILL_SCOPE),
+            "competitive_utility_floor": float(floor_combo.currentData()),
         })
         self._refresh_freshness()
 
@@ -1376,7 +1443,9 @@ class TransferPage(QWidget):
             include_team_trials=bool(scope["include_team_trials"]),
             include_generic_profiles=bool(scope["include_generic_profiles"]),
             loop_protection_skills=tuple(scope["loop_protection_skills"]),
-            loop_protection_presets=tuple(scope["loop_protection_presets"]),
+            loop_protection_projects=self._loop_projects(),
+            loop_skill_carrier_scope=str(scope["loop_skill_carrier_scope"]),
+            competitive_utility_floor=float(scope["competitive_utility_floor"]),
         )
         self.task_requested.emit(
             ProcessTask(partial(run_transfer_analysis, request)),

@@ -132,7 +132,7 @@ def test_empty_search_can_be_cleared_without_losing_records(app_context):
 
 @pytest.mark.parametrize("changed", [None, "analysis_mode", "include_upcoming_cm_context",
     "upcoming_cm_limit", "include_team_trials", "include_generic_profiles",
-    "loop_protection_skills", "loop_protection_presets"])
+    "loop_protection_skills", "loop_protection_projects"])
 def test_loaded_report_keeps_its_saved_scope(app_context, changed):
     _, context = app_context
     page = TransferPage(context)
@@ -144,16 +144,20 @@ def test_loaded_report_keeps_its_saved_scope(app_context, changed):
         saved[changed] = int(scope[changed]) + 1
     elif changed == "loop_protection_skills":
         saved[changed] = ["groundwork"]
-    elif changed == "loop_protection_presets":
-        saved[changed] = ["front"]
+    elif changed == "loop_protection_projects":
+        saved[changed] = {"mine": {"needed": ["groundwork"], "nice": []}}
     elif changed:
         saved[changed] = not scope[changed]
     settings = {key: value for key, value in saved.items() if not key.startswith("loop_")}
     settings["competitive_calendar"] = {"scope_version": 1}
     settings["loop_protection"] = {
-        "skills": saved["loop_protection_skills"], "presets": saved["loop_protection_presets"],
+        "skills": saved["loop_protection_skills"],
+        "projects": {
+            key: {"label": key, "protect": True, **lists}
+            for key, lists in saved["loop_protection_projects"].items()
+        },
     }
-    payload = {"metadata": {"format_version": 14}, "settings": settings, "records": [{
+    payload = {"metadata": {"format_version": 15}, "settings": settings, "records": [{
         "trained_chara_id": 1, "status": "keep",
         "transfer_reason": {"code": "last_copy", "roles": []},
     }]}
@@ -171,7 +175,7 @@ def test_loaded_scope_with_duplicate_generic_profiles_requires_rerun(app_context
     scope = page._scope_values()
     settings = {key: value for key, value in scope.items() if not key.startswith("loop_")}
     settings["competitive_calendar"] = {"scope_version": 1}
-    settings["loop_protection"] = {"skills": [], "presets": []}
+    settings["loop_protection"] = {"skills": [], "projects": {}}
     profile = {"surface": "turf", "distance": "mile", "style": "front_runner"}
     assert page._loaded_scope_fingerprint({"settings": settings, "contexts": [
         {**profile, "scope": "permanent"}, {**profile, "scope": "generic"},
@@ -189,7 +193,7 @@ def test_loaded_unconditional_dirt_event_distance_requires_rerun(app_context, di
     scope = page._scope_values()
     settings = {key: value for key, value in scope.items() if not key.startswith("loop_")}
     settings["competitive_calendar"] = {"scope_version": 1}
-    settings["loop_protection"] = {"skills": [], "presets": []}
+    settings["loop_protection"] = {"skills": [], "projects": {}}
     profile = {"surface": "dirt", "distance": distance, "style": "front_runner"}
     assert page._loaded_scope_fingerprint({"settings": settings, "contexts": [profile]}) == ""
     assert page._loaded_scope_fingerprint({"settings": settings, "contexts": [
@@ -203,7 +207,7 @@ def test_cm_only_report_requires_rerun_when_competitive_events_are_enabled(app_c
     page = TransferPage(context)
     settings = dict(page._scope_values())
     settings["include_upcoming_cm_context"] = True
-    settings["loop_protection"] = {"skills": [], "presets": []}
+    settings["loop_protection"] = {"skills": [], "projects": {}}
     assert page._loaded_scope_fingerprint({"settings": settings}) == ""
     page.close()
 

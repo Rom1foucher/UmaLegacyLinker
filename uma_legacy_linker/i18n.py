@@ -11,9 +11,51 @@ LANGUAGE_LABELS = {"fr": "Français", "en": "English"}
 # the source key makes the migration non-invasive while still centralising every
 # translation in one module. New UI text should be added here before use.
 EXACT_EN: dict[str, str] = {
-    "Packages de boucle par style": "Loop packages by style",
+    "Projets de loop protégés": "Protected loop projects",
+    "Prudent (0,78)": "Cautious (0.78)",
+    "Strict (0,90) — par défaut": "Strict (0.90) — default",
+    "Garde toute copie meilleure de son costume pour un rôle, même nettement derrière la meilleure de la box. Le plus sûr ; risque : beaucoup de copies moyennes gardées.": "Keeps any copy that is its costume’s best for a role, even well behind the box’s best. Safest; risk: many average copies kept.",
+    "Ne garde pour la course que les copies proches de la meilleure de la box. Libère le plus ; risque : perdre une copie utile pour un rôle rare, vérifie les propositions.": "Keeps for racing only copies close to the box’s best. Frees the most; risk: losing a copy useful for a rare role, check the proposals.",
+    "Meilleur de chaque personnage (comme UmaLadder) — par défaut": "Each character’s best (like UmaLadder) — default",
+    "2 meilleurs de la box — libère plus de copies": "Box’s 2 best — frees more copies",
+    "Le meilleur de chaque personnage, comme UmaLadder, est le plus sûr. Les 2 meilleurs de la box suffisent à garder chaque skill en circulation et libèrent plus de copies.": "Each character’s best, like UmaLadder, is the safest. The box’s 2 best are enough to keep each skill in circulation and free more copies.",
+    "Exigence pour garder une copie en course": "Requirement to keep a copy for racing",
+    "Intermédiaire (0,85)": "Balanced (0.85)",
+    "Compromis : écarte les copies loin derrière la meilleure de la box. Risque : quelques copies moyennes restent.": "Compromise: drops copies far behind the box’s best. Risk: a few average copies remain.",
+    "Une copie n’est gardée pour un rôle de course que si elle y est assez proche de la meilleure copie de la box.": "A copy is only kept for a racing role when it is close enough to the box’s best copy for that role.",
+    "Porteurs gardés pour chaque skill de loop": "Carriers kept for each loop skill",
+    "Chaque projet coché garde ses meilleures lignées, la meilleure lignée de chaque personnage et les deux meilleurs porteurs de chaque skill needed. Un transfert n’est « sûr » que si le remplaçant porte le loop au moins aussi bien.": "Each checked project keeps its best lineages, each character’s best lineage and the two best carriers of every needed skill. A transfer is only “safe” when the replacement carries the loop at least as well.",
+    "Choisis des White Sparks une par une. Elles sont protégées en plus des projets cochés ci-dessus.": "Pick White Sparks one by one. They are protected in addition to the projects checked above.",
+    "Modifier…": "Edit…",
+    "Nouveau…": "New…",
+    "Dupliquer": "Duplicate",
+    "Supprimer": "Delete",
+    "UmaLadder": "UmaLadder",
+    "Perso": "Custom",
+    "{name} (copie)": "{name} (copy)",
+    "Projet de loop": "Loop project",
+    "Nom": "Name",
+    "Needed : les skills que tu veux faire passer de génération en génération. Nice : des bonus, qui ne départagent qu’à égalité.": "Needed: the skills you want to pass down generation after generation. Nice: bonuses, only used to break ties.",
+    "Needed": "Needed",
+    "Nice": "Nice",
+    "aucun porteur dans la box": "no carrier in the box",
+    "Enregistrer": "Save",
+    "Rétablir le preset": "Restore preset",
+    "Revenir aux listes du preset UmaLadder.": "Go back to the UmaLadder preset lists.",
+    "Donne un nom au projet.": "Give the project a name.",
+    "Ajoute au moins un skill needed.": "Add at least one needed skill.",
+    "Un skill ne peut pas être à la fois needed et nice.": "A skill cannot be both needed and nice.",
+    "Aucun projet de loop protégé": "No protected loop project",
+    "Loop protégés : {projects}": "Protected loops: {projects}",
+    "Loop {project} : {skill}": "Loop {project}: {skill}",
+    "Loop {project} {looped}/{direct}": "Loop {project} {looped}/{direct}",
+    "Loop {project} : {ordinal}ᵉ meilleure lignée de la box ({looped} loopés, {direct} en propre).": "Loop {project}: #{ordinal} best lineage in the box ({looped} looped, {direct} own).",
+    "Loop {project} : meilleure lignée de ce personnage ({looped} loopés, {direct} en propre).": "Loop {project}: this character’s best lineage ({looped} looped, {direct} own).",
+    "Loop {project} : {ordinal}ᵉ meilleur porteur de {skill} de la box ({carriers}/3 porteurs).": "Loop {project}: #{ordinal} carrier of {skill} in the box ({carriers}/3 carriers).",
+    "Loop {project} : {skill} n’est porté en propre que par {count} copie(s).": "Loop {project}: only {count} copy(ies) carry {skill} themselves.",
+    "Perte loop : {skills}.": "Loop loss: {skills}.",
+    "Loop couvert par {scores}.": "Loop covered by {scores}.",
     "Sparks à protéger individuellement": "Sparks to protect individually",
-    "Choisis des White Sparks une par une. Elles sont protégées en plus des packages cochés ci-dessus.": "Select individual White Sparks. They are protected in addition to the packages checked above.",
     "Inclure les prochains événements compétitifs": "Include upcoming competitive events",
     "événements max.": "events max.",
     "Ajoute les prochaines CM et LoH, triées par date, dans une limite commune. Les dates prévisionnelles restent signalées comme estimées.": "Add upcoming CMs and LoHs in date order, with one shared limit. Forecast dates remain marked as estimated.",
@@ -25,9 +67,7 @@ EXACT_EN: dict[str, str] = {
     "Historique des analyses et dossier des rapports.": "Analysis history and report folder.",
     "Socle par défaut : Turf (Sprint, Mile, Medium, Long) et Dirt (Sprint, Mile). Dirt Medium et Long sont réservés aux profils d’événement.": "Default baseline: Turf (Sprint, Mile, Medium, Long) and Dirt (Sprint, Mile). Dirt Medium and Long are reserved for event profiles.",
     "Rapide : Front, Pace, Late. Exhaustif : les quatre styles, dont End.": "Fast: Front, Pace, Late. Exhaustive: all four styles, including End.",
-    "Packages de White Sparks (indépendants des profils de course)": "White Spark packages (independent of race profiles)",
     "Protection des boucles White": "White loop protection",
-    "Chaque preset protège les deux meilleures branches de son package et conserve le meilleur porteur de chaque spark si nécessaire.": "Each preset protects the two strongest branches for its package and retains the best carrier of each Spark when needed.",
     "Boucle {preset} {score}/{maximum}": "{preset} loop {score}/{maximum}",
     "Seule source {skill} ({presence}/3)": "Only source for {skill} ({presence}/3)",
     "Meilleur porteur {skill} ({presence}/3)": "Best carrier for {skill} ({presence}/3)",
@@ -386,7 +426,6 @@ EXACT_EN.update({
 })
 
 EXACT_EN.update({
-    "Seule source de {skill} dans la collection.": "Only source of {skill} in the collection.",
     "Préserve {skill} dans sa branche.": "Preserves {skill} in its branch.",
 })
 
@@ -415,7 +454,6 @@ EXACT_EN.update({
     "Elle préserve un rôle que l’autre copie ne couvre pas.": "It preserves a role the other copy does not cover.",
     "Sans la protection : remplacée par {score}.": "Without protection: replaced by {score}.",
     "Les pastilles comptent les porteurs du skill dans chaque branche.": "Dots count the carriers of each skill in the branch.",
-    "Branche {preset} : {count} présences sur {maximum}.": "{preset} branch: {count} presences out of {maximum}.",
 })
 
 EXACT_EN.update({
@@ -756,8 +794,6 @@ FRAGMENTS_EN: dict[str, str] = {
     "transfer_helper.spark_protection.support_hint_count_overrides doit associer chaque catalog_key à un entier positif ou nul.": "transfer_helper.spark_protection.support_hint_count_overrides must map each catalog_key to a non-negative integer.",
     "transfer_helper.spark_protection.important_packages doit être une liste.": "transfer_helper.spark_protection.important_packages must be a list.",
     "transfer_helper.loop_protection.skills doit être une liste de catalog_key distinctes.": "transfer_helper.loop_protection.skills must be a list of distinct catalog_key values.",
-    "transfer_helper.loop_protection.presets doit être une liste distincte parmi front, pace, late et end.": "transfer_helper.loop_protection.presets must be a distinct list from front, pace, late, and end.",
-    "transfer_helper.loop_protection.preset_skills doit définir common, front, pace, late et end.": "transfer_helper.loop_protection.preset_skills must define common, front, pace, late, and end.",
     "Le profil de priorités white doit être un objet JSON.": "The white priority profile must be a JSON object.",
     " doit être positif ou nul.": " must be non-negative.",
     "skills doit être un objet JSON indexé par catalog_key.": "skills must be a JSON object indexed by catalog_key.",
@@ -1185,7 +1221,10 @@ SCORING_LABELS_EN: dict[str, str] = {
     "grandparent_weights": "Transfer own-GP weights",
     "loop_protection": "White loop protection",
     "carriers_per_skill": "Carriers retained per skill",
-    "preset_skills": "Skills included in each preset",
+    "frontier_copies": "Best lineages kept per loop project",
+    "rare_direct_carriers": "Rare skill: direct carriers threshold",
+    "skill_carriers": "Best carriers kept per loop skill",
+    "skill_carrier_scope": "Where loop skill carriers are ranked",
     "build_defining_skill_keys": "Explicit build-defining skills",
     "preserve_local_g1_pair_support": "Preserve local G1 pairs",
 
@@ -1384,7 +1423,10 @@ SCORING_LABELS_FR: dict[str, str] = {
     "grandparent_weights": "Poids propres du GP du Transfer Helper",
     "loop_protection": "Protection des boucles White",
     "carriers_per_skill": "Porteurs conservés par skill",
-    "preset_skills": "Skills incluses dans chaque preset",
+    "frontier_copies": "Meilleures lignées gardées par projet de loop",
+    "rare_direct_carriers": "Skill rare : seuil de porteurs en propre",
+    "skill_carriers": "Meilleurs porteurs gardés par skill de loop",
+    "skill_carrier_scope": "Classement des porteurs de skill de loop",
     "build_defining_skill_keys": "Skills build-defining explicites",
     "preserve_local_g1_pair_support": "Préserver les paires G1 locales",
 
@@ -1932,6 +1974,17 @@ FRAGMENTS_EN.update({
     " · score des départs A/B": " · A/B starting-rank score",
 })
 
+FRAGMENTS_EN.update({
+    " doit être un objet JSON nommé.": " must be a named JSON object.",
+    ".label doit être un texte non vide.": ".label must be a non-empty text.",
+    " doit être une liste de catalog_key distinctes (needed : 1 à 10, nice : 0 à 10).": " must be a list of distinct catalog_key values (needed: 1 to 10, nice: 0 to 10).",
+    "un skill ne peut pas être à la fois needed et nice.": "a skill cannot be both needed and nice.",
+})
+
+FRAGMENTS_EN.update({
+    "transfer_helper.loop_protection.skill_carrier_scope doit valoir 'box' ou 'character'.": "transfer_helper.loop_protection.skill_carrier_scope must be 'box' or 'character'.",
+})
+
 _FRAGMENTS_EN_PATTERN = re.compile(
     "|".join(re.escape(source) for source in sorted(FRAGMENTS_EN, key=len, reverse=True))
 )
@@ -2125,6 +2178,33 @@ def profile_label(kind: str, code: str, language: str) -> str:
     if code not in options:
         code = next(iter(options))
     return options[code][language]
+
+
+def context_display_label(context: dict[str, Any], language: str) -> str:
+    """Race first, event second: "Turf · Long · Late Surger · CM24 Aries Cup (Kyoto Turf 3200 m)".
+
+    Game terms stay in English in every language. A permanent context ends
+    with "Permanent"; an event keeps its edition, cup and course.
+    """
+    axes = [
+        profile_label(kind, str(context[kind]), language)
+        for kind in ("surface", "distance", "style")
+        if context.get(kind) in PROFILE_OPTIONS[kind]
+    ]
+    if context.get("course_key"):
+        head = str(context.get("profile") or context.get("label") or "").split(" · ")[0]
+        parts = [part.strip() for part in head.split("—") if part.strip()]
+        if len(parts) >= 3:
+            event = f"{parts[0]} {' '.join(parts[1:-1])} ({parts[-1]})"
+        elif len(parts) == 2:
+            event = f"{parts[0]} ({parts[1]})"
+        else:
+            event = head
+    else:
+        event = translate_text("Permanent", language)
+    if not axes:
+        return event or str(context.get("context_key") or "—")
+    return " · ".join([*axes, event] if event else axes)
 
 
 def profile_code(kind: str, display_or_code: str) -> str:

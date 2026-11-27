@@ -75,13 +75,9 @@ def format_reason_label(row: dict[str, Any], t: Translator, language: str,
         return (t("Porte {subject}").replace("{subject}", subject)
                 if subject and len(subject.split()) <= 4 else t("Porte un atout"))
     if code == "loop_carrier":
-        packages = reason.get("loop_packages") or []
-        if packages:
-            package = packages[0]
-            return t("Boucle {preset} {score}/{maximum}").replace(
-                "{preset}", str(package.get("preset") or "").title()).replace(
-                "{score}", str(package.get("score") or 0)).replace(
-                "{maximum}", str(package.get("maximum") or 0))
+        projects = reason.get("loop_projects") or []
+        if projects:
+            return loop_project_label(projects[0], t)
         return t("Porte une boucle")
     if code == "last_copy":
         return t("Dernière copie")
@@ -105,3 +101,58 @@ def role_tooltip(role: dict[str, Any], t: Translator, language: str,
                for key in role.get("contexts") or []]
     details = list(dict.fromkeys(value for value in details if value))
     return chr(10).join([format_role_label(role, t, language, comparison_model), *details])
+
+
+def loop_project_short_name(entry: dict[str, Any]) -> str:
+    """"Late" from "Late · Late Surger"; user project names are kept whole."""
+    return str(entry.get("project_label") or entry.get("project") or "").split(" · ")[0]
+
+
+def loop_project_label(entry: dict[str, Any], t: Translator) -> str:
+    """Short list label for a loop-project retention reason."""
+    project = loop_project_short_name(entry)
+    rule = entry.get("rule")
+    if rule in {"skill", "rare"} and entry.get("skill_name"):
+        return t("Loop {project} : {skill}").replace("{project}", project).replace(
+            "{skill}", str(entry.get("skill_name")))
+    return t("Loop {project} {looped}/{direct}").replace("{project}", project).replace(
+        "{looped}", str(entry.get("looped") or 0)).replace("{direct}", str(entry.get("direct") or 0))
+
+
+def loop_project_sentence(entry: dict[str, Any], t: Translator) -> str:
+    """One explanatory sentence for the comparison panel."""
+    project = loop_project_short_name(entry)
+    looped, direct = entry.get("looped") or 0, entry.get("direct") or 0
+    rule = entry.get("rule")
+    if rule == "frontier":
+        return t("Loop {project} : {ordinal}ᵉ meilleure lignée de la box ({looped} loopés, {direct} en propre).").format(
+            project=project, ordinal=entry.get("ordinal") or 1, looped=looped, direct=direct)
+    if rule == "character":
+        return t("Loop {project} : meilleure lignée de ce personnage ({looped} loopés, {direct} en propre).").format(
+            project=project, looped=looped, direct=direct)
+    if rule == "skill":
+        return t("Loop {project} : {ordinal}ᵉ meilleur porteur de {skill} de la box ({carriers}/3 porteurs).").format(
+            project=project, ordinal=entry.get("ordinal") or 1, skill=entry.get("skill_name") or "",
+            carriers=entry.get("carriers") or 0)
+    if rule == "rare":
+        return t("Loop {project} : {skill} n’est porté en propre que par {count} copie(s).").format(
+            project=project, skill=entry.get("skill_name") or "", count=entry.get("direct_carrier_count") or 0)
+    return loop_project_label(entry, t)
+
+
+def loop_coverage_sentence(coverage: dict[str, Any] | None, t: Translator) -> str:
+    """Who keeps this copy's loop when it is transferred, or what is lost."""
+    if not coverage:
+        return ""
+    losses = coverage.get("losses") or []
+    if losses:
+        parts = [
+            f"{loss.get('skill_name') or loss.get('skill_key')} {loss.get('before')}/3 → {loss.get('after')}/3"
+            for loss in losses
+        ]
+        return t("Perte loop : {skills}.").format(skills=", ".join(parts))
+    refs = coverage.get("covered_by") or []
+    if refs:
+        scores = " + ".join(format_rank_score(ref.get("rank_score")) for ref in refs)
+        return t("Loop couvert par {scores}.").format(scores=scores)
+    return ""

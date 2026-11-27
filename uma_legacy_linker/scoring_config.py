@@ -166,6 +166,14 @@ def migrate_scoring_overrides(
         if isinstance(partial, dict):
             partial.pop("future_grandparent", None)
 
+    transfer_overrides = migrated.get("transfer_helper")
+    if isinstance(transfer_overrides, dict) and isinstance(
+        transfer_overrides.get("loop_protection"), dict
+    ):
+        transfer_overrides["loop_protection"] = migrate_loop_presets(
+            transfer_overrides["loop_protection"]
+        )
+
     if not isinstance(override_modes, dict):
         return migrated
     legacy = override_modes.get("parent_final")
@@ -697,31 +705,7 @@ def validate_scoring_config(config: dict[str, Any]) -> None:
         raise ScoringConfigError(
             "transfer_helper.loop_protection.carriers_per_skill doit être un entier strictement positif."
         )
-    valid_loop_presets = {"front", "pace", "late", "end"}
-    loop_presets = loop_protection.get("presets")
-    if (
-        not isinstance(loop_presets, list)
-        or any(not isinstance(preset, str) or preset not in valid_loop_presets for preset in loop_presets)
-        or len(set(loop_presets)) != len(loop_presets)
-    ):
-        raise ScoringConfigError(
-            "transfer_helper.loop_protection.presets doit être une liste distincte parmi front, pace, late et end."
-        )
-    preset_skills = _require_dict(config, ("transfer_helper", "loop_protection", "preset_skills"))
-    required_preset_keys = {"common", *valid_loop_presets}
-    if set(preset_skills) != required_preset_keys:
-        raise ScoringConfigError(
-            "transfer_helper.loop_protection.preset_skills doit définir common, front, pace, late et end."
-        )
-    for preset, skills in preset_skills.items():
-        if (
-            not isinstance(skills, list)
-            or any(not isinstance(skill, str) or not skill.strip() for skill in skills)
-            or len(set(skills)) != len(skills)
-        ):
-            raise ScoringConfigError(
-                f"transfer_helper.loop_protection.preset_skills.{preset} doit être une liste de catalog_key distinctes."
-            )
+    _validate_loop_projects(loop_protection)
 
     spark_protection = _require_dict(
         config, ("transfer_helper", "spark_protection")
@@ -982,3 +966,75 @@ def materialize_effective_scoring_config(
 ) -> Path:
     _default, _overrides, effective = load_effective_scoring_config(default_path, override_path)
     return write_json_object(destination, effective)
+
+
+LOOP_SKILL_CARRIER_SCOPES = ("box", "character")
+
+LEGACY_LOOP_PRESET_PROJECTS = {
+    "front": "umaladder_front",
+    "pace": "umaladder_pace",
+    "late": "umaladder_late",
+    "end": "umaladder_end",
+}
+
+
+def _validate_loop_projects(loop_protection: dict[str, Any]) -> None:
+    for key in ("frontier_copies", "skill_carriers", "rare_direct_carriers"):
+        value = loop_protection.get(key)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ScoringConfigError(
+                f"transfer_helper.loop_protection.{key} doit être un entier positif ou nul."
+            )
+    if loop_protection.get("skill_carrier_scope", "character") not in LOOP_SKILL_CARRIER_SCOPES:
+        raise ScoringConfigError(
+            "transfer_helper.loop_protection.skill_carrier_scope doit valoir 'box' ou 'character'."
+        )
+    projects = loop_protection.get("projects")
+    if not isinstance(projects, dict):
+        raise ScoringConfigError(
+            "transfer_helper.loop_protection.projects doit être un objet JSON."
+        )
+    for key, project in projects.items():
+        where = f"transfer_helper.loop_protection.projects.{key}"
+        if not isinstance(key, str) or not key.strip() or not isinstance(project, dict):
+            raise ScoringConfigError(f"{where} doit être un objet JSON nommé.")
+        if not isinstance(project.get("label"), str) or not project["label"].strip():
+            raise ScoringConfigError(f"{where}.label doit être un texte non vide.")
+        for flag in ("protect", "builtin"):
+            if flag in project and not isinstance(project[flag], bool):
+                raise ScoringConfigError(f"{where}.{flag} doit valoir true ou false.")
+        lists = {}
+        for list_key, minimum, maximum in (("needed", 1, 10), ("nice", 0, 10)):
+            values = project.get(list_key, [])
+            if (
+                not isinstance(values, list)
+                or any(not isinstance(value, str) or not value.strip() for value in values)
+                or len(set(values)) != len(values)
+                or not minimum <= len(values) <= maximum
+            ):
+                raise ScoringConfigError(
+                    f"{where}.{list_key} doit être une liste de catalog_key distinctes "
+                    "(needed : 1 à 10, nice : 0 à 10)."
+                )
+            lists[list_key] = set(values)
+        if lists["needed"] & lists["nice"]:
+            raise ScoringConfigError(
+                f"{where} : un skill ne peut pas être à la fois needed et nice."
+            )
+
+
+def migrate_loop_presets(loop_protection: dict[str, Any]) -> dict[str, Any]:
+    """Convert the pre-project ``presets`` list into project protect flags."""
+    migrated = copy.deepcopy(loop_protection)
+    legacy = migrated.pop("presets", None)
+    migrated.pop("preset_skills", None)
+    if isinstance(legacy, list):
+        projects = migrated.setdefault("projects", {})
+        if isinstance(projects, dict):
+            for preset in legacy:
+                project_key = LEGACY_LOOP_PRESET_PROJECTS.get(str(preset))
+                if project_key:
+                    entry = projects.setdefault(project_key, {})
+                    if isinstance(entry, dict):
+                        entry["protect"] = True
+    return migrated

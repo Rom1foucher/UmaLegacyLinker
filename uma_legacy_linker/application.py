@@ -29,6 +29,7 @@ from uma_legacy_linker.scoring_config import (
     ScoringConfigError,
     deep_merge,
     materialize_effective_scoring_config,
+    migrate_loop_presets,
     read_json_object,
     validate_scoring_config,
     validate_skill_priorities_config,
@@ -295,6 +296,11 @@ class TransferRequest:
     active_loop_ids: tuple[int, ...] = ()
     loop_protection_skills: tuple[str, ...] | None = None
     loop_protection_presets: tuple[str, ...] | None = None
+    # Project overrides keyed by project key, deep-merged over the defaults:
+    # partial entries for built-in UmaLadder presets, full ones for user projects.
+    loop_protection_projects: dict[str, dict[str, Any]] | None = None
+    loop_skill_carrier_scope: str | None = None
+    competitive_utility_floor: float | None = None
 
 
 @dataclass(frozen=True)
@@ -629,16 +635,33 @@ def run_transfer_analysis(
             "include_generic_profiles": request.include_generic_profiles,
         }
     )
+    if request.competitive_utility_floor is not None:
+        helper_config["competitive_utility_floor"] = float(request.competitive_utility_floor)
+    if request.loop_skill_carrier_scope is not None:
+        loop_protection = helper_config.setdefault("loop_protection", {})
+        if isinstance(loop_protection, dict):
+            loop_protection["skill_carrier_scope"] = request.loop_skill_carrier_scope
     if request.loop_protection_skills is not None:
         loop_protection = helper_config.setdefault("loop_protection", {})
         if not isinstance(loop_protection, dict):
             raise ScoringConfigError("transfer_helper.loop_protection doit être un objet JSON.")
         loop_protection["skills"] = list(request.loop_protection_skills)
-    if request.loop_protection_presets is not None:
+    if request.loop_protection_presets is not None or request.loop_protection_projects is not None:
         loop_protection = helper_config.setdefault("loop_protection", {})
         if not isinstance(loop_protection, dict):
             raise ScoringConfigError("transfer_helper.loop_protection doit être un objet JSON.")
-        loop_protection["presets"] = list(request.loop_protection_presets)
+        if request.loop_protection_presets is not None:
+            # Legacy UI setting: the listed presets are protected, the others not.
+            for project in (loop_protection.get("projects") or {}).values():
+                if isinstance(project, dict) and project.get("builtin"):
+                    project["protect"] = False
+            loop_protection["presets"] = list(request.loop_protection_presets)
+            loop_protection.update(migrate_loop_presets(loop_protection))
+            loop_protection.pop("presets", None)
+        if request.loop_protection_projects is not None:
+            loop_protection["projects"] = deep_merge(
+                loop_protection.get("projects") or {}, request.loop_protection_projects
+            )
     validate_scoring_config(scoring_payload)
     scoring_config = write_json_object(scoring_config, scoring_payload)
     skill_priorities = _materialize_skill_priorities(

@@ -5,6 +5,50 @@ from typing import Any, Iterable
 from uma_legacy_linker.transfer_portfolio import minimum_portfolio
 
 
+
+LOOP_REQUIREMENT_KINDS = frozenset({"loop_skill", "loop_project"})
+LOOP_RULE_ORDER = {"frontier": 0, "rare": 1, "skill": 2, "character": 3}
+
+
+def _loop_project_entries(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    entries = []
+    for item in items:
+        if item.get("kind") != "loop_project":
+            continue
+        level = item.get("level") or {}
+        entries.append({
+            "label": str(item.get("label") or ""),
+            "project": str(item.get("project_key") or ""),
+            "project_label": str(item.get("project_label") or ""),
+            "rule": str(item.get("rule") or ""),
+            "skill_name": str(item.get("skill_name") or ""),
+            "carriers": int(item.get("carriers") or 0),
+            "ordinal": int(item.get("ordinal") or 0),
+            "direct_carrier_count": int(item.get("direct_carrier_count") or 0),
+            "project_skills": list(item.get("project_skills") or []),
+            "looped": int(level.get("looped") or 0),
+            "direct": int(level.get("direct") or 0),
+            "maximum": int(level.get("maximum") or 0),
+            "already_retained_for_performance": bool(item.get("was_previously_selected")),
+        })
+    entries.sort(key=lambda entry: (
+        LOOP_RULE_ORDER.get(entry["rule"], 9), entry["ordinal"] or 99,
+        -entry["looped"], -entry["direct"], entry["label"].casefold(),
+    ))
+    return entries
+
+
+def _loop_skill_entries(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "label": str(item.get("label") or ""),
+            "presence_count": int(item.get("loop_presence_count") or 0),
+            "direct": bool(item.get("direct")),
+            "already_retained_for_performance": bool(item.get("was_previously_selected")),
+        }
+        for item in items if item.get("kind") == "loop_skill"
+    ]
+
 def _score(record: dict[str, Any]) -> float:
     try:
         return float(record.get("rank_score") or 0.0)
@@ -187,52 +231,17 @@ def _kept_reason(
             "more": max(0, len(assets) - 1),
         }
 
-    loop_items = sorted(
-        (item for item in required if item.get("kind") in {"loop_skill", "loop_preset", "loop_floor"}),
-        key=lambda item: (
-            0 if item.get("kind") == "loop_preset" else 1,
-            -int(item.get("package_score") or item.get("loop_presence_count") or 0),
-            -int(bool(item.get("direct"))),
-            str(item.get("label") or "").casefold(),
-        ),
-    )
+    loop_items = [item for item in required if item.get("kind") in LOOP_REQUIREMENT_KINDS]
     if loop_items:
+        projects = _loop_project_entries(loop_items)
+        skills = _loop_skill_entries(loop_items)
+        subject = (projects[0]["label"] if projects else skills[0]["label"]) if (projects or skills) else ""
         return {
             "code": "loop_carrier",
             "refs": [],
-            "subject": str(loop_items[0].get("label") or ""),
-            "loop_skills": [
-                {
-                    "label": str(item.get("label") or ""),
-                    "presence_count": int(item.get("loop_presence_count") or 0),
-                    "direct": bool(item.get("direct")),
-                    "already_retained_for_performance": bool(
-                        item.get("was_previously_selected")
-                    ),
-                }
-                for item in loop_items if item.get("kind") == "loop_skill"
-            ],
-            "loop_packages": [
-                {
-                    "label": str(item.get("label") or ""),
-                    "preset": str(item.get("preset_key") or ""),
-                    "score": int(item.get("package_score") or 0),
-                    "maximum": int(item.get("package_max") or 0),
-                    "already_retained_for_performance": bool(item.get("was_previously_selected")),
-                }
-                for item in loop_items if item.get("kind") == "loop_preset"
-            ],
-            "loop_floors": [
-                {
-                    "label": str(item.get("label") or ""),
-                    "skill_name": str(item.get("skill_name") or item.get("skill_key") or ""),
-                    "presence_count": int(item.get("loop_presence_count") or 0),
-                    "best_presence_count": int(item.get("best_presence_count") or 0),
-                    "sole_source": bool(item.get("sole_source")),
-                    "already_retained_for_performance": bool(item.get("was_previously_selected")),
-                }
-                for item in loop_items if item.get("kind") == "loop_floor"
-            ],
+            "subject": subject,
+            "loop_projects": projects,
+            "loop_skills": skills,
             "loop_count": len(loop_items),
             "more": max(0, len(loop_items) - 1),
         }
@@ -474,43 +483,14 @@ def build_transfer_reason(
         )
         loop_requirements = [
             item for item in record.get("portfolio_required_for") or []
-            if item.get("kind") in {"loop_skill", "loop_preset", "loop_floor"}
+            if item.get("kind") in LOOP_REQUIREMENT_KINDS
         ]
-        loop_skills = [
-            {
-                "label": str(item.get("label") or ""),
-                "presence_count": int(item.get("loop_presence_count") or 0),
-                "direct": bool(item.get("direct")),
-                "already_retained_for_performance": bool(item.get("was_previously_selected")),
-            }
-            for item in loop_requirements if item.get("kind") == "loop_skill"
-        ]
-        loop_packages = [
-            {
-                "label": str(item.get("label") or ""),
-                "preset": str(item.get("preset_key") or ""),
-                "score": int(item.get("package_score") or 0),
-                "maximum": int(item.get("package_max") or 0),
-                "already_retained_for_performance": bool(item.get("was_previously_selected")),
-            }
-            for item in loop_requirements if item.get("kind") == "loop_preset"
-        ]
-        loop_floors = [
-            {
-                "label": str(item.get("label") or ""),
-                "presence_count": int(item.get("loop_presence_count") or 0),
-                "best_presence_count": int(item.get("best_presence_count") or 0),
-                "sole_source": bool(item.get("sole_source")),
-                "already_retained_for_performance": bool(item.get("was_previously_selected")),
-            }
-            for item in loop_requirements if item.get("kind") == "loop_floor"
-        ]
+        loop_skills = _loop_skill_entries(loop_requirements)
+        loop_projects = _loop_project_entries(loop_requirements)
         if loop_skills:
             reason["loop_skills"] = loop_skills
-        if loop_packages:
-            reason["loop_packages"] = loop_packages
-        if loop_floors:
-            reason["loop_floors"] = loop_floors
+        if loop_projects:
+            reason["loop_projects"] = loop_projects
         return _with_roles(reason, candidate_index, group_indices, selected, requirements, records, regret_tolerance)
     if status == "review":
         return _with_roles({

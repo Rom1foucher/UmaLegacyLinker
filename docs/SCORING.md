@@ -557,6 +557,21 @@ coverage and generic multi-White packages cannot impose retention. Only the
 explicit `build_defining_skill_keys` list (default: `straight_descent`) may create
 conditional White protection, subject to contextual utility and source quality.
 
+**Loop projects** (`transfer_helper.loop_protection.projects`, see
+`docs/LOOP_PROTECTION_SPEC.md`) are the exception for White loops. Each
+protected project lists `needed` and `nice` White Sparks; the four UmaLadder
+presets are built in and users can add their own. A copy's loop level is read
+from the copy and its two parents only: needed skills carried by all three,
+needed skills carried by the copy itself, total carriers, own nice skills,
+own stars. "+" variants are not carriers. Per protected project the portfolio
+keeps the `frontier_copies` best lineages, each character's best lineage and
+best carrier of every needed skill (or, with `skill_carrier_scope = box`, only
+the box's `skill_carriers` best carriers), and every direct carrier of a needed skill
+carried directly by at most `rare_direct_carriers` copies. A strict
+(`safe_transfer`) replacement must also cover the copy's loop skill by skill;
+otherwise the copy can only be `recommended_transfer`, and `loop_coverage`
+names the retained same-character copies that cover its loop, or the loss.
+
 ### 12.3 Diagnostic verdicts and comparison
 
 **Equivalent in the model** requires an exhaustive same-target dominance witness

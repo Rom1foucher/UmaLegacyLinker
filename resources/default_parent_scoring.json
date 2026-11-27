@@ -381,7 +381,7 @@
     "description": "Collection-portfolio cleanup analysis. Exhaustive mode evaluates all Ace variants and styles by default, then minimizes the retained same-costume set subject to matched-Ace score regret and inheritance-asset coverage. Bounded exact search reports whether cardinality is proven optimal. Protected copies remain mandatory but receive a separate redundancy diagnostic. Upcoming CM and LoH profiles use the Global calendar and never replace the permanent safety baseline.",
     "analysis_mode": "exhaustive",
     "competitive_score_floor": 67.5,
-    "competitive_utility_floor": 0.78,
+    "competitive_utility_floor": 0.9,
     "portfolio_regret_tolerance": 1.0,
     "minimum_ace_aptitude_rank": 6,
     "include_permanent_archetypes": true,
@@ -391,17 +391,93 @@
     "include_team_trials": false,
     "include_generic_profiles": false,
     "loop_protection": {
-      "description": "Protect manually selected White Sparks independently and optionally protect complete style-loop packages. Package branches rank by lineage presences, direct skills, first-pass retention, stars and in-game score.",
+      "description": "Protect White Spark loop projects. Each protected project keeps its best lineages (frontier_copies), each character's best lineage, the collection's best carriers of every needed skill (skill_carriers), and every direct carrier of a rarely carried needed skill. A strict transfer also requires its replacement to cover the copy's loop skill by skill. See docs/LOOP_PROTECTION_SPEC.md.",
+      "projects": {
+        "umaladder_front": {
+          "label": "Front · Front Runner",
+          "builtin": true,
+          "protect": false,
+          "source": "UmaLadder community looping sheet",
+          "needed": [
+            "racing_spirit_stamina",
+            "dodging_danger",
+            "prudent_positioning",
+            "ignited_spirit_wit",
+            "groundwork",
+            "tail_held_high",
+            "firm_resolve",
+            "mad_dash",
+            "risky_business"
+          ],
+          "nice": []
+        },
+        "umaladder_pace": {
+          "label": "Pace · Pace Chaser",
+          "builtin": true,
+          "protect": false,
+          "source": "UmaLadder community looping sheet",
+          "needed": [
+            "racing_spirit_stamina",
+            "racing_spirit_power",
+            "uma_stan",
+            "nimble_navigator",
+            "tail_held_high",
+            "risky_business"
+          ],
+          "nice": [
+            "slipstream",
+            "playtime_s_over",
+            "head_on"
+          ]
+        },
+        "umaladder_late": {
+          "label": "Late · Late Surger",
+          "builtin": true,
+          "protect": false,
+          "source": "UmaLadder community looping sheet",
+          "needed": [
+            "racing_spirit_stamina",
+            "racing_spirit_power",
+            "uma_stan",
+            "nimble_navigator",
+            "pedal_to_the_metal",
+            "tail_held_high",
+            "risky_business",
+            "full_throttle"
+          ],
+          "nice": [
+            "slipstream",
+            "playtime_s_over",
+            "slick_surge",
+            "1_500_000_cc"
+          ]
+        },
+        "umaladder_end": {
+          "label": "End · End Closer",
+          "builtin": true,
+          "protect": false,
+          "source": "UmaLadder community looping sheet",
+          "needed": [
+            "racing_spirit_stamina",
+            "racing_spirit_power",
+            "uma_stan",
+            "nimble_navigator",
+            "tail_held_high",
+            "risky_business",
+            "straightaway_spurt"
+          ],
+          "nice": [
+            "slipstream",
+            "playtime_s_over"
+          ]
+        }
+      },
+      "frontier_copies": 2,
+      "skill_carriers": 2,
+      "skill_carrier_scope": "character",
+      "rare_direct_carriers": 2,
       "skills": [],
-      "carriers_per_skill": 2,
-      "presets": [],
-      "preset_skills": {
-        "common": ["racing_spirit_stamina"],
-        "front": ["groundwork", "prudent_positioning", "dodging_danger"],
-        "pace": ["groundwork", "nimble_navigator", "uma_stan"],
-        "late": ["uma_stan", "pedal_to_the_metal", "tail_held_high", "nimble_navigator"],
-        "end": ["uma_stan", "restraint", "tail_held_high", "nimble_navigator"]
-      }
+      "carriers_per_skill": 2
     },
     "dominance_tolerance": 0.0,
     "portfolio_node_budget": 50000,

@@ -7,7 +7,11 @@ import re
 from typing import Any, Callable
 
 from ui_qt.transfer_explanation import spark_duel
-from ui_qt.transfer_reason_text import format_reason_label
+from ui_qt.transfer_reason_text import (
+    format_reason_label,
+    loop_coverage_sentence,
+    loop_project_sentence,
+)
 from uma_legacy_linker.i18n import profile_label
 from uma_legacy_linker.transfer_comparison import factor_inventory
 from uma_legacy_linker.veteran_identity import format_rank_score
@@ -234,21 +238,20 @@ def _pins(candidate, reason, settings):
     requirements = (candidate.get("portfolio_required_for") or []) if code in {
         "carries_asset", "loop_carrier"} else reason.get("covered_requirements") or []
     names = []
-    packages = reason.get("loop_packages") or []
-    preset = packages[0].get("preset") if packages else None
+    projects = reason.get("loop_projects") or []
+    project = projects[0].get("project") if projects else None
     for item in requirements:
         kind = str(item.get("kind") or "")
         if kind in {"identity", "performance"} or (loop and not kind.startswith("loop_")):
             continue
-        if loop and kind == "loop_preset" and preset and item.get("preset_key") != preset:
+        if loop and kind == "loop_project" and project and item.get("project_key") != project:
+            continue
+        if kind == "loop_project" and item.get("rule") in {"frontier", "character"}:
+            names.extend(item.get("project_skills") or [])
             continue
         names.append(item.get("skill_name") or item.get("skill_key") or item.get("label") or "")
-        for skill in item.get("package_skills") or []:
-            names.append((skill.get("name") or skill.get("key") or "")
-                         if isinstance(skill, dict) else skill)
-    if loop and not packages:
-        names.extend(item.get("label", "") for key in ("loop_skills", "loop_floors")
-                     for item in reason.get(key) or [])
+    if loop and not projects:
+        names.extend(item.get("label", "") for item in reason.get("loop_skills") or [])
     if code == "carries_asset":
         names.append(reason.get("subject") or "")
     clean = []
@@ -543,25 +546,23 @@ def versus_model(candidate, records, comparison_model, settings, t: Callable, la
             sub = t("Sans la protection : remplacée par {score}.").format(score=score)
         elif code == "loop_carrier":
             sub = t("Les pastilles comptent les porteurs du skill dans chaque branche.")
-            packages = reason.get("loop_packages") or []
-            if packages:
-                package = packages[0]
-                sub = t("Branche {preset} : {count} présences sur {maximum}.").format(
-                    preset=str(package.get("preset") or "").title(), count=package.get("score", 0),
-                    maximum=package.get("maximum", 0))
+            projects = reason.get("loop_projects") or []
+            if projects:
+                sub = loop_project_sentence(projects[0], t)
             else:
-                skills = reason.get("loop_floors") or reason.get("loop_skills") or []
+                skills = reason.get("loop_skills") or []
                 if skills:
-                    skill = skills[0]
-                    template = ("Seule source de {skill} dans la collection." if skill.get("sole_source")
-                                else "Préserve {skill} dans sa branche.")
-                    sub = t(template).format(skill=skill.get("label") or skill.get("skill_name") or "")
+                    sub = t("Préserve {skill} dans sa branche.").format(
+                        skill=skills[0].get("label") or skills[0].get("skill_name") or "")
         if no_role_kept:
             costume = str(candidate.get("card_name") or candidate.get("uma_name") or t("Cette copie"))
             match = re.match(r"\[([^\]]+)\]", costume)
             costume = match.group(1) if match else costume
             sub = t("{costume} n’est compétitive dans aucun rôle de ta collection : une copie suffit, c’est celle-ci.").format(
                 costume=costume)
+        coverage = loop_coverage_sentence(reason.get("loop_coverage"), t)
+        if coverage:
+            sub = f"{sub} {coverage}".strip()
         opponents.append(Opponent(target, format_reason_label(
             target, t, language, comparison_model), cases, visible, identical,
             omitted, len(shown_f), boundary, sub, mode))

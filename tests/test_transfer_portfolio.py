@@ -7,7 +7,6 @@ from copy import deepcopy
 from uma_legacy_linker.transfer_portfolio import minimum_portfolio
 from uma_legacy_linker.transfer_helper import (
     _loop_protection_report,
-    _resolve_loop_presets,
     _solve_portfolio_group,
     _select_portfolio,
     classify_portfolio_records,
@@ -170,8 +169,9 @@ def test_loop_carriers_are_ranked_globally_and_added_as_singletons():
     loop_requirements = [
         item for item in requirements["group"].values() if item["kind"] == "loop_skill"
     ]
-    assert [next(iter(item["covered_by"])) for item in loop_requirements] == [2, 1]
-    assert {1, 2} <= chosen
+    # R5: a direct carrier passes before a higher lineage presence.
+    assert [next(iter(item["covered_by"])) for item in loop_requirements] == [2, 0]
+    assert {0, 2} <= chosen
     assert all(len(item["covered_by"]) == 1 for item in loop_requirements)
 
 
@@ -205,110 +205,3 @@ def test_loop_protection_report_counts_additional_copies_once():
     assert report["additional_retained_copy_count"] == 1
     assert report["skills_without_carriers"] == ["three"]
     assert len(report["selected_carriers"]["one"]) == 2
-
-
-def test_loop_presets_include_the_common_package():
-    presets = _resolve_loop_presets({
-        "presets": ["front", "late"],
-        "preset_skills": {
-            "common": ["stamina"],
-            "front": ["groundwork", "dodging_danger"],
-            "pace": ["groundwork", "nimble_navigator", "uma_stan"],
-            "late": ["uma_stan", "pedal_to_the_metal", "tail_held_high", "nimble_navigator"],
-            "end": ["uma_stan", "restraint", "tail_held_high", "nimble_navigator"],
-        },
-    })
-    assert presets["front"] == ["stamina", "groundwork", "dodging_danger"]
-    assert presets["late"] == [
-        "stamina", "uma_stan", "pedal_to_the_metal", "tail_held_high", "nimble_navigator"
-    ]
-
-
-def _loop_records(skills_by_index):
-    rows = [record(index + 1, [score]) for index, score in enumerate([90., 85., 70.])]
-    for index, skills in enumerate(skills_by_index):
-        rows[index]["rank_score"] = 1000 - index
-        rows[index]["_spark_heritage"] = {"skills": skills}
-    return rows
-
-
-def _select_with_front_loop(records):
-    veterans = [{"factors": {"by_type": {}}} for _ in records]
-    return _select_portfolio(
-        {"group": list(range(len(records)))}, records, veterans,
-        competitive_score_floor=67.5,
-        competitive_utility_floor=.78,
-        minimum_absolute_floor_ratio=.8,
-        regret_tolerance=2.5,
-        spark_protection_config={},
-        loop_protection_config={
-            "skills": [], "presets": ["front"],
-            "preset_skills": {"common": ["a"], "front": ["b"]},
-        },
-    )
-
-
-def test_preset_package_tie_breaks_by_direct_skill_count_before_performance():
-    records = _loop_records([
-        {"a": {"white_generation_carrier_count": 3}, "b": {"white_generation_carrier_count": 2}},
-        {"a": {"white_generation_carrier_count": 3, "direct": True},
-         "b": {"white_generation_carrier_count": 2, "direct": True}},
-        {"a": {"white_generation_carrier_count": 2, "direct": True},
-         "b": {"white_generation_carrier_count": 3}},
-    ])
-    records[0]["rank_score"] = 10000
-    chosen, requirements = _select_with_front_loop(records)
-    branches = [item for item in requirements["group"].values() if item["kind"] == "loop_preset"]
-    assert [next(iter(item["covered_by"])) for item in branches] == [1, 2]
-    assert {1, 2} <= chosen
-
-
-def test_preset_floor_keeps_a_best_skill_source_missing_from_top_branches():
-    records = _loop_records([
-        {"a": {"white_generation_carrier_count": 2}, "b": {"white_generation_carrier_count": 3}},
-        {"a": {"white_generation_carrier_count": 2}, "b": {"white_generation_carrier_count": 3}},
-        {"a": {"white_generation_carrier_count": 3}, "b": {"white_generation_carrier_count": 0}},
-    ])
-    chosen, requirements = _select_with_front_loop(records)
-    floors = [item for item in requirements["group"].values() if item["kind"] == "loop_floor"]
-    assert [item["skill_key"] for item in floors] == ["a"]
-    assert next(iter(floors[0]["covered_by"])) == 2
-    assert 2 in chosen
-
-
-def test_preset_floor_is_skipped_when_a_top_branch_keeps_the_best_presence():
-    records = _loop_records([
-        {"a": {"white_generation_carrier_count": 3}, "b": {"white_generation_carrier_count": 2}},
-        {"a": {"white_generation_carrier_count": 2}, "b": {"white_generation_carrier_count": 3}},
-        {"a": {"white_generation_carrier_count": 1}, "b": {"white_generation_carrier_count": 1}},
-    ])
-    _chosen, requirements = _select_with_front_loop(records)
-    assert not [item for item in requirements["group"].values() if item["kind"] == "loop_floor"]
-
-
-def test_overlapping_presets_reuse_the_same_retained_copy():
-    records = _loop_records([
-        {key: {"white_generation_carrier_count": 2} for key in ("common", "late", "end")},
-        {key: {"white_generation_carrier_count": 2} for key in ("common", "late", "end")},
-        {"common": {"white_generation_carrier_count": 1}},
-    ])
-    veterans = [{"factors": {"by_type": {}}} for _ in records]
-    chosen, requirements = _select_portfolio(
-        {"group": [0, 1, 2]}, records, veterans,
-        competitive_score_floor=67.5, competitive_utility_floor=.78,
-        minimum_absolute_floor_ratio=.8, regret_tolerance=2.5,
-        spark_protection_config={},
-        loop_protection_config={
-            "skills": [], "presets": ["late", "end"],
-            "preset_skills": {
-                "common": ["common"], "late": ["late"], "end": ["end"],
-            },
-        },
-    )
-    selected_branches = [
-        next(iter(item["covered_by"]))
-        for item in requirements["group"].values() if item["kind"] == "loop_preset"
-    ]
-    assert len(selected_branches) == 4
-    assert set(selected_branches) == {0, 1}
-    assert len(chosen) == len(set(chosen))

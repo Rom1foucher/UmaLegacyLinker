@@ -132,6 +132,25 @@ Le prototype a été vérifié avec Python 3.12 et PySide6 6.8.3, conformément 
 dépendances Qt du dépôt. Les rapports JSON/CSV gardent leurs clés techniques
 pour la traçabilité ; les libellés visibles présentent les identités en jeu.
 
+### Référence gelée pour les changements de protection
+
+`scripts/transfer_baseline.py` compare deux versions du code sur les mêmes
+entrées. `freeze` copie `master.mdb` et l'export de collection, matérialise
+les entrées avec les réglages actuels de l'application et calcule la
+référence à un instant de calendrier fixe. Le jeu gelé reste hors du dépôt
+(`Documents/UmaLegacyLinker/baselines/<date>`), car il contient la collection.
+
+```sh
+python scripts/transfer_baseline.py freeze
+python scripts/transfer_baseline.py run <jeu_gelé> --out <dossier>
+python scripts/transfer_baseline.py diff <jeu_gelé>/baseline/transfer_helper_report.json <dossier>/transfer_helper_report.json
+```
+
+`diff` liste chaque verdict modifié et chaque exigence de portefeuille gagnée
+ou perdue. Il échoue si une copie protégée devient transférable, ou si une
+copie conservée devient transférable sans raison affichée. Une relance sur le
+même jeu gelé avec le même code donne zéro écart.
+
 
 ### Passe de lisibilité supplémentaire
 

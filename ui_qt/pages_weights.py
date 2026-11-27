@@ -106,6 +106,8 @@ from ui_qt.weight_controls import (
 from ui_qt.weight_help import WeightHelp, describe_weight
 
 
+LOOP_PROJECTS_PATH = ("transfer_helper", "loop_protection", "projects")
+
 HIDDEN_KEYS = {
     "schema_version",
     "description",
@@ -635,6 +637,9 @@ class WeightsPage(QWidget):
         rows: list[dict[str, Any]] = []
         for path, value in iter_leaf_paths(self.current):
             if any(key in HIDDEN_KEYS or key.endswith("description") for key in path):
+                continue
+            if tuple(path[:3]) == LOOP_PROJECTS_PATH:
+                # Loop projects have their own editor in the Transfer Helper.
                 continue
             try:
                 default_value = get_path_value(self.default, path)

@@ -256,7 +256,8 @@ class QtRuntimeSmokeTests(unittest.TestCase):
                         "upcoming_cm_limit": 5,
                         "include_team_trials": False,
                         "include_generic_profiles": False,
-                        "loop_protection": {"skills": [], "presets": []},
+                        "competitive_utility_floor": 0.9,
+                        "loop_protection": {"skills": [], "projects": {}},
                         "competitive_calendar": {"scope_version": 1},
                     },
                     "records": [{
@@ -276,10 +277,15 @@ class QtRuntimeSmokeTests(unittest.TestCase):
             scope = page._scope_values()
             scope["upcoming_cm_limit"] = int(scope["upcoming_cm_limit"]) + 1
             scope["loop_protection_skills"] = ["nimble_navigator"]
-            scope["loop_protection_presets"] = ["late", "end"]
+            scope["loop_project_overrides"] = {
+                "umaladder_late": {"protect": True}, "umaladder_end": {"protect": True},
+            }
             page._persist_scope(scope)
             self.assertEqual(page._scope_values()["loop_protection_skills"], ["nimble_navigator"])
-            self.assertEqual(page._scope_values()["loop_protection_presets"], ["late", "end"])
+            self.assertEqual(
+                sorted(page._scope_values()["loop_protection_projects"]),
+                ["umaladder_end", "umaladder_late"],
+            )
             page._refresh_freshness()
             self.assertEqual(page._result_state, STATE_STALE)
             _dispose_widget(page, self.application)

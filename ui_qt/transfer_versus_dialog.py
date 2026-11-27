@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QLabel, QPushButton, QScrollArea, QSizePolicy, QTextBrowser, QVBoxLayout, QWidget,
 )
 
+from ui_qt.components import run_modal
 from ui_qt.avatar import AsyncAvatarProvider
 from ui_qt.image_assets import image_repository
 from ui_qt.theme import COLORS, SPARK_COLORS
@@ -930,8 +931,8 @@ class TransferVersusDialog(QDialog):
                 alternatives.append(record)
                 ids.add(identifier)
         if alternatives and self.comparison_model.get("contexts"):
-            TransferComparisonDialog(self.context, self.candidate, alternatives,
-                                     self.comparison_model, self).exec()
+            run_modal(TransferComparisonDialog(self.context, self.candidate, alternatives,
+                                     self.comparison_model, self))
             return
         from ui_qt.presentation import transfer_detail_html
         dialog = QDialog(self)

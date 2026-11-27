@@ -319,7 +319,6 @@ def application_stylesheet(
     c = COLORS
     radius_control = _RADIUS["radius-1"]
     radius_panel = _RADIUS["radius-0"]
-    control_height = int(_SIZES["control-h"].removesuffix("px"))
     compact_height = int(_SIZES["control-h-s"].removesuffix("px"))
     space_1 = _SPACING["space-1"]
     space_2 = _SPACING["space-2"]
@@ -471,11 +470,16 @@ def application_stylesheet(
     QPushButton:pressed {{ background: {c['line']}; }}
     QPushButton:focus {{ border: 2px solid {c['focus']}; }}
     QPushButton:disabled {{ color: {c['subtle']}; background: {c['surface']}; border-color: {c['line']}; }}
+    QPushButton::menu-indicator {{
+        image: url("{down_arrow}"); width: 12px; height: 12px;
+        subcontrol-origin: padding; subcontrol-position: center right; right: 2px;
+    }}
+    QPushButton[menuButton="true"] {{ padding-right: 26px; }}
     QPushButton#primary {{
         color: {c['on_accent']};
         background: {c['accent']};
         border: 1px solid {c['text']};
-        min-height: {control_height}px;
+        min-height: {compact_height}px;
         font-weight: 700;
     }}
     QPushButton#primary:hover {{ background: {c['accent_hover']}; border: 2px solid {c['text']}; }}
@@ -552,8 +556,12 @@ def application_stylesheet(
     QDoubleSpinBox::up-arrow:disabled, QDoubleSpinBox::up-arrow:off {{ image: url("{up_disabled}"); }}
     QSpinBox::down-arrow:disabled, QSpinBox::down-arrow:off,
     QDoubleSpinBox::down-arrow:disabled, QDoubleSpinBox::down-arrow:off {{ image: url("{down_disabled}"); }}
-    QHeaderView::up-arrow {{ image: url("{up_arrow}"); width: 16px; height: 16px; }}
-    QHeaderView::down-arrow {{ image: url("{down_arrow}"); width: 16px; height: 16px; }}
+    QHeaderView::up-arrow, QHeaderView::down-arrow {{
+        subcontrol-origin: border; subcontrol-position: top center;
+        width: 10px; height: 10px; top: 1px;
+    }}
+    QHeaderView::up-arrow {{ image: url("{up_arrow}"); }}
+    QHeaderView::down-arrow {{ image: url("{down_arrow}"); }}
     QComboBox::down-arrow {{ image: url("{down_arrow}"); width: 16px; height: 16px; }}
     QComboBox {{ padding-right: 48px; }}
     QComboBox::drop-down {{
@@ -645,7 +653,7 @@ def application_stylesheet(
         font-size: {css_point_size("micro")};
         background: {c['surface']}; color: {c['text']}; border: none;
         border-right: 1px solid {c['line']}; border-bottom: 2px solid {c['text']};
-        padding: 8px 7px; font-weight: 600;
+        padding: 10px 9px 7px 9px; font-weight: 600;
     }}
     QTableCornerButton::section {{ background: {c['surface']}; border: none; border-bottom: 2px solid {c['text']}; }}
     QTextBrowser, QPlainTextEdit {{

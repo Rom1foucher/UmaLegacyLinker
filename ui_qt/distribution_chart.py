@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from PySide6.QtCore import QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QFont, QPainter, QPen
+from PySide6.QtCore import QEvent, QRectF, QSize, Qt
+from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPen
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from ui_qt.theme import COLORS
@@ -32,8 +32,16 @@ class DistributionDonut(QWidget):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setMinimumHeight(156)
 
+    def _row_height(self) -> float:
+        # Sized from the font, not a fixed 23 px: at 110-120 % text size the
+        # legend rows used to overlap and push percentages out of the widget.
+        return float(max(23, self.fontMetrics().height() + 7))
+
+    def _fixed_height(self) -> int:
+        return int(max(156.0, 22.0 + len(self._items) * self._row_height()))
+
     def sizeHint(self) -> QSize:  # noqa: N802
-        return QSize(360, max(156, 22 + len(self._items) * 23))
+        return QSize(360, self._fixed_height())
 
     def set_distribution(
         self,
@@ -50,13 +58,29 @@ class DistributionDonut(QWidget):
             self._items = list(items)
         self._selected_index = selected_index
         self._center_caption = center_caption
-        self.setFixedHeight(max(156, 22 + len(self._items) * 23))
+        self.setFixedHeight(self._fixed_height())
         self.setToolTip(
             "\n".join(f"{label} : {value * 100:.1f} %" for label, value in self._items)
         )
         self.setAccessibleDescription(self.toolTip())
         self.updateGeometry()
         self.update()
+
+    def changeEvent(self, event) -> None:  # noqa: N802
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.FontChange and self._items:
+            self.setFixedHeight(self._fixed_height())
+
+    @staticmethod
+    def _fitted_font(base: QFont, text: str, max_width: float, max_points: float) -> QFont:
+        font = QFont(base)
+        size = max_points
+        while size > 6.0:
+            font.setPointSizeF(size)
+            if QFontMetricsF(font).horizontalAdvance(text) <= max_width:
+                break
+            size -= 0.5
+        return font
 
     def paintEvent(self, _event) -> None:  # noqa: N802
         painter = QPainter(self)
@@ -66,7 +90,7 @@ class DistributionDonut(QWidget):
         if not self._items:
             return
 
-        diameter = min(118.0, max(88.0, float(self.width()) * 0.34))
+        diameter = min(124.0, max(92.0, float(self.width()) * 0.34))
         chart_x = 4.0
         chart_y = max(6.0, (self.height() - diameter) / 2.0)
         chart_rect = QRectF(chart_x, chart_y, diameter, diameter)
@@ -82,7 +106,8 @@ class DistributionDonut(QWidget):
             painter.drawPie(chart_rect, start_angle, -span)
             start_angle -= span
 
-        inner_margin = diameter * 0.27
+        # A thinner ring leaves a hole wide enough for the percentage.
+        inner_margin = diameter * 0.17
         inner_rect = chart_rect.adjusted(
             inner_margin, inner_margin, -inner_margin, -inner_margin
         )
@@ -95,45 +120,56 @@ class DistributionDonut(QWidget):
             if 0 <= self._selected_index < len(self._items)
             else 0.0
         )
-        center_font = QFont(self.font())
-        center_font.setPointSizeF(point_size("section"))
-        center_font.setBold(True)
+        # Text must stay inside the hole: fit it to the chord near the centre.
+        usable_width = inner_rect.width() * 0.84
+        value_text = f"{selected_share * 100:.1f}%"
+        bold = QFont(self.font())
+        bold.setBold(True)
+        center_font = self._fitted_font(bold, value_text, usable_width, point_size("section"))
+        caption_font = self._fitted_font(
+            QFont(self.font()), self._center_caption, usable_width, point_size("micro")
+        )
+        value_height = QFontMetricsF(center_font).height()
+        caption_height = QFontMetricsF(caption_font).height() if self._center_caption else 0.0
+        block_top = inner_rect.center().y() - (value_height + caption_height) / 2.0
         painter.setFont(center_font)
         painter.setPen(QColor(COLORS["text"]))
-        center_top = QRectF(inner_rect.left(), inner_rect.top() + 5, inner_rect.width(), 25)
-        painter.drawText(center_top, Qt.AlignmentFlag.AlignCenter, f"{selected_share * 100:.1f}%")
-        caption_font = QFont(self.font())
-        caption_font.setPointSizeF(point_size("micro"))
-        painter.setFont(caption_font)
-        painter.setPen(QColor(COLORS["muted"]))
-        caption_rect = QRectF(
-            inner_rect.left() - 5,
-            inner_rect.center().y() + 5,
-            inner_rect.width() + 10,
-            18,
+        painter.drawText(
+            QRectF(inner_rect.left(), block_top, inner_rect.width(), value_height),
+            Qt.AlignmentFlag.AlignCenter,
+            value_text,
         )
-        painter.drawText(caption_rect, Qt.AlignmentFlag.AlignCenter, self._center_caption)
+        if self._center_caption:
+            painter.setFont(caption_font)
+            painter.setPen(QColor(COLORS["muted"]))
+            painter.drawText(
+                QRectF(inner_rect.left(), block_top + value_height, inner_rect.width(), caption_height),
+                Qt.AlignmentFlag.AlignCenter,
+                self._center_caption,
+            )
 
         legend_x = chart_rect.right() + 16.0
         legend_width = max(80.0, self.width() - legend_x - 4.0)
-        row_height = 23.0
+        row_height = self._row_height()
         legend_y = max(4.0, (self.height() - len(self._items) * row_height) / 2.0)
         normal_font = QFont(self.font())
         selected_font = QFont(normal_font)
         selected_font.setBold(True)
+        percentage_width = QFontMetricsF(selected_font).horizontalAdvance("100.0%") + 6.0
+        swatch = max(10.0, round(QFontMetricsF(normal_font).height() * 0.45))
         for index, (label, share) in enumerate(self._items):
             y = legend_y + index * row_height
             painter.setBrush(QColor(segment_colors[index % len(segment_colors)]))
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.drawRect(QRectF(legend_x, y + 5, 10, 10))
+            painter.drawRect(QRectF(legend_x, y + (row_height - swatch) / 2.0, swatch, swatch))
 
             painter.setFont(selected_font if index == self._selected_index else normal_font)
             painter.setPen(QColor(COLORS["text"]) if index == self._selected_index else QColor(COLORS["muted"]))
-            percentage_width = 50.0
+            label_left = legend_x + swatch + 7.0
             label_rect = QRectF(
-                legend_x + 17,
+                label_left,
                 y,
-                max(20.0, legend_width - percentage_width - 20),
+                max(20.0, legend_x + legend_width - percentage_width - label_left - 6.0),
                 row_height,
             )
             metrics = painter.fontMetrics()

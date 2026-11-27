@@ -82,6 +82,33 @@ class ComboAvatarTests(unittest.TestCase):
         repository.image_ready.emit(key, source)
         self.assertFalse(combo.itemIcon(0).isNull())
 
+    def test_late_avatar_keeps_the_start_of_a_long_name_visible(self) -> None:
+        from ui_qt.components import SearchableComboBox
+
+        class Repository(QObject):
+            image_ready = Signal(str, object)
+
+            def pixmap(self, _kind: str, _asset_id: object) -> None:
+                return None
+
+        combo = SearchableComboBox()
+        combo.resize(160, 32)
+        combo.addItem("El Condor Pasa - El Numero 1 with a long costume name", 101502)
+        combo.addItem("Other", 101503)
+        combo.setCurrentIndex(0)
+        repository = Repository()
+        loader = ComboAvatarLoader(combo, repository)
+        loader.apply([101502, 101503])
+
+        source = QPixmap(32, 64)
+        source.fill(QColor("#4a90d9"))
+        key = image_asset_key("trainee", 101502)
+        assert key is not None
+        repository.image_ready.emit(key, source)
+
+        self.assertFalse(combo.itemIcon(0).isNull())
+        self.assertEqual(combo.lineEdit().cursorPosition(), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

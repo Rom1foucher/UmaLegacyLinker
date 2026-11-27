@@ -12,13 +12,16 @@ What it records, one line per event in ``ull_profile.log`` (next to
   until the event loop is idle again (layout and first paint included);
 * ``ui``: time spent on the UI thread by a task's result callback;
 * ``freeze``: any stall of the UI thread longer than the threshold
-  (``ULL_PROFILE_FREEZE_MS``, default 150), with the Python stacks sampled by
-  a watchdog thread while the stall lasted.
+  (``ULL_PROFILE_FREEZE_MS``, default 150), labelled with the measured
+  activity in progress.
 
-The watchdog cannot sample while C code holds the GIL (``json.loads`` on a big
-string, for example). It then samples as soon as the GIL is released, so the
-stack shows the caller just after the blocking call; the stall duration stays
-exact because it is measured from the event loop's own heartbeat.
+``ULL_PROFILE_STACKS=1`` also samples the UI thread's Python stack from the
+watchdog thread during a stall. Reading another running thread's frames is
+not reliable under PySide: it crashed one long session in three during the
+1.10 audit, so it is a diagnostic aid for short sessions only. The watchdog
+cannot sample while C code holds the GIL (``json.loads`` on a big string, for
+example); the stall duration stays exact because it is measured from the
+event loop's own heartbeat.
 """
 
 from __future__ import annotations
@@ -210,9 +213,16 @@ def _format_stack(frame: object) -> str:
 class _FreezeWatchdog:
     """Heartbeat timer on the UI thread, observed from a daemon thread."""
 
-    def __init__(self, threshold_ms: float, sample_ms: float = 100.0) -> None:
+    def __init__(
+        self,
+        threshold_ms: float,
+        sample_ms: float = 100.0,
+        *,
+        sample_stacks: bool = False,
+    ) -> None:
         from PySide6.QtCore import QTimer
 
+        self.sample_stacks = sample_stacks
         self.threshold = threshold_ms / 1000.0
         self.sample = sample_ms / 1000.0
         self.ui_thread_id = threading.get_ident()
@@ -246,13 +256,13 @@ class _FreezeWatchdog:
             for stack in samples:
                 if stack not in distinct:
                     distinct.append(stack)
-            record(
-                "freeze",
-                activity or "event-loop",
-                blocked_ms,
-                samples=len(samples),
-                stacks=" || ".join(distinct[:3]) if distinct else "<not sampled: GIL held>",
-            )
+            fields: dict[str, object] = {}
+            if self.sample_stacks:
+                fields["samples"] = len(samples)
+                fields["stacks"] = (
+                    " || ".join(distinct[:3]) if distinct else "<not sampled: GIL held>"
+                )
+            record("freeze", activity or "event-loop", blocked_ms, **fields)
 
     def _watch(self) -> None:
         while True:
@@ -266,7 +276,11 @@ class _FreezeWatchdog:
                     self.stalled = True
                     self.stall_activity = _CURRENT_ACTIVITY
                     self.next_sample_at = now
-                if now < self.next_sample_at or len(self.stall_samples) >= 20:
+                if (
+                    not self.sample_stacks
+                    or now < self.next_sample_at
+                    or len(self.stall_samples) >= 20
+                ):
                     continue
                 self.next_sample_at = now + self.sample
             frame = sys._current_frames().get(self.ui_thread_id)
@@ -285,8 +299,15 @@ def install_freeze_watchdog() -> None:
         threshold = float(os.environ.get("ULL_PROFILE_FREEZE_MS", "150"))
     except ValueError:
         threshold = 150.0
-    _WATCHDOG = _FreezeWatchdog(max(50.0, threshold))
-    record("session", "watchdog", threshold_ms=f"{threshold:.0f}", log=str(_log_path()))
+    stacks = os.environ.get("ULL_PROFILE_STACKS", "").strip().lower() in {"1", "true", "yes", "on"}
+    _WATCHDOG = _FreezeWatchdog(max(50.0, threshold), sample_stacks=stacks)
+    record(
+        "session",
+        "watchdog",
+        threshold_ms=f"{threshold:.0f}",
+        stacks=stacks,
+        log=str(_log_path()),
+    )
 
 
 def profiled(category: str, name: str | None = None):

@@ -41,7 +41,7 @@ from uma_legacy_linker.lineage_planner import (
 from uma_legacy_linker.uma_moe import OnlineParentSearchResult
 from ui_qt.accessibility import describe_control
 from ui_qt.avatar import AsyncAvatarProvider
-from ui_qt.components import muted_label
+from ui_qt.components import FlowLayout, muted_label, run_modal
 from ui_qt.context import AppContext
 from ui_qt.image_assets import image_repository
 from ui_qt.lineage_view import LineageDialog
@@ -335,7 +335,7 @@ class ResultPane(QWidget):
         if row is None or self.lineage_root is None:
             return
         details = result_detail_html(row, self.kind, self.context.language, self.profile)
-        LineageDialog(
+        run_modal(LineageDialog(
             self.context,
             self.lineage_root,
             row,
@@ -343,7 +343,7 @@ class ResultPane(QWidget):
             details_html=details,
             profile=self.profile,
             parent=self,
-        ).exec()
+        ))
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
@@ -524,7 +524,6 @@ class OnlineResultsPane(QWidget):
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(7)
-        head = QHBoxLayout()
         self.summary = muted_label("")
         self.lineage_button = QPushButton("")
         self.lineage_button.setMinimumWidth(120)
@@ -535,13 +534,19 @@ class OnlineResultsPane(QWidget):
         self.copy_export_button.setEnabled(False)
         self.copy_button = QPushButton("")
         self.copy_button.setEnabled(False)
-        head.addWidget(self.summary, 1)
-        head.addWidget(self.lineage_button)
-        head.addWidget(self.export_button)
-        head.addWidget(self.copy_export_button)
-        head.addWidget(self.copy_button)
-        root.addLayout(head)
-        self._pending_head = head
+        # The summary is a sentence, not a label: beside four buttons it was
+        # squeezed into a six-line column. It gets its own row, and the actions
+        # wrap instead of clipping at narrow widths.
+        self.summary.setWordWrap(True)
+        root.addWidget(self.summary)
+        actions_host = QWidget()
+        actions = FlowLayout(actions_host, spacing=8)
+        actions.addWidget(self.lineage_button)
+        actions.addWidget(self.export_button)
+        actions.addWidget(self.copy_export_button)
+        actions.addWidget(self.copy_button)
+        root.addWidget(actions_host)
+        self._pending_head = actions
 
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
         self.table = QTableView()
@@ -783,7 +788,7 @@ class OnlineResultsPane(QWidget):
         row = self.selected_row()
         if row is None or self.lineage_root is None:
             return
-        LineageDialog(
+        run_modal(LineageDialog(
             self.context,
             self.lineage_root,
             row,
@@ -797,7 +802,7 @@ class OnlineResultsPane(QWidget):
             ),
             profile=self.profile,
             parent=self,
-        ).exec()
+        ))
 
     def copy_friend_id(self) -> None:
         row = self.selected_row() or {}

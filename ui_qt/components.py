@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
-from PySide6.QtCore import QEvent, QObject, Qt, Signal
+from PySide6.QtCore import QEvent, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QPalette, QPixmap, QPainter
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QLayout,
     QLineEdit,
     QPushButton,
     QToolButton,
@@ -26,6 +27,108 @@ from PySide6.QtWidgets import (
 
 from ui_qt.accessibility import describe_control
 from ui_qt.theme import COLORS
+
+
+class FlowLayout(QLayout):
+    """Lay widgets out left to right and wrap them when the row is full.
+
+    Used for action bars: a horizontal box squeezes buttons below their text
+    width at narrow sizes or large text scales, and Qt then clips the label on
+    both sides ("e-rank JSON", "Output folde"). Hidden widgets take no space.
+    """
+
+    def __init__(
+        self, parent=None, *, spacing: int = 8, pin_last_right: bool = False
+    ) -> None:
+        super().__init__(parent)
+        self._pin_last_right = pin_last_right
+        self._items = []
+        self.setContentsMargins(0, 0, 0, 0)
+        self.setSpacing(spacing)
+
+    def addItem(self, item) -> None:  # noqa: N802
+        self._items.append(item)
+
+    def count(self) -> int:
+        return len(self._items)
+
+    def itemAt(self, index):  # noqa: N802
+        return self._items[index] if 0 <= index < len(self._items) else None
+
+    def takeAt(self, index):  # noqa: N802
+        return self._items.pop(index) if 0 <= index < len(self._items) else None
+
+    def expandingDirections(self):  # noqa: N802
+        return Qt.Orientation(0)
+
+    def hasHeightForWidth(self) -> bool:  # noqa: N802
+        return True
+
+    def heightForWidth(self, width: int) -> int:  # noqa: N802
+        return self._arrange(QRect(0, 0, width, 0), measure=True)
+
+    def minimumSize(self) -> QSize:  # noqa: N802
+        widest, tallest = 0, 0
+        for item in self._items:
+            if item.isEmpty():
+                continue
+            hint = item.sizeHint()
+            widest = max(widest, hint.width())
+            tallest = max(tallest, hint.height())
+        left, top, right, bottom = self.getContentsMargins()
+        return QSize(widest + left + right, tallest + top + bottom)
+
+    def sizeHint(self) -> QSize:  # noqa: N802
+        width = sum(
+            item.sizeHint().width() + self.spacing()
+            for item in self._items
+            if not item.isEmpty()
+        )
+        return QSize(width, self.minimumSize().height())
+
+    def setGeometry(self, rect) -> None:  # noqa: N802
+        super().setGeometry(rect)
+        self._arrange(rect)
+
+    def _arrange(self, rect, *, measure: bool = False) -> int:
+        left, top, right, bottom = self.getContentsMargins()
+        width = max(1, rect.width() - left - right)
+        # First split into rows, then centre each item vertically in its row:
+        # a tool button beside push buttons otherwise sits on the top edge.
+        rows: list[list[tuple[object, QSize]]] = [[]]
+        x = 0
+        for item in self._items:
+            if item.isEmpty():
+                continue
+            size = item.sizeHint()
+            size = QSize(min(width, size.width()), size.height())
+            if x and x + size.width() > width:
+                rows.append([])
+                x = 0
+            rows[-1].append((item, size))
+            x += size.width() + self.spacing()
+        y = top
+        for row in rows:
+            if not row:
+                continue
+            row_height = max(size.height() for _item, size in row)
+            if not measure:
+                x = 0
+                for index, (item, size) in enumerate(row):
+                    if (
+                        self._pin_last_right
+                        and index == len(row) - 1
+                        and index > 0
+                        and row is rows[-1]
+                    ):
+                        x = width - size.width()
+                    offset = (row_height - size.height()) // 2
+                    item.setGeometry(
+                        QRect(rect.x() + left + x, rect.y() + y + offset, size.width(), size.height())
+                    )
+                    x += size.width() + self.spacing()
+            y += row_height + self.spacing()
+        return max(top, y - self.spacing()) + bottom
 
 
 class InfoBadge(QLabel):
@@ -77,61 +180,58 @@ class StatusPlate(QFrame):
         return self._text
 
 
-class NoWheelFilter(QObject):
-    """Blocks accidental value changes from mouse-wheel scrolling.
+def _forward_wheel_to_scroll_area(widget: QWidget, event: QEvent) -> None:
+    """Scroll the nearest scrollable ancestor instead of changing the value."""
+    parent = widget.parentWidget()
+    while parent is not None:
+        if isinstance(parent, QAbstractScrollArea):
+            QApplication.sendEvent(parent.viewport(), event)
+            break
+        parent = parent.parentWidget()
+    event.accept()
+
+
+def run_modal(dialog: QWidget) -> int:
+    """Run a parented modal dialog, then destroy it.
+
+    A dialog created with a parent and only ``exec()``-ed stays alive, hidden,
+    as long as that parent: every comparison or lineage view opened used to
+    accumulate in memory, and each one slowed down every later theme change
+    (a global stylesheet re-polishes hidden widgets too).
+    """
+    try:
+        return dialog.exec()
+    finally:
+        dialog.deleteLater()
+
+
+def install_no_wheel_filter(application: QApplication | None = None) -> None:
+    """Block accidental value changes from mouse-wheel scrolling.
 
     ``QComboBox`` and every spin box respond to wheel events even without
     focus, so scrolling a long page silently changes whatever dropdown or
-    number field the cursor happens to pass over. Install one instance on
-    ``QApplication`` (see :func:`install_no_wheel_filter`) instead of
-    touching every combo/spin box across the project: this intercepts wheel
-    events for both widget families unconditionally, and forwards the
-    scroll to the nearest scrollable ancestor so the page keeps scrolling
-    normally instead of the value changing.
+    number field the cursor happens to pass over. Their ``wheelEvent`` is
+    replaced once, at class level, for every instance created from Python:
+    the scroll goes to the nearest scrollable ancestor so the page keeps
+    scrolling normally instead of the value changing.
 
     Focus alone cannot gate this: Qt keeps keyboard focus on a combo or spin
-    box after it is clicked, even once the cursor has moved elsewhere, so a
-    focus-based check still lets the wheel change that same widget's value
-    the next time the cursor happens to pass back over it while scrolling.
-    Blocking unconditionally removes that gap. This does not affect an open
-    combo-box dropdown: the popup is a separate widget, not the QComboBox
-    itself, so scrolling a long open list is unaffected.
+    box after it is clicked, so a focus-based check would still let the wheel
+    change that widget the next time the cursor passes back over it. An open
+    combo-box dropdown is a separate widget, so scrolling a long open list is
+    unaffected.
+
+    This used to be an event filter on ``QApplication``. That filter ran in
+    Python for every event of every widget (128 000 calls, 0.75 s, during a
+    single theme change), for the sake of one event type on two widget
+    families.
     """
-
-    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        if (
-            event.type() == QEvent.Type.Wheel
-            and event.modifiers() & Qt.KeyboardModifier.ControlModifier
-            and bool(watched.property("allowCtrlWheelZoom"))
-        ):
-            # Dense canvases reserve Ctrl+wheel for view zoom. Do not consume
-            # that gesture in the global accidental-value-change guard.
-            return super().eventFilter(watched, event)
-        if event.type() == QEvent.Type.Wheel and isinstance(
-            watched, (QComboBox, QAbstractSpinBox)
-        ):
-            parent = watched.parentWidget()
-            while parent is not None:
-                if isinstance(parent, QAbstractScrollArea):
-                    QApplication.sendEvent(parent.viewport(), event)
-                    break
-                parent = parent.parentWidget()
-            return True
-        return super().eventFilter(watched, event)
-
-
-def install_no_wheel_filter(application: QApplication) -> NoWheelFilter:
-    """Install the wheel-scroll guard once for the whole application.
-
-    Keeps a reference alive on ``application`` itself: a filter installed via
-    ``installEventFilter`` is only kept alive by Qt's C++ side as long as
-    something on the Python side also holds a reference, otherwise it can be
-    garbage-collected and silently stop filtering.
-    """
-    guard = NoWheelFilter(application)
-    application.installEventFilter(guard)
-    application._no_wheel_filter = guard  # keep a strong Python reference
-    return guard
+    del application  # kept for call-site compatibility
+    for widget_class in (QComboBox, QAbstractSpinBox):
+        if getattr(widget_class, "_ull_wheel_guarded", False):
+            continue
+        widget_class.wheelEvent = _forward_wheel_to_scroll_area  # type: ignore[method-assign]
+        widget_class._ull_wheel_guarded = True  # type: ignore[attr-defined]
 
 
 def _apply_combo_popup_palette(view: QAbstractItemView) -> None:
@@ -186,6 +286,10 @@ class SearchableComboBox(ThemedComboBox):
         super().__init__(parent)
         self.setEditable(True)
         self.currentIndexChanged.connect(self._show_name_start)
+        # Setting an item's icon (avatars arrive after the list is filled)
+        # refreshes the line edit and moves its cursor to the end, which
+        # scrolls a long name so that its beginning is cut off.
+        self.model().dataChanged.connect(self._item_data_changed)
         self.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
         self.setSizeAdjustPolicy(
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
@@ -207,6 +311,18 @@ class SearchableComboBox(ThemedComboBox):
     def _show_name_start(self, index):
         if index >= 0 and self.lineEdit() is not None:
             self.lineEdit().setCursorPosition(0)
+
+    def _item_data_changed(self, top_left, bottom_right, _roles=None) -> None:
+        line_edit = self.lineEdit()
+        current = self.currentIndex()
+        if (
+            line_edit is None
+            or not top_left.row() <= current <= bottom_right.row()
+            # Text that differs from the item is a search being typed.
+            or line_edit.text() != self.itemText(current)
+        ):
+            return
+        line_edit.setCursorPosition(0)
 
     @staticmethod
     def _normalise(value: str) -> str:
@@ -537,27 +653,70 @@ class SummarySection(CollapsibleSection):
         self.summary.setText(text)
         self.summary.setVisible(False)
 
-        for row in rows:
+        def logical(pixmap: QPixmap) -> QSize:
+            ratio = max(1.0, pixmap.devicePixelRatio())
+            return QSize(round(pixmap.width() / ratio), round(pixmap.height() / ratio))
+
+        icon_spacing = 4
+        row_icons = [
+            [pixmap for pixmap in row.icons if not pixmap.isNull()] for row in rows
+        ]
+        # One icon gutter for the whole section: every text starts on the same
+        # left edge, whether its row has badges, several, or none.
+        gutter_width = max(
+            (
+                sum(logical(pixmap).width() for pixmap in icons)
+                + icon_spacing * (len(icons) - 1)
+                for icons in row_icons
+                if icons
+            ),
+            default=0,
+        )
+        for row, icons in zip(rows, row_icons):
             row_widget = QWidget(self.summary_visual)
             row_widget.setObjectName("settingSummaryRow")
             row_layout = QHBoxLayout(row_widget)
             row_layout.setContentsMargins(0, 0, 0, 0)
-            row_layout.setSpacing(5)
-
-            for pixmap in row.icons:
-                if pixmap.isNull():
-                    continue
-                icon_label = QLabel(row_widget)
-                icon_label.setObjectName("settingSummaryIcon")
-                icon_label.setPixmap(pixmap)
-                icon_label.setFixedSize(pixmap.size())
-                icon_label.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
-                row_layout.addWidget(icon_label, 0, Qt.AlignmentFlag.AlignTop)
+            row_layout.setSpacing(8 if gutter_width else 0)
 
             text_label = QLabel(row.text, row_widget)
             text_label.setObjectName("settingSummary")
             text_label.setWordWrap(True)
-            row_layout.addWidget(text_label, 1)
+            text_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+            text_label.ensurePolished()
+            # The label's stylesheet adds 2 px above the text. Badges are
+            # centred on the first text line, whichever of the two is taller,
+            # so a wrapped value keeps them beside its first line.
+            # Centre on the capitals of the first line, which is where the eye
+            # reads the text: the centre of the line box sits a few pixels
+            # higher because of the font's descent.
+            text_top = 2
+            metrics = text_label.fontMetrics()
+            text_centre = text_top + metrics.ascent() - metrics.capHeight() / 2.0
+            icon_height = max((logical(pixmap).height() for pixmap in icons), default=0)
+            text_offset = max(0, round(icon_height / 2.0 - text_centre))
+            icon_top = max(0, round(text_centre + text_offset - icon_height / 2.0))
+
+            if gutter_width:
+                gutter = QWidget(row_widget)
+                gutter.setFixedSize(gutter_width, icon_top + icon_height)
+                gutter_layout = QHBoxLayout(gutter)
+                gutter_layout.setContentsMargins(0, icon_top, 0, 0)
+                gutter_layout.setSpacing(icon_spacing)
+                for pixmap in icons:
+                    icon_label = QLabel(gutter)
+                    icon_label.setObjectName("settingSummaryIcon")
+                    icon_label.setPixmap(pixmap)
+                    icon_label.setFixedSize(logical(pixmap))
+                    gutter_layout.addWidget(icon_label, 0, Qt.AlignmentFlag.AlignVCenter)
+                gutter_layout.addStretch(1)
+                row_layout.addWidget(gutter, 0, Qt.AlignmentFlag.AlignTop)
+
+            text_column = QVBoxLayout()
+            text_column.setContentsMargins(0, text_offset, 0, 0)
+            text_column.setSpacing(0)
+            text_column.addWidget(text_label)
+            row_layout.addLayout(text_column, 1)
             self.summary_visual_layout.addWidget(row_widget)
 
         self._has_visual_summary = bool(rows)

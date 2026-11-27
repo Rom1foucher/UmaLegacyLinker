@@ -38,7 +38,6 @@ class ImageRepository(QObject):
         self.local_cache_dir = self.cache_dir / "local-game"
         self._pixmaps: dict[str, QPixmap] = {}
         self._requested: dict[str, tuple[str, int]] = {}
-        self._remove_legacy_remote_cache()
 
     def cached_pixmap(self, kind: str, asset_id: object) -> QPixmap | None:
         """Return only an already decoded image; safe to call while painting."""
@@ -90,52 +89,6 @@ class ImageRepository(QObject):
             if pixmap is not None:
                 self.image_ready.emit(key, pixmap)
         self.cache_changed.emit()
-
-    def cache_stats(self) -> tuple[int, int]:
-        files = (
-            [path for path in self.local_cache_dir.rglob("*.png") if path.is_file()]
-            if self.local_cache_dir.is_dir()
-            else []
-        )
-        total = 0
-        for path in files:
-            try:
-                total += path.stat().st_size
-            except OSError:
-                pass
-        return len(files), total
-
-    def clear_cache(self) -> None:
-        self._pixmaps.clear()
-        local_images = (
-            tuple(self.local_cache_dir.rglob("*.png"))
-            if self.local_cache_dir.is_dir()
-            else ()
-        )
-        for path in local_images:
-            try:
-                path.unlink()
-            except OSError:
-                pass
-        manifest = self.local_cache_dir / "manifest.json"
-        try:
-            manifest.unlink()
-        except OSError:
-            pass
-        self._remove_legacy_remote_cache()
-        self.cache_changed.emit()
-
-    def _remove_legacy_remote_cache(self) -> None:
-        """Discard opaque remote-image downloads left by older application versions."""
-
-        if not self.cache_dir.is_dir():
-            return
-        for pattern in ("*.img", "*.tmp"):
-            for path in self.cache_dir.glob(pattern):
-                try:
-                    path.unlink()
-                except OSError:
-                    pass
 
 
 def image_repository(context: AppContext) -> ImageRepository:

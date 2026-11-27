@@ -197,7 +197,7 @@ installed game files after a separate preparation action. Veteran extraction nev
 bundles. A lightweight comparison of the selected `master.mdb` and local `meta` file fingerprints
 flags possible updates without opening the asset index or bundles. `UnityPy` decodes selected
 textures and APSW/SQLite3MC reads the local `meta` index read-only during image preparation. The
-application makes no image requests to GameTora or another image API. Extracted images stay in the
+application makes no image requests to any website or image API. Extracted images stay in the
 user's application cache and are not included in the repository or Windows archive. No licence for
 the underlying game artwork is assigned by this project; game rights and terms remain with Cygames
 and their respective holders.

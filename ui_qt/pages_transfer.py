@@ -69,6 +69,8 @@ from uma_legacy_linker.veteran_identity import (
     veteran_name,
 )
 from ui_qt import profiling
+from ui_qt.result_cache import busy_cursor
+from ui_qt.components import run_modal
 from ui_qt.accessibility import describe_control, label_control
 from ui_qt.avatar import AsyncAvatarProvider
 from ui_qt.comparison_dialog import ResultComparisonDialog
@@ -239,6 +241,7 @@ class TransferPage(QWidget):
         self.open_output_action.triggered.connect(self.open_output)
         self.menu_button = QPushButton("")
         self.menu_button.setMenu(self.actions_menu)
+        self.menu_button.setProperty("menuButton", True)
         status_row.addWidget(self.result_state)
         status_row.addStretch(1)
         status_row.addWidget(self.run_button)
@@ -1462,12 +1465,13 @@ class TransferPage(QWidget):
 
     def compare_history(self) -> None:
         try:
-            current_payload, current_provenance = read_json_output_revision(
-                self._report_path(), CURRENT_REVISION
-            )
-            previous_payload, previous_provenance = read_json_output_revision(
-                self._report_path(), PREVIOUS_REVISION
-            )
+            with busy_cursor():
+                current_payload, current_provenance = read_json_output_revision(
+                    self._report_path(), CURRENT_REVISION
+                )
+                previous_payload, previous_provenance = read_json_output_revision(
+                    self._report_path(), PREVIOUS_REVISION
+                )
         except (OSError, json.JSONDecodeError, ValueError) as exc:
             QMessageBox.warning(
                 self,
@@ -1498,7 +1502,7 @@ class TransferPage(QWidget):
                 "Aucun vétéran identifiable n’est commun aux deux exécutions."
             )
             return
-        ResultComparisonDialog(
+        run_modal(ResultComparisonDialog(
             self.context,
             title="Comparer avant / après recalcul",
             left=previous,
@@ -1507,7 +1511,7 @@ class TransferPage(QWidget):
             renderer=self._comparison_renderer,
             match_identities=True,
             parent=self,
-        ).exec()
+        ))
 
     @profiling.profiled("ui")
     def load_revision(
@@ -1517,9 +1521,10 @@ class TransferPage(QWidget):
         show_errors: bool = True,
     ) -> None:
         try:
-            payload, provenance = read_json_output_revision(
-                self._report_path(), revision_key
-            )
+            with busy_cursor():
+                payload, provenance = read_json_output_revision(
+                    self._report_path(), revision_key
+                )
             records = payload.get("records")
             if not isinstance(records, list):
                 raise ValueError(

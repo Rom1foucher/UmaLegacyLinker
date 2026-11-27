@@ -68,6 +68,7 @@ from uma_legacy_linker.scoring_config import (
     write_json_object,
 )
 from ui_qt.components import (
+    FlowLayout,
     CollapsibleSection,
     PageHeader,
     PathPicker,
@@ -170,7 +171,23 @@ class WeightsPage(QWidget):
         self._editor_loading = False
         self._editor_pending = False
         self._selection_guard = False
-        root = QVBoxLayout(self)
+        # The page scrolls as a whole instead of squeezing its panels: with a
+        # short window, a large text size or the activity log open, Qt used to
+        # shrink the settings list below its minimum and overlap its controls.
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        self.page_scroll = QScrollArea()
+        self.page_scroll.setObjectName("weightsPageScroll")
+        self.page_scroll.setWidgetResizable(True)
+        self.page_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.page_scroll.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
+        outer.addWidget(self.page_scroll)
+        page_content = QWidget()
+        page_content.setObjectName("weightsPageContent")
+        self.page_scroll.setWidget(page_content)
+        root = QVBoxLayout(page_content)
         root.setContentsMargins(28, 20, 28, 20)
         root.setSpacing(12)
         self.header = PageHeader("", "")
@@ -221,8 +238,22 @@ class WeightsPage(QWidget):
         navigation_layout.addWidget(self.search)
         navigation_layout.addWidget(self.category_filter_label)
         navigation_layout.addWidget(self.category_combo)
-        navigation_layout.addWidget(self.changed_only)
-        navigation_layout.addWidget(self.show_advanced)
+        # "Restore all" sits beside the two filters rather than on its own row
+        # under the list: the list gets that height back.
+        # In a narrow panel the button wraps under the filters instead of
+        # clipping their labels.
+        self.reset_all_button = QPushButton("")
+        filters_host = QWidget()
+        filters_row = FlowLayout(filters_host, spacing=12, pin_last_right=True)
+        filters_box = QWidget()
+        filters = QVBoxLayout(filters_box)
+        filters.setContentsMargins(0, 0, 0, 0)
+        filters.setSpacing(4)
+        filters.addWidget(self.changed_only)
+        filters.addWidget(self.show_advanced)
+        filters_row.addWidget(filters_box)
+        filters_row.addWidget(self.reset_all_button)
+        navigation_layout.addWidget(filters_host)
 
         self.tree = QTreeWidget()
         self.tree.setObjectName("weightsTree")
@@ -239,20 +270,20 @@ class WeightsPage(QWidget):
         self.tree.setIndentation(18)
         self.tree.header().setStretchLastSection(False)
         self.tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        # "Current" is sized by _fit_tree_columns: sized to its contents it
+        # left the setting names a few characters ("P...") in a narrow panel.
         self.tree.header().setSectionResizeMode(
-            1, QHeaderView.ResizeMode.ResizeToContents
+            1, QHeaderView.ResizeMode.Interactive
         )
         self.tree.header().setSectionResizeMode(
             2, QHeaderView.ResizeMode.ResizeToContents
         )
+        # Enough rows to browse without scrolling the page for every step.
+        self.tree.setMinimumHeight(260)
+        self.tree.viewport().installEventFilter(self)
         navigation_layout.addWidget(self.tree, 1)
         self.hover_hint = muted_label("")
-        self.reset_all_button = QPushButton("")
         navigation_layout.addWidget(self.hover_hint)
-        navigation_actions = QHBoxLayout()
-        navigation_actions.addStretch(1)
-        navigation_actions.addWidget(self.reset_all_button)
-        navigation_layout.addLayout(navigation_actions)
 
         editor_scroll = QScrollArea()
         editor_scroll.setWidgetResizable(True)
@@ -566,7 +597,21 @@ class WeightsPage(QWidget):
         self._rebuild_rows()
         self._refresh_status()
 
+    def _fit_tree_columns(self) -> None:
+        """Give "Current" its content width, capped so setting names stay readable."""
+        available = self.tree.viewport().width()
+        if available <= 0:
+            return
+        content = max(
+            self.tree.sizeHintForColumn(1),
+            self.tree.header().sectionSizeHint(1),
+        )
+        cap = max(110, int(available * 0.36))
+        self.tree.header().resizeSection(1, min(content, cap))
+
     def eventFilter(self, watched: object, event: QEvent) -> bool:  # noqa: N802
+        if event.type() == QEvent.Type.Resize and watched is self.tree.viewport():
+            self._fit_tree_columns()
         if (
             event.type() == QEvent.Type.FocusOut
             and watched in self._focus_commit_widgets
@@ -898,6 +943,7 @@ class WeightsPage(QWidget):
             self.tree.setCurrentItem(target_item)
         elif not self._editor_pending:
             self._show_selection(None)
+        self._fit_tree_columns()
 
     @staticmethod
     def _walk_tree(root: QTreeWidgetItem):

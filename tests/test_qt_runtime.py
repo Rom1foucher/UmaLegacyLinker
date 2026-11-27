@@ -1688,47 +1688,6 @@ class QtRuntimeSmokeTests(unittest.TestCase):
             self.assertTrue(options["match_identities"])
             _dispose_widget(search, self.application)
 
-    def test_search_compares_two_candidates_from_the_displayed_family(self) -> None:
-        from unittest.mock import patch
-
-        from ui_qt.context import AppContext
-        from uma_legacy_linker.application import SettingsStore
-        from ui_qt.layout_audit import _dispose_widget
-        from ui_qt.pages_search import SearchPage
-        from ui_qt.result_families import PAIRS
-
-        def pair(left_id: int, right_id: int, score: float) -> dict[str, object]:
-            return {
-                "parent_1": {
-                    "trained_chara_id": left_id,
-                    "card_name": f"Left {left_id}",
-                },
-                "parent_2": {
-                    "trained_chara_id": right_id,
-                    "card_name": f"Right {right_id}",
-                },
-                "score": score,
-            }
-
-        with tempfile.TemporaryDirectory() as temp_dir:
-            search = SearchPage(
-                AppContext(SettingsStore(Path(temp_dir) / "config.json"))
-            )
-            search._initial_refresh_timer.stop()
-            search._initial_result_timer.stop()
-            rows = [pair(1, 2, 12.0), pair(3, 4, 10.0)]
-            search.pair_results.set_rows(rows, {})
-            search._show_results(PAIRS, "local:pairs", {})
-
-            self.assertTrue(search.compare_button.isEnabled())
-            with patch("ui_qt.pages_search.ResultComparisonDialog") as dialog:
-                search.compare_current_candidates()
-
-            options = dialog.call_args.kwargs
-            self.assertNotEqual(options["left_key"], options["right_key"])
-            self.assertEqual(len(options["left"].items), 2)
-            _dispose_widget(search, self.application)
-
     def test_comparison_dialog_updates_metrics_and_diagnostics(self) -> None:
         from uma_legacy_linker.result_comparison import SEARCH_METRICS, search_comparison_dataset
         from ui_qt.comparison_dialog import ResultComparisonDialog
@@ -1751,14 +1710,14 @@ class QtRuntimeSmokeTests(unittest.TestCase):
                 },
             ]
             left = search_comparison_dataset(
-                "branches", rows, title="Candidat A"
+                "branches", rows, title="Exécution précédente"
             )
             right = search_comparison_dataset(
-                "branches", rows, title="Candidat B"
+                "branches", rows, title="Exécution courante"
             )
             dialog = ResultComparisonDialog(
                 context,
-                title="Comparer deux candidats",
+                title="Comparer avant / après recalcul",
                 left=left,
                 right=right,
                 metrics=SEARCH_METRICS,
@@ -2458,7 +2417,6 @@ class QtRuntimeSmokeTests(unittest.TestCase):
             self.assertEqual(dialog.tree.zoom_level(), 1.0)
             self.assertFalse(dialog.grab().toImage().isNull())
             self.assertIn("Cygames", dialog.attribution.text())
-            self.assertNotIn("gametora", dialog.attribution.text().lower())
             dialog.close()
 
     def test_lineage_dialog_adds_the_g1_affinity_calendar(self) -> None:

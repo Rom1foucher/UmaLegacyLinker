@@ -8,6 +8,7 @@ L'instrumentation est désactivée par défaut. Elle s'active par variable d'env
 $env:ULL_PROFILE = "1"
 # facultatif : $env:ULL_PROFILE_FREEZE_MS = "100"   (seuil de gel, 150 par défaut)
 # facultatif : $env:ULL_PROFILE_LOG = "C:\chemin\profil.log"
+# facultatif : $env:ULL_PROFILE_STACKS = "1"   (piles Python des gels, sessions courtes seulement)
 .venv\Scripts\python.exe qt_app.py          # sources
 # ou : .\dist\UmaLegacyLinker\UmaLegacyLinker.exe
 ```
@@ -29,7 +30,7 @@ Imports détaillés, sans instrumentation : `python -X importtime qt_app.py 2> i
 | `startup` | Durée de chaque phase de démarrage, plus le temps total depuis la création du process, bootloader PyInstaller compris |
 | `page` | Construction d'une page à sa première ouverture, puis délai jusqu'au retour au repos de la boucle d'événements à chaque affichage |
 | `ui` | Callbacks de résultat de tâche, chargement d'une révision, menu d'historique, thème et accent, retraduction |
-| `freeze` | Toute pause du thread UI au-delà du seuil, avec les piles Python relevées pendant la pause |
+| `freeze` | Toute pause du thread UI au-delà du seuil, avec l'action mesurée en cours, et les piles Python si `ULL_PROFILE_STACKS=1` |
 
 ## Scénario (à jouer en sources, puis avec l'exe)
 
@@ -57,6 +58,8 @@ Envoie-moi le fichier `ull_profile.log` complet et la liste des tailles de fichi
 - Ouverture d'une page : moins de 300 ms.
 - Aucun gel de plus de 150 ms, hors chargement explicite. Un chargement explicite doit afficher un indicateur de progression.
 
-## Limite connue
+## Limites connues
+
+Relever la pile du thread UI depuis un autre thread n'est pas fiable sous PySide : pendant l'audit, une longue session sur trois a planté. Les piles sont donc désactivées par défaut. Ne les active que pour une session courte et ciblée.
 
 Le watchdog ne peut pas relever de pile tant que du code C garde le GIL, par exemple pendant `json.loads` sur une grosse chaîne. Il relève alors la pile dès que le GIL est rendu : elle montre l'appelant juste après l'appel bloquant. La durée du gel reste exacte, car elle est mesurée par le battement de la boucle d'événements elle-même.

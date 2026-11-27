@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -32,7 +34,6 @@ from uma_legacy_linker.output_history import (
     OutputProvenance,
     PREVIOUS_REVISION,
     available_output_revisions,
-    read_json_output_revision,
 )
 from uma_legacy_linker.parent_optimizer import (
     OptimizerError,
@@ -52,6 +53,7 @@ from ui_qt.accessibility import describe_control, label_control
 from ui_qt.asset_catalog import image_asset_key
 from ui_qt.avatar import circular_avatar
 from ui_qt.components import (
+    FlowLayout,
     StatusPlate,
     PageHeader,
     SearchableComboBox,
@@ -61,6 +63,7 @@ from ui_qt.components import (
     section_label,
 )
 from ui_qt.combo_avatars import ComboAvatarLoader
+from ui_qt.components import run_modal
 from ui_qt.comparison_dialog import ResultComparisonDialog
 from ui_qt.context import AppContext, LineageContextState
 from uma_legacy_linker.application import (
@@ -102,6 +105,7 @@ from ui_qt.result_families import (
     local_kind_for_family,
     online_mode_for_family,
 )
+from ui_qt.result_cache import OutputCache, busy_cursor
 from ui_qt.result_panes import OnlineResultsPane, ResultPane
 from ui_qt.view_state import bind_collapsible_state
 from ui_qt.presentation import online_detail_html, profile_summary, result_detail_html
@@ -149,6 +153,7 @@ class SearchPage(QWidget):
         self._active_result_kind = ""
         self._rail_state_restored = False
         self._rail_preference = False
+        self._output_cache = OutputCache()
 
         root = QVBoxLayout(self)
         root.setContentsMargins(24, 16, 24, 18)
@@ -295,19 +300,18 @@ class SearchPage(QWidget):
 
         # One toolbar that adapts to the active family, rather than five run
         # buttons and two menus competing above the results.
-        toolbar = QHBoxLayout()
-        toolbar.setSpacing(8)
+        toolbar_host = QWidget()
+        toolbar = FlowLayout(toolbar_host, spacing=8)
         self.run_button = QPushButton("")
         self.run_button.setObjectName("primary")
         self.load_button = QPushButton("")
         self.history_menu = QMenu(self.load_button)
         self.history_menu.aboutToShow.connect(self._rebuild_history_menu)
         self.load_button.setMenu(self.history_menu)
-        self.compare_button = QPushButton("")
+        self.load_button.setProperty("menuButton", True)
         self.export_button = QPushButton("")
         self.import_button = QPushButton("")
         self.local_gp_pairs_button = QPushButton("")
-        self.options_button = QPushButton("")
         self.open_button = QPushButton("")
         self.result_badge = StatusPlate("source")
         self.result_badge.setVisible(False)
@@ -327,16 +331,13 @@ class SearchPage(QWidget):
         for widget in (
             self.run_button,
             self.load_button,
-            self.compare_button,
             self.export_button,
             self.import_button,
             self.local_gp_pairs_button,
-            self.options_button,
             self.open_button,
         ):
             toolbar.addWidget(widget)
-        toolbar.addStretch(1)
-        main_layout.addLayout(toolbar)
+        main_layout.addWidget(toolbar_host)
 
         # The result context sits on its own row: sharing one with the buttons
         # made a long profile summary squeeze them at narrow widths.
@@ -395,12 +396,10 @@ class SearchPage(QWidget):
         self.families.current_changed.connect(self._family_changed)
         self.run_button.clicked.connect(self.run_current_family)
         self.import_button.clicked.connect(self.import_current_family)
-        self.options_button.clicked.connect(self.open_current_family_options)
         self.local_gp_pairs_button.clicked.connect(
             lambda: self.start_online("grandparent", local_pairs=True)
         )
         self.export_button.clicked.connect(self.export_selected_pair)
-        self.compare_button.clicked.connect(self.compare_current_candidates)
         self.open_button.clicked.connect(self.open_output)
         context.lineage_changed.connect(self._sync_lineage_context)
         context.lineage_changed.connect(self._refresh_freshness)
@@ -420,8 +419,11 @@ class SearchPage(QWidget):
 
         self.retranslate()
         self._sync_lineage_context()
+        # Options first, then the retained result: parsing it can take seconds
+        # on large outputs, so it starts only once the page had a chance to
+        # paint, under a wait cursor and a loading message.
+        self._initial_result_pending = True
         self._initial_refresh_timer.start(0)
-        self._initial_result_timer.start(80)
 
     def showEvent(self, event) -> None:
         # Width-based inference has to wait for a real geometry: during
@@ -500,6 +502,9 @@ class SearchPage(QWidget):
 
     def _initial_refresh(self) -> None:
         self.refresh_options(show_errors=False)
+        if getattr(self, "_initial_result_pending", False):
+            self._initial_result_pending = False
+            self._initial_result_timer.start(120)
 
     def _initial_result(self) -> None:
         self.load_latest(show_errors=False)
@@ -929,16 +934,6 @@ class SearchPage(QWidget):
         values.update(self._mode_section(mode).snapshot_values())
         return values
 
-    def open_online_options(self, mode: str | None = None) -> None:
-        """Reveal a mode's options instead of opening a modal editor."""
-        mode = mode or self.context.store.get("uma_moe_search_mode", PARENT_MODE)
-        section = self._mode_section(
-            PARENT_MODE if mode == PARENT_MODE else GRANDPARENT_MODE
-        )
-        self.set_rail_collapsed(False)
-        section.toggle.setChecked(True)
-        self.rail_scroll.ensureWidgetVisible(section)
-
     def start_online_import(self, mode: str | None = None) -> None:
         mode = mode or self.context.store.get("uma_moe_search_mode", "parent")
         self.start_online(mode, use_import=True)
@@ -1078,7 +1073,15 @@ class SearchPage(QWidget):
         self.families.refresh_freshness()
         self._refresh_toolbar()
 
+    def _retranslate_visible_pane(self) -> None:
+        family = self.families.current_family()
+        pending = getattr(self, "_panes_pending_retranslate", set())
+        if family in pending:
+            pending.discard(family)
+            self._result_pane(family).retranslate()
+
     def _family_changed(self, family: str) -> None:
+        self._retranslate_visible_pane()
         self._refresh_toolbar()
         self._sync_mode_sections(family)
 
@@ -1107,7 +1110,6 @@ class SearchPage(QWidget):
         self.run_button.setText(t(FAMILY_RUN_LABELS[family]))
         online = family in ONLINE_FAMILIES
         self.import_button.setVisible(online)
-        self.options_button.setVisible(online)
         self.local_gp_pairs_button.setVisible(family == ONLINE_GP)
         self.export_button.setVisible(family == PAIRS and view.has_result())
         self.online_badge.setVisible(online)
@@ -1139,11 +1141,6 @@ class SearchPage(QWidget):
             self.provenance_badge,
             t("Traçabilité"),
             self.provenance_badge.toolTip(),
-        )
-        pane = self._result_pane(family)
-        self.compare_button.setVisible(view.has_result())
-        self.compare_button.setEnabled(
-            not self._busy and pane.model.rowCount() >= 2
         )
         self.results_context.setText(
             profile_summary(dict(view.profile), self.context.language)
@@ -1178,11 +1175,6 @@ class SearchPage(QWidget):
         family = self.families.current_family()
         if family in ONLINE_FAMILIES:
             self.start_online(online_mode_for_family(family), use_import=True)
-
-    def open_current_family_options(self) -> None:
-        family = self.families.current_family()
-        if family in ONLINE_FAMILIES:
-            self.open_online_options(online_mode_for_family(family))
 
     def _result_output_path(self, family: str) -> Path:
         output = Path(self.context.output_dir).expanduser()
@@ -1237,15 +1229,6 @@ class SearchPage(QWidget):
             ONLINE_GP: self.online_gp_results,
         }[family]
 
-    @staticmethod
-    def _pane_rows(pane: QWidget) -> list[dict[str, Any]]:
-        model = getattr(pane, "model")
-        return [
-            row
-            for index in range(model.rowCount())
-            if (row := model.row(index)) is not None
-        ]
-
     def _comparison_renderer(self, family: str):
         def render(item, dataset: ComparisonDataset) -> str:
             if family in ONLINE_FAMILIES:
@@ -1271,70 +1254,18 @@ class SearchPage(QWidget):
             self.context.t(message),
         )
 
-    def compare_current_candidates(self) -> None:
-        family = self.families.current_family()
-        pane = self._result_pane(family)
-        rows = self._pane_rows(pane)
-        if len(rows) < 2:
-            self._show_comparison_error(
-                "Cette vue doit contenir au moins deux candidats à comparer."
-            )
-            return
-        view = self.families.view(family)
-        base = search_comparison_dataset(
-            family,
-            rows,
-            title=self.context.t("Résultat affiché"),
-            profile=view.profile,
-            provenance=view.provenance,
-        )
-        left = ComparisonDataset(
-            self.context.t("Candidat A"),
-            base.items,
-            profile=base.profile,
-            mode=base.mode,
-            provenance=base.provenance,
-        )
-        right = ComparisonDataset(
-            self.context.t("Candidat B"),
-            base.items,
-            profile=base.profile,
-            mode=base.mode,
-            provenance=base.provenance,
-        )
-        selected = pane.selected_row()
-        selected_rank = selected.get("_rank") if selected else None
-        left_index = next(
-            (
-                index
-                for index, item in enumerate(left.items)
-                if item.row.get("_rank") == selected_rank
-            ),
-            0,
-        )
-        right_index = (left_index + 1) % len(right.items)
-        ResultComparisonDialog(
-            self.context,
-            title="Comparer deux candidats",
-            left=left,
-            right=right,
-            metrics=SEARCH_METRICS,
-            renderer=self._comparison_renderer(family),
-            left_key=left.items[left_index].key,
-            right_key=right.items[right_index].key,
-            parent=self,
-        ).exec()
-
     def compare_history(self) -> None:
         family = self.families.current_family()
         path = self._result_output_path(family)
         try:
-            current_payload, current_provenance = read_json_output_revision(
-                path, CURRENT_REVISION
-            )
-            previous_payload, previous_provenance = read_json_output_revision(
-                path, PREVIOUS_REVISION
-            )
+            with self._loading_feedback():
+                # The current revision is usually the one on screen: a cache hit.
+                current_payload, current_provenance = self._output_cache.read(
+                    path, CURRENT_REVISION
+                )
+                previous_payload, previous_provenance = self._output_cache.read(
+                    path, PREVIOUS_REVISION
+                )
         except (OSError, json.JSONDecodeError, ValueError) as exc:
             QMessageBox.warning(
                 self,
@@ -1372,7 +1303,7 @@ class SearchPage(QWidget):
                 "Aucun candidat identifiable n’est commun aux deux exécutions."
             )
             return
-        ResultComparisonDialog(
+        run_modal(ResultComparisonDialog(
             self.context,
             title="Comparer avant / après recalcul",
             left=previous,
@@ -1381,7 +1312,23 @@ class SearchPage(QWidget):
             renderer=self._comparison_renderer(family),
             match_identities=True,
             parent=self,
-        ).exec()
+        ))
+
+    @contextmanager
+    def _loading_feedback(self) -> Iterator[None]:
+        """Wait cursor and a painted status while a result file is parsed."""
+
+        def announce() -> None:
+            self.results_context.setText(self.context.t("Chargement du résultat…"))
+            self.results_context.repaint()
+
+        try:
+            with busy_cursor(announce):
+                yield
+        finally:
+            # Success replaces the text via _show_results; a failure or an
+            # empty view must not leave the loading message behind.
+            self._refresh_toolbar()
 
     def load_latest(self, *, show_errors: bool = True) -> None:
         self.load_revision(CURRENT_REVISION, show_errors=show_errors)
@@ -1417,9 +1364,8 @@ class SearchPage(QWidget):
                 )
             return
         try:
-            payload, provenance = read_json_output_revision(
-                self._result_output_path(family), revision_key
-            )
+            with self._loading_feedback():
+                payload, provenance = self._output_cache.read(path, revision_key)
         except Exception as exc:
             if show_errors:
                 QMessageBox.warning(
@@ -1550,7 +1496,6 @@ class SearchPage(QWidget):
             self.import_button,
             self.local_gp_pairs_button,
             self.load_button,
-            self.compare_button,
         ):
             widget.setEnabled(not busy)
         if not busy:
@@ -1601,17 +1546,12 @@ class SearchPage(QWidget):
         self.load_button.setToolTip(
             t("Charge l’exécution courante ou l’unique exécution précédente conservée sur le disque.")
         )
-        self.compare_button.setText(t("Comparer…"))
-        self.compare_button.setToolTip(
-            t("Compare côte à côte deux candidats du résultat affiché.")
-        )
         self.import_button.setText(t("Reclasser JSON…"))
         self.import_button.setToolTip(
             t(
                 "Reclasse une réponse JSON uma.moe déjà téléchargée avec les réglages actuels, sans appel à l’API."
             )
         )
-        self.options_button.setText(t("Options…"))
         self.local_gp_pairs_button.setText(t("GP locaux"))
         self.open_button.setText(t("Sortie"))
         self.stale_badge.setText(t("Obsolète"))
@@ -1635,10 +1575,10 @@ class SearchPage(QWidget):
         self.section_online_parent.retranslate()
         self.section_online_gp.retranslate()
         self._refresh_online_validation()
-        self.pair_results.retranslate()
-        self.branch_results.retranslate()
-        self.future_results.retranslate()
-        self.online_parent_results.retranslate()
-        self.online_gp_results.retranslate()
+        # A pane re-renders its rich detail panel on retranslate, which costs
+        # hundreds of ms once a result is loaded. Only the visible family is
+        # redrawn now; the others catch up when their tab is shown.
+        self._panes_pending_retranslate = set(FAMILY_ORDER)
+        self._retranslate_visible_pane()
         self._refresh_context()
         self._refresh_source_badges()

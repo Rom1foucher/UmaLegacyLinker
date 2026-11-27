@@ -4,7 +4,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtCore import QSize, QThreadPool, Slot
+from PySide6.QtCore import QSize, Qt, QThreadPool, Slot
 from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
+    QSplitter,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -168,11 +169,18 @@ class MainWindow(QMainWindow):
         right_layout.setContentsMargins(0, 0, 0, 0)
         right_layout.setSpacing(0)
         self.stack = QStackedWidget()
-        right_layout.addWidget(self.stack, 1)
+        # Page and activity log share a splitter: the log opens at a modest
+        # height and can be resized, instead of taking a fixed 280 px from
+        # pages that need their height (Weights, Search results).
+        self.content_splitter = QSplitter(Qt.Orientation.Vertical)
+        self.content_splitter.setChildrenCollapsible(False)
+        self.content_splitter.setHandleWidth(6)
+        self.content_splitter.addWidget(self.stack)
+        right_layout.addWidget(self.content_splitter, 1)
 
         self.log_frame = QFrame()
         self.log_frame.setObjectName("panel")
-        self.log_frame.setMaximumHeight(280)
+        self.log_frame.setMinimumHeight(110)
         self.log_frame.setVisible(False)
         log_layout = QVBoxLayout(self.log_frame)
         log_layout.setContentsMargins(16, 9, 16, 12)
@@ -189,7 +197,9 @@ class MainWindow(QMainWindow):
         self.log.setMaximumBlockCount(4000)
         log_layout.addLayout(log_head)
         log_layout.addWidget(self.log)
-        right_layout.addWidget(self.log_frame)
+        self.content_splitter.addWidget(self.log_frame)
+        self.content_splitter.setStretchFactor(0, 1)
+        self.content_splitter.setStretchFactor(1, 0)
 
         status = QFrame()
         status.setObjectName("sidebar")
@@ -203,7 +213,7 @@ class MainWindow(QMainWindow):
         self.progress.setVisible(False)
         self.log_button = QPushButton("")
         self.log_button.setCheckable(True)
-        self.log_button.toggled.connect(self.log_frame.setVisible)
+        self.log_button.toggled.connect(self._set_log_visible)
         self.cancel_button = QPushButton("")
         self.cancel_button.setEnabled(False)
         self.cancel_button.clicked.connect(self._request_cancel)
@@ -219,6 +229,13 @@ class MainWindow(QMainWindow):
         self.context.language_changed.connect(self._language_changed)
         self.retranslate()
         self.show_page("home")
+
+    def _set_log_visible(self, visible: bool) -> None:
+        self.log_frame.setVisible(visible)
+        if visible:
+            total = sum(self.content_splitter.sizes()) or self.content_splitter.height()
+            log_height = min(180, max(110, total // 4))
+            self.content_splitter.setSizes([max(0, total - log_height), log_height])
 
     def _language_changed(self, _language: str) -> None:
         self.retranslate()
@@ -264,11 +281,21 @@ class MainWindow(QMainWindow):
                     size=NAV_ICON_SIZE.width(),
                 )
             )
-        for page in self._pages.values():
-            refresh = getattr(page, "retranslate", None)
-            if callable(refresh):
-                refresh()
+        # Re-rendering every built page costs seconds once results are loaded;
+        # hidden pages are refreshed when they are next shown.
+        current = self.stack.currentWidget() if hasattr(self, "stack") else None
+        self._pages_pending_refresh = {
+            key for key, page in self._pages.items() if page is not current
+        }
+        if current is not None:
+            self._refresh_page(current)
         self.update()
+
+    @staticmethod
+    def _refresh_page(page: QWidget) -> None:
+        refresh = getattr(page, "retranslate", None)
+        if callable(refresh):
+            refresh()
 
     def _ensure_page(self, key: str) -> QWidget:
         existing = self._pages.get(key)
@@ -381,6 +408,10 @@ class MainWindow(QMainWindow):
             return
         started = profiling.now()
         page = self._ensure_page(key)
+        pending = getattr(self, "_pages_pending_refresh", set())
+        if key in pending:
+            pending.discard(key)
+            self._refresh_page(page)
         self.stack.setCurrentWidget(page)
         profiling.after_idle("page", f"{key} show until idle", started)
         self._nav_buttons[key].setChecked(True)

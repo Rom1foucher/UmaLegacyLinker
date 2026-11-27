@@ -24,8 +24,6 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
-    QMessageBox,
-    QPushButton,
     QScrollArea,
     QSizePolicy,
     QTabWidget,
@@ -83,14 +81,6 @@ def _optional_number(value: object) -> float | None:
         return float(value)
     except (TypeError, ValueError):
         return None
-
-
-def _human_size(size: int) -> str:
-    if size < 1024:
-        return f"{size} B"
-    if size < 1024 * 1024:
-        return f"{size / 1024:.1f} KB"
-    return f"{size / (1024 * 1024):.1f} MB"
 
 
 def _run_probability(factor: dict[str, Any]) -> float | None:
@@ -1768,15 +1758,6 @@ class LineageDialog(QDialog):
         )
         root.addLayout(heading)
 
-        toolbar = QHBoxLayout()
-        self.cache_label = QLabel()
-        self.cache_label.setObjectName("muted")
-        self.clear_cache_button = QPushButton()
-        self.clear_cache_button.setMinimumWidth(80)
-        toolbar.addWidget(self.cache_label, 1)
-        toolbar.addWidget(self.clear_cache_button)
-        root.addLayout(toolbar)
-
         self.nodes = build_result_lineage_nodes(self.ace, self.row, self.mode)
         from ui_qt.presentation import _spark_branch_entries, _spark_recap_branches
 
@@ -1957,14 +1938,12 @@ class LineageDialog(QDialog):
         self.close_button = buttons.button(QDialogButtonBox.StandardButton.Close)
         root.addWidget(buttons)
 
-        self.clear_cache_button.clicked.connect(self._clear_cache)
         if self.trackblazer_toggle is not None:
             self.trackblazer_toggle.toggled.connect(
                 self._toggle_trackblazer_schedule
             )
         self.reset_zoom_shortcut = QShortcut(QKeySequence("Ctrl+0"), self)
         self.reset_zoom_shortcut.activated.connect(self._reset_active_zoom)
-        self.repository.cache_changed.connect(self._update_cache_label)
         self.retranslate()
 
     def _sync_header_metrics(self, index: int) -> None:
@@ -2125,8 +2104,6 @@ class LineageDialog(QDialog):
             )
             self.affinity_badge.set_metric(t("Affinité"), f"{affinity:.0f}")
             self.distance_badge.set_metric("P(S)", f"{probability:.1f}%", rank="S")
-        self.clear_cache_button.setText(t("Vider"))
-        self.clear_cache_button.setToolTip(t("Supprime les images extraites depuis les fichiers du jeu."))
         self.tabs.setTabText(self.tabs.indexOf(self.visual_page), t("Vue de lignée"))
         self.tree_zoom_control.retranslate(t("Zoom de la lignée"))
         if self.planning_page is not None:
@@ -2178,11 +2155,6 @@ class LineageDialog(QDialog):
         )
         self.close_button.setText(t("Fermer"))
         describe_control(
-            self.clear_cache_button,
-            t("Vider le cache local"),
-            self.cache_label.text(),
-        )
-        describe_control(
             self.tabs,
             self.title_label.text(),
             self.subtitle_label.text(),
@@ -2201,32 +2173,3 @@ class LineageDialog(QDialog):
         self.tree.retranslate()
         if self.calendar is not None:
             self.calendar.retranslate()
-        self._update_cache_label()
-
-    def _update_cache_label(self) -> None:
-        count, size = self.repository.cache_stats()
-        self.cache_label.setText(
-            self.context.t("{count} image(s) locale(s) · {size}")
-            .replace("{count}", str(count))
-            .replace("{size}", _human_size(size))
-        )
-        self.cache_label.setToolTip(str(self.repository.local_cache_dir))
-        self.cache_label.setAccessibleName(self.context.t("Cache local"))
-        self.cache_label.setAccessibleDescription(self.cache_label.text())
-        self.clear_cache_button.setAccessibleDescription(self.cache_label.text())
-
-    def _clear_cache(self) -> None:
-        answer = QMessageBox.question(
-            self,
-            self.context.t("Cache local"),
-            self.context.t(
-                "Supprimer les images extraites depuis les fichiers du jeu ? Tu pourras les régénérer lors d’une prochaine extraction."
-            ),
-        )
-        if answer != QMessageBox.StandardButton.Yes:
-            return
-        self.repository.clear_cache()
-        self.tree.refresh_images()
-        if self.calendar is not None:
-            self.calendar.refresh_images()
-        self.details.rebuild()

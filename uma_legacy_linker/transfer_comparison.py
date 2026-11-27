@@ -62,7 +62,7 @@ def comparison_evaluation(
         affinities = dict(zip(("parent", "grandparent_1", "grandparent_2"), values[:3]))
         components["white_skill"], details["white"] = _white_score(
             members, lookup, config, mode, inheritance_affinities=affinities,
-            race_skill_map=race_skills, detail_limit=None,
+            race_skill_map=race_skills, detail_limit=None, style=context["style"],
         )
         components["pink"], details["pink"] = _pink_score(
             members, ace, context["surface"], context["distance"], context["style"],
@@ -82,7 +82,7 @@ def comparison_evaluation(
             members, ace, context["surface"], context["distance"], context["style"], config,
         )
         components["white_skill"], details["white"] = _future_grandparent_white_score(
-            members, lookup, config, race_skills, detail_limit=None,
+            members, lookup, config, race_skills, detail_limit=None, style=context["style"],
         )
         components["white_generation"], details["white_generation"] = _white_generation_support_score(
             _lineage_members(veteran), lookup, config,

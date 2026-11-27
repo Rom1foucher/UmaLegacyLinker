@@ -407,6 +407,11 @@ def application_stylesheet(
     QLabel#lineageRoleAxes {{ color: {c['text']}; font-size: {css_point_size('body')}; font-weight: 650; padding: 2px 4px; }}
     QLabel#lineageContext {{ background: {c['surface_hover']}; padding: 6px 10px; }}
     QLabel#lineageContextChip {{ color: {c['muted']}; background: {c['surface']}; border: 1px solid {c['line']}; border-radius: 9px; padding: 3px 8px; }}
+    QToolButton#resultFilterChip {{ color: {c['text']}; background: {c['surface_alt']}; border: 1px solid {c['blue']}; border-radius: 10px; padding: 2px 9px; font-weight: 650; }}
+    QToolButton#resultFilterChip:hover {{ background: {c['surface_hover']}; border-color: {c['text']}; }}
+    QToolButton#resultFilterChip[exclude="true"] {{ border-style: dashed; }}
+    QLabel#resultFilterCount {{ color: {c['muted']}; font-weight: 650; padding: 0 4px; }}
+    QLabel#resultFilterCount[narrowed="true"] {{ color: {c['blue']}; }}
     QCheckBox#lineageDetailsToggle {{ color: {c['muted']}; spacing: 6px; padding: 2px 4px; }}
     QCheckBox#lineageDetailsToggle::indicator {{ width: 14px; height: 14px; border: 1px solid {c['border']}; background: {c['surface']}; }}
     QCheckBox#lineageDetailsToggle::indicator:checked {{ background: {c['blue']}; border-color: {c['blue']}; }}

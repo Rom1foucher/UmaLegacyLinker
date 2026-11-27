@@ -46,6 +46,7 @@ from ui_qt.context import AppContext
 from ui_qt.image_assets import image_repository
 from ui_qt.lineage_view import LineageDialog
 from ui_qt.result_inspector import ResultInspector
+from ui_qt.result_filter_bar import ResultFilterBar
 from ui_qt.models import Column, ResultTableModel, nested
 from ui_qt.presentation import (
     distance_status,
@@ -111,6 +112,12 @@ class ResultPane(QWidget):
         head.addWidget(self.lineage_button)
         root.addLayout(head)
         self._pending_head = head
+        self._all_rows: list[dict[str, Any]] = []
+        self.filters = ResultFilterBar(
+            context, f"ui_result_filters_{kind}", lambda: self.kind
+        )
+        self.filters.changed.connect(self._apply_filters)
+        root.addWidget(self.filters)
 
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
         self.table = QTableView()
@@ -287,14 +294,21 @@ class ResultPane(QWidget):
             copy = dict(row)
             copy["_rank"] = index
             ranked.append(copy)
-        self.model.set_rows(ranked)
+        self._all_rows = ranked
+        self._apply_filters()
+
+    def _apply_filters(self) -> None:
+        """Show the loaded rows that pass the filter bar; ranks stay global."""
+
+        shown = self.filters.apply(self._all_rows)
+        self.model.set_rows(shown)
         sort_column = self.table.horizontalHeader().sortIndicatorSection()
         if sort_column >= 0:
             self.model.sort(
                 sort_column, self.table.horizontalHeader().sortIndicatorOrder()
             )
         self.retranslate()
-        if ranked:
+        if shown:
             self.table.selectRow(0)
         else:
             self.detail.setHtml(result_detail_html(None, self.kind, self.context.language, self.profile))
@@ -390,9 +404,10 @@ class ResultPane(QWidget):
         }
         self.summary.setText(
             t("{count} {name} · clique sur un en-tête pour trier")
-            .replace("{count}", str(self.model.rowCount()))
+            .replace("{count}", str(len(self._all_rows)))
             .replace("{name}", names[self.kind])
         )
+        self.filters.retranslate()
         self.lineage_button.setText(t("Voir la lignée"))
         self.model.set_columns(self._columns())
         self._configure_header()
@@ -547,6 +562,14 @@ class OnlineResultsPane(QWidget):
         actions.addWidget(self.copy_button)
         root.addWidget(actions_host)
         self._pending_head = actions
+        self._all_rows: list[dict[str, Any]] = []
+        self.filters = ResultFilterBar(
+            context,
+            f"ui_result_filters_{view_key}",
+            lambda: "online_parent" if self.mode == "parent" else "online_grandparent",
+        )
+        self.filters.changed.connect(self._apply_filters)
+        root.addWidget(self.filters)
 
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
         self.table = QTableView()
@@ -730,14 +753,21 @@ class OnlineResultsPane(QWidget):
             copy["_rank"] = index
             ranked.append(copy)
         self.model.set_columns(self._columns())
-        self.model.set_rows(ranked)
+        self._all_rows = ranked
+        self._apply_filters()
+
+    def _apply_filters(self) -> None:
+        """Show the loaded rows that pass the filter bar; ranks stay global."""
+
+        shown = self.filters.apply(self._all_rows)
+        self.model.set_rows(shown)
         sort_column = self.table.horizontalHeader().sortIndicatorSection()
         if sort_column >= 0:
             self.model.sort(
                 sort_column,
                 self.table.horizontalHeader().sortIndicatorOrder(),
             )
-        if ranked:
+        if shown:
             self.table.selectRow(0)
         else:
             self.detail.setHtml(
@@ -936,8 +966,9 @@ class OnlineResultsPane(QWidget):
         self.set_detail_hidden(self.detail_toggle.isChecked())
         t = self.context.t
         summary = t("{count} paires classées · tri par en-tête · double-clic sur Friend ID pour copier").replace(
-            "{count}", str(self.model.rowCount())
+            "{count}", str(len(self._all_rows))
         )
+        self.filters.retranslate()
         local_count = int(self.metadata.get("local_pool_count") or 0)
         remote_count = int(self.metadata.get("remote_pool_count") or 0)
         evaluated = int(self.metadata.get("evaluated_pair_count") or 0)

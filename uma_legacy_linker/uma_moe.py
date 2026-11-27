@@ -3263,7 +3263,8 @@ def _evaluate_gp_pair(context, gp1, gp2, *, detailed) -> dict[str, Any]:
         direct_members, ace, surface, distance, style, config, include_details=full
     )
     white, white_detail = _future_grandparent_white_score(
-        direct_members, weight_lookup, config, race_skills, include_details=full
+        direct_members, weight_lookup, config, race_skills, include_details=full,
+        style=style,
     )
     white_generation, white_generation_detail = _white_generation_support_score(six_members, weight_lookup, config, include_details=full)
     unique, unique_detail = _unique_score(
@@ -3819,7 +3820,7 @@ def rank_online_grandparent_pairs(
                 members, ace, surface, distance, style, config
             )
             white, white_detail = _future_grandparent_white_score(
-                members, weight_lookup, config, race_skills
+                members, weight_lookup, config, race_skills, style=style
             )
             if contextual_mode:
                 pink_raw = 0.0

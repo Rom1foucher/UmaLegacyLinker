@@ -18,8 +18,11 @@ def _bounded_put(cache: dict, key: Any, value: Any, limit: int = 2048) -> Any:
 
 
 class PairPreparation:
-    def __init__(self, resolver, ace, config, weight_lookup, race_skills):
+    def __init__(self, resolver, ace, config, weight_lookup, race_skills, style=None):
+        from uma_legacy_linker.parent_optimizer import build_defining_skill_keys
         self.resolver, self.ace, self.config = resolver, ace, config
+        self.defining_keys = build_defining_skill_keys(config, style)
+        self.defining: set[int] = set()
         self.lookup, self.race_skills = weight_lookup, race_skills
         cfg = config.get("white_inheritance") or {}
         self.rates = cfg.get("base_proc_rates") or {"1": .03, "2": .06, "3": .09}
@@ -47,6 +50,8 @@ class PairPreparation:
     def _skill(self, key: str) -> int:
         if key not in self.skill_ids:
             self.skill_ids[key] = len(self.weights)
+            if key in self.defining_keys:
+                self.defining.add(len(self.weights))
             self.weights.append(max(0., float(self.lookup(key))))
         return self.skill_ids[key]
 
@@ -77,8 +82,9 @@ class PairPreparation:
         return result
 
     def white_score(self, members, affinities, saturation_key, check):
-        from uma_legacy_linker.parent_optimizer import _saturating_score
+        from uma_legacy_linker.parent_optimizer import _build_defining_points, _saturating_score
         grouped = {}
+        expected = {}
         check()
         for member, _position, role in members:
             check()
@@ -87,13 +93,24 @@ class PairPreparation:
                 check()
                 failure = self._failure(rate, affinity)
                 grouped[skill_id] = grouped.get(skill_id, 1.) * failure
+                if skill_id in self.defining:
+                    probability = min(self.cap, max(0., rate) * (1. + affinity / 100.))
+                    expected[skill_id] = expected.get(skill_id, 0.) + self.events * probability
         raw = 0.
+        linear_raw = 0.
         for skill_id, failure in grouped.items():
             check()
             # Preserve the canonical insertion and floating point accumulation order.
+            if skill_id in self.defining:
+                linear_raw += self.weights[skill_id] * expected[skill_id]
+                continue
             raw += self.weights[skill_id] * max(0., float(interpolate(1. - float(failure), self.curve)))
         scale = float((self.config.get("white_saturation") or {}).get(saturation_key, 1.))
-        return _saturating_score(raw, scale), {}
+        score = _saturating_score(raw, scale)
+        build_points = _build_defining_points(linear_raw, scale)
+        if build_points > 0:
+            score += build_points
+        return score, {}
 
     def _g1(self, member):
         from uma_legacy_linker.g1_race_planning import _member_g1_payload
@@ -137,11 +154,11 @@ class PairPreparation:
         return {"values": values}
 
 
-def prepared_pair_context(resolver, ace, config, weight_lookup, race_skills) -> PairPreparation:
+def prepared_pair_context(resolver, ace, config, weight_lookup, race_skills, style=None) -> PairPreparation:
     runtime = current_runtime()
     assert runtime is not None and runtime.optimized
     cache = runtime.caches.setdefault("pair_contexts", {})
-    key = tuple(map(id, (resolver, ace, config, weight_lookup, race_skills)))
+    key = (*map(id, (resolver, ace, config, weight_lookup, race_skills)), style)
     if key not in cache:
-        _bounded_put(cache, key, PairPreparation(resolver, ace, config, weight_lookup, race_skills), 16)
+        _bounded_put(cache, key, PairPreparation(resolver, ace, config, weight_lookup, race_skills, style), 16)
     return cache[key]

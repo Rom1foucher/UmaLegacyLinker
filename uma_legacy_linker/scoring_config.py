@@ -7,6 +7,9 @@ from pathlib import Path
 from typing import Any, Iterable
 
 
+BUILD_DEFINING_STYLES = ("front_runner", "pace_chaser", "late_surger", "end_closer")
+
+
 class ScoringConfigError(ValueError):
     pass
 
@@ -431,6 +434,20 @@ def validate_scoring_config(config: dict[str, Any]) -> None:
     white_cap = white_inheritance.get("per_event_probability_cap", 1.0)
     if isinstance(white_cap, bool) or not isinstance(white_cap, (int, float)) or not 0 < float(white_cap) <= 1:
         raise ScoringConfigError("white_inheritance.per_event_probability_cap doit être compris entre 0 (exclu) et 1.")
+    build_defining = white_inheritance.get("build_defining_skills", {})
+    if not isinstance(build_defining, dict):
+        raise ScoringConfigError(
+            "white_inheritance.build_defining_skills doit associer chaque skill à une liste de styles."
+        )
+    for skill_key, styles in build_defining.items():
+        if not str(skill_key).strip() or not isinstance(styles, list) or any(
+            style not in BUILD_DEFINING_STYLES for style in styles
+        ):
+            raise ScoringConfigError(
+                "white_inheritance.build_defining_skills : chaque skill doit avoir une liste "
+                "de styles parmi front_runner, pace_chaser, late_surger, end_closer "
+                "(liste vide = tous les styles)."
+            )
     scenario_inheritance = _require_dict(config, ("scenario_inheritance",))
     scenario_event_count = scenario_inheritance.get("inspiration_event_count")
     if (

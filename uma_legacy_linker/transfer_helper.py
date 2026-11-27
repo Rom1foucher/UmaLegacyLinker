@@ -2044,7 +2044,7 @@ def analyze_transfer_candidates(
                 **context.__dict__, "aces": aces,
                 "skill_weights": {key: float(weight_lookup(key)) for key in protection_skill_keys},
             }
-            preparation = PairPreparation(resolver, {}, config, weight_lookup, race_skills) if optimized_solver() else None
+            preparation = PairPreparation(resolver, {}, config, weight_lookup, race_skills, context.style) if optimized_solver() else None
             for skill_key in protection_skill_keys:
                 weight = max(0.0, float(weight_lookup(skill_key)))
                 current = active_skill_utility.get(skill_key)
@@ -2082,6 +2082,7 @@ def analyze_transfer_candidates(
                 gp_blue, _ = _blue_score(own_member, context.distance, config, include_details=False)
                 gp_white, _ = _future_grandparent_white_score(
                     own_member, weight_lookup, config, race_skills, include_details=False,
+                    style=context.style,
                 )
                 gp_generation, _ = _white_generation_support_score(
                     _lineage_members(veteran), weight_lookup, config, include_details=False,
@@ -2170,6 +2171,7 @@ def analyze_transfer_candidates(
                                 _lineage_members(veteran), weight_lookup, config, "parent_branch",
                                 inheritance_affinities=parent_inheritance_affinities,
                                 race_skill_map=race_skills,
+                                style=context.style,
                             )
                         parent_components["white_skill"] = parent_white
                         parent_pink, parent_pink_detail = _pink_score(

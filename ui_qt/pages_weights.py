@@ -81,6 +81,7 @@ from ui_qt.accessibility import describe_control, label_control
 from ui_qt.context import AppContext, LineageContextState
 from ui_qt.distribution_chart import DistributionDonut
 from ui_qt.curve_editor import CurveEditor
+from ui_qt.build_defining_editor import BuildDefiningEditor, load_white_catalog
 from uma_legacy_linker.application import (
     default_scoring_path,
     default_skill_priorities_path,
@@ -107,6 +108,7 @@ from ui_qt.weight_help import WeightHelp, describe_weight
 
 
 LOOP_PROJECTS_PATH = ("transfer_helper", "loop_protection", "projects")
+BUILD_DEFINING_PATH = ("white_inheritance", "build_defining_skills")
 
 HIDDEN_KEYS = {
     "schema_version",
@@ -504,6 +506,17 @@ class WeightsPage(QWidget):
         )
         root.addWidget(self.splitter, 1)
 
+        self.build_defining = CollapsibleSection("")
+        self.build_defining_editor = BuildDefiningEditor(context)
+        self.build_defining.content_layout.addWidget(self.build_defining_editor)
+        bind_collapsible_state(
+            self.build_defining,
+            self.context.store,
+            "ui_section_weights_build_defining",
+        )
+        root.addWidget(self.build_defining)
+        self.build_defining_editor.changed.connect(self._build_defining_changed)
+
         self.priorities = CollapsibleSection("")
         self.priority_status = muted_label("")
         self.priorities.content_layout.addWidget(self.priority_status)
@@ -596,7 +609,18 @@ class WeightsPage(QWidget):
             self.default = read_json_object(default_scoring_path())
             self.current = copy.deepcopy(self.default)
         self.saved_current = copy.deepcopy(self.current)
+        self.build_defining_editor.set_catalog(
+            load_white_catalog(self.context.output_dir)
+        )
         self._rebuild_rows()
+        self._refresh_status()
+
+    def _build_defining_changed(self, mapping: dict[str, list[str]]) -> None:
+        white = self.current.setdefault("white_inheritance", {})
+        if mapping:
+            white[BUILD_DEFINING_PATH[1]] = mapping
+        else:
+            white.pop(BUILD_DEFINING_PATH[1], None)
         self._refresh_status()
 
     def _fit_tree_columns(self) -> None:
@@ -640,6 +664,9 @@ class WeightsPage(QWidget):
                 continue
             if tuple(path[:3]) == LOOP_PROJECTS_PATH:
                 # Loop projects have their own editor in the Transfer Helper.
+                continue
+            if tuple(path[:2]) == BUILD_DEFINING_PATH:
+                # Build-defining skills have their own editor below the tree.
                 continue
             try:
                 default_value = get_path_value(self.default, path)
@@ -693,6 +720,9 @@ class WeightsPage(QWidget):
                 }
             )
         self._all_rows = sorted(rows, key=lambda row: row["sort_key"])
+        self.build_defining_editor.set_mapping(
+            (self.current.get("white_inheritance") or {}).get(BUILD_DEFINING_PATH[1]) or {}
+        )
         self._rebuild_categories()
         self.apply_filter()
         self._refresh_status()
@@ -1833,6 +1863,8 @@ class WeightsPage(QWidget):
         )
         self.save_button.setToolTip(self.save_hint.text())
         self.priorities.set_title(t("Priorités individuelles des White Skills · avancé"))
+        self.build_defining.set_title(t("Skills build defining"))
+        self.build_defining_editor.retranslate()
         self.priority_help.setText(
             t(
                 "Même source que dans Recherche de lignées, pour les calculs locaux et uma.moe. Un JSON partiel est fusionné avec default_skill_priorities.json avant chaque calcul."

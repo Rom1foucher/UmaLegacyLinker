@@ -393,6 +393,39 @@ def _saturating_score(raw: float, scale: float) -> float:
     return 100.0 * (1.0 - math.exp(-raw / scale))
 
 
+def build_defining_skill_keys(config: dict[str, Any], style: str | None) -> frozenset[str]:
+    """White skills whose copies never lose value for this running style.
+
+    ``white_inheritance.build_defining_skills`` maps a catalogue key to the
+    styles it defines (an empty list means every style).  Without a known
+    style only the all-style entries apply.
+    """
+
+    entries = (config.get("white_inheritance") or {}).get("build_defining_skills") or {}
+    if not isinstance(entries, dict):
+        return frozenset()
+    keys: set[str] = set()
+    for key, styles in entries.items():
+        styles = [str(value) for value in styles] if isinstance(styles, list) else []
+        if not styles or (style is not None and style in styles):
+            keys.add(str(key))
+    return frozenset(keys)
+
+
+def _build_defining_points(linear_raw: float, scale: float) -> float:
+    """Value of build-defining copies: the saturation's initial slope, forever.
+
+    ``_saturating_score`` starts at ``100 * raw / scale``.  Build-defining
+    contributions keep that slope instead of flattening, so every extra copy
+    is worth as much as the first one, and the skill stays comparable with
+    the other Whites at low probabilities.
+    """
+
+    if linear_raw <= 0 or scale <= 0:
+        return 0.0
+    return 100.0 * linear_raw / scale
+
+
 def _weighted_total(components: dict[str, float], weights: dict[str, float]) -> float:
     total_weight = sum(max(0.0, float(value)) for value in weights.values())
     if total_weight <= 0:
@@ -1863,6 +1896,7 @@ def _future_grandparent_white_score(
     race_skill_map: dict[str, list[str]] | None = None,
     include_details: bool = True,
     detail_limit: int | None = 30,
+    style: str | None = None,
 ) -> tuple[float, dict[str, Any]]:
     """Score direct useful factors on a future GP without affinity proc maths.
 
@@ -1881,8 +1915,10 @@ def _future_grandparent_white_score(
     white_rates = white_cfg.get("base_proc_rates") or {"1": 0.03, "2": 0.06, "3": 0.09}
     race_rates = white_cfg.get("race_base_proc_rates") or {"1": 0.01, "2": 0.02, "3": 0.03}
     granted_by_race = race_skill_map or {}
+    defining = build_defining_skill_keys(config, style)
 
     raw = 0.0
+    linear_raw = 0.0
     details: list[dict[str, Any]] = []
     for member, position, role in members:
         position_weight = float(position_weights.get(position, 1.0))
@@ -1893,7 +1929,10 @@ def _future_grandparent_white_score(
             profile_weight = max(0.0, float(weight_lookup(catalog_key)))
             quality = float(star_quality.get(str(stars), 0.0))
             contribution = profile_weight * quality * position_weight
-            raw += contribution
+            if catalog_key in defining:
+                linear_raw += contribution
+            else:
+                raw += contribution
             if include_details:
                 details.append({
                     "role": role,
@@ -1920,7 +1959,10 @@ def _future_grandparent_white_score(
             for catalog_key in granted_by_race.get(race_name, []):
                 profile_weight = max(0.0, float(weight_lookup(catalog_key)))
                 contribution = profile_weight * quality * position_weight * rate_ratio
-                raw += contribution
+                if catalog_key in defining:
+                    linear_raw += contribution
+                else:
+                    raw += contribution
                 if include_details:
                     details.append({
                         "role": role,
@@ -1939,11 +1981,16 @@ def _future_grandparent_white_score(
                         "contribution": round(contribution, 8),
                     })
     scale = float((config.get("white_saturation") or {}).get("future_grandparent", 1.0))
+    score = _saturating_score(raw, scale)
+    if linear_raw > 0:
+        score += _build_defining_points(linear_raw, scale)
     if not include_details:
-        return _saturating_score(raw, scale), {}
+        return score, {}
     details.sort(key=lambda item: item["contribution"], reverse=True)
-    return _saturating_score(raw, scale), {
+    return score, {
         "raw": raw,
+        "build_defining_raw": linear_raw,
+        "build_defining_skills": sorted(defining),
         "scale": scale,
         "formula": "direct white: priority × star quality × GP position; granted race skill: same value × race/white base proc-rate ratio; then diminishing-return saturation",
         "model": "future_grandparent_simple",
@@ -2207,6 +2254,7 @@ def _white_score(
     race_skill_map: dict[str, list[str]] | None = None,
     checkpoint: Callable[[], None] | None = None,
     detail_limit: int | None = 20,
+    style: str | None = None,
 ) -> tuple[float, dict[str, Any]]:
     """Score useful inherited skills from direct white and Race Sparks.
 
@@ -2233,6 +2281,7 @@ def _white_score(
     ]
     affinities = inheritance_affinities or {}
     granted_by_race = race_skill_map or {}
+    defining = build_defining_skill_keys(config, style)
 
     grouped: dict[str, dict[str, Any]] = {}
     factor_details: list[dict[str, Any]] = []
@@ -2280,12 +2329,14 @@ def _white_score(
                 "catalog_key": skill_key,
                 "profile_weight": profile_weight,
                 "failure_probability": 1.0,
+                "expected_procs": 0.0,
                 "factors": [],
             },
         )
         if source_type == "white_skill":
             bucket["name"] = skill_name
         bucket["failure_probability"] *= (1.0 - probability_per_event) ** event_count
+        bucket["expected_procs"] += event_count * probability_per_event
         bucket["factors"].append(row)
 
     for member, position, role in members:
@@ -2328,20 +2379,29 @@ def _white_score(
                 )
 
     raw = 0.0
+    linear_raw = 0.0
     probability_raw = 0.0
     skill_details: list[dict[str, Any]] = []
     for bucket in grouped.values():
         check()
         probability_at_least_once = 1.0 - float(bucket["failure_probability"])
-        probability_utility = max(
-            0.0,
-            float(_piecewise_score(probability_at_least_once, distinct_skill_curve)),
-        )
+        build_defining = bucket["catalog_key"] in defining
+        if build_defining:
+            # Expected number of procs: no curve, every copy keeps its value.
+            probability_utility = float(bucket["expected_procs"])
+        else:
+            probability_utility = max(
+                0.0,
+                float(_piecewise_score(probability_at_least_once, distinct_skill_curve)),
+            )
         profile_weight = float(bucket["profile_weight"])
         probability_contribution = profile_weight * probability_at_least_once
         contribution = profile_weight * probability_utility
         probability_raw += probability_contribution
-        raw += contribution
+        if build_defining:
+            linear_raw += contribution
+        else:
+            raw += contribution
         carriers = list(bucket["factors"])
         skill_details.append(
             {
@@ -2352,6 +2412,8 @@ def _white_score(
                 "probability_utility": round(probability_utility, 8),
                 "probability_contribution": round(probability_contribution, 8),
                 "contribution": round(contribution, 8),
+                "build_defining": build_defining,
+                "expected_procs": round(float(bucket["expected_procs"]), 8),
                 "carrier_count": len(carriers),
                 "roles": [str(item["role"]) for item in carriers],
                 "source_types": sorted({str(item["source_type"]) for item in carriers}),
@@ -2362,8 +2424,15 @@ def _white_score(
     scale = float((config.get("white_saturation") or {}).get(saturation_key, 1.0))
     skill_details.sort(key=lambda item: item["contribution"], reverse=True)
     factor_details.sort(key=lambda item: item["standalone_contribution"], reverse=True)
-    return _saturating_score(raw, scale), {
+    score = _saturating_score(raw, scale)
+    build_points = _build_defining_points(linear_raw, scale)
+    if build_points > 0:
+        score += build_points
+    return score, {
         "raw": raw,
+        "build_defining_raw": linear_raw,
+        "build_defining_skills": sorted(defining),
+        "build_defining_points": round(build_points, 6),
         "probability_raw": probability_raw,
         "scale": scale,
         "formula": "combine direct white and granted Race-Spark sources per distinct skill using their own base rates, individual affinity and Inspiration events; convert P through the distinct-skill utility curve; sum and saturate",
@@ -2680,6 +2749,7 @@ def evaluate_parent_branch(
         inheritance_affinities=inheritance_affinities,
         race_skill_map=race_skills,
         checkpoint=check,
+        style=style,
     )
     race, race_detail = _race_scenario_score(
         members, weight_lookup, race_skills, config, "parent_branch", checkpoint=check
@@ -2803,7 +2873,7 @@ def evaluate_parent_pair(
     preparation = None
     if optimized_solver() and not include_details and not include_g1_schedule:
         from uma_legacy_linker.solver_pairs import prepared_pair_context
-        preparation = prepared_pair_context(resolver, ace, config, weight_lookup, race_skills)
+        preparation = prepared_pair_context(resolver, ace, config, weight_lookup, race_skills, style)
 
     parent_pair_base = resolver.pair(chara_1, chara_2)
     if preparation is not None:
@@ -2879,6 +2949,7 @@ def evaluate_parent_pair(
             inheritance_affinities=inheritance_affinity_detail["values"],
             race_skill_map=race_skills,
             checkpoint=check,
+            style=style,
         )
     race, race_detail = _race_scenario_score(
         members, weight_lookup, race_skills, config, "parent_pair", checkpoint=check, include_details=preparation is None
@@ -3348,7 +3419,7 @@ def optimize_parents(
                 members, ace, surface, distance, style, config
             )
             white, white_detail = _future_grandparent_white_score(
-                members, weight_lookup, config, race_skills
+                members, weight_lookup, config, race_skills, style=style
             )
             production_lineage = _lineage_members(veteran)
             white_generation, white_generation_detail = _white_generation_support_score(

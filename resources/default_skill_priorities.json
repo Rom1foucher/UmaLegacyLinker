@@ -1,1321 +1,65 @@
 {
   "schema_version": 3,
-  "description": "Temporary competitive default White-Spark priorities for the Grand Live CM19-CM22 window (September-December 2026). It intentionally specializes the four expected competitive profile pairs Turf/Medium (CM19), Turf/Long (CM20), Turf/Sprint (CM21), and Dirt/Mile (CM22) using exact-course mechanics plus probable Standard-deck access as a light-to-moderate scarcity signal. Gameplay and mechanical compatibility are evaluated first: an incompatible or badly timed skill stays low regardless of rarity. Direct hints on expected meta supports never make a defining skill guaranteed and therefore only lightly/moderately discount inheritance; reliable White/Gold support chains may discount more, but core skills are not zeroed. Outside those four profile pairs, the July 2026 / Grand Live generic baseline is retained. Values represent the strategic value of obtaining a skill as a White Spark, not raw in-race strength. No separate rarity multiplier is applied. This default is deliberately time-bounded and should be reworked after CM22.",
+  "description": "Default White-Spark priorities generated from a hand-taken uma.moe Skill Explorer snapshot (win rate added to a reference build x trigger rate, averaged per Surface x Distance x Style and scaled so the 97th percentile of each style is 1.0). Recovery skills, debuffs and skills the Explorer does not simulate keep their previous manual values. See docs/WHITE_PRIORITIES_GENERATOR_SPEC.md.",
   "default_weight": 0.02,
+  "generator": {
+    "version": 1,
+    "snapshot_version": "2d31174d59824aa1",
+    "snapshot_fetched_at_utc": "2026-11-27T16:52:55.032466+00:00",
+    "explorer_model": "v5b-wide.v5",
+    "catalog_master_sha256": "6301580557455f070e10c334e869fba8502b90ca705ea6b04b423e4aecfeea15",
+    "parameters": {
+      "curve": "linear",
+      "percentile": 97.0,
+      "cap": 1.35,
+      "flat_threshold": 0.08,
+      "residual_abs": 0.1,
+      "residual_rel": 0.2
+    },
+    "reference_points": {
+      "front_runner": 3.6106,
+      "pace_chaser": 3.6806,
+      "late_surger": 4.0606,
+      "end_closer": 3.6545
+    },
+    "access_scenario": "grand_masters",
+    "source_counts": {
+      "explorer": 156,
+      "explorer_conditional": 11,
+      "manual_excluded": 25,
+      "manual_unmapped": 4,
+      "manual_unmodelled": 36
+    }
+  },
   "skills": {
-    "tail_held_high": {
-      "base": 0.62,
-      "style": {
-        "front_runner": 0.55,
-        "pace_chaser": 0.62,
-        "late_surger": 0.65,
-        "end_closer": 0.65
+    "1_500_000_cc": {
+      "base": 0.29,
+      "surface": {
+        "turf": 0.39,
+        "dirt": 0.15
       },
-      "notes": "Strong general mid-race velocity, but not rare enough to dominate build-defining acceleration or exact-course targets.",
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": [
-              "medium",
-              "long",
-              "sprint"
-            ],
-            "style": "end_closer"
-          },
-          "operation": "override",
-          "value": 0.56,
-          "reason": "CM19-CM21 End: strong general speed, but Mr. C.B. direct hint materially reduces scarcity because missing it is survivable."
-        },
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile",
-            "style": "end_closer"
-          },
-          "operation": "override",
-          "value": 0.56,
-          "reason": "CM22 End: Mr. C.B. direct hint gives a normal scarcity discount; skill remains useful."
-        }
-      ]
-    },
-    "playtime_s_over": {
-      "base": 0.34,
-      "style": {
-        "front_runner": 0.34,
-        "pace_chaser": 0.36,
-        "late_surger": 0.34,
-        "end_closer": 0.34
-      },
-      "notes": "Strong general velocity, deliberately discounted in this Grand Live default because Light Hello's chain provides the See Ya Later! / Playtime's Over! family very reliably. Inheritance still has convenience and hint-level value, so it is not zeroed."
-    },
-    "uma_stan": {
-      "base": 0.5,
       "distance": {
-        "sprint": 0.28,
-        "mile": 0.48,
-        "medium": 0.62,
-        "long": 0.78
-      },
-      "style": {
-        "front_runner": 0.1,
-        "pace_chaser": 0.42,
-        "late_surger": 0.62,
-        "end_closer": 0.7
-      },
-      "notes": "PDM/positioning support with a positive distance gradient. CM19-CM22 overrides below intentionally reflect Position Keep exposure; no meaningful Standard Grand Live natural route was identified.",
-      "profiles": [
-        {
-          "match": {
-            "style": "front_runner"
-          },
-          "operation": "cap",
-          "value": 0.18,
-          "reason": "Front remains a poor practical Uma Stan profile even on longer distances; distance averaging must not erase the style penalty."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "medium",
-            "style": "pace_chaser"
-          },
-          "operation": "override",
-          "value": 0.7,
-          "reason": "CM19 Kyoto 2200: long Position Keep exposure gives Uma Stan meaningful Pace value and Standard has no reliable route."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "medium",
-            "style": "late_surger"
-          },
-          "operation": "override",
-          "value": 0.78,
-          "reason": "CM19 Kyoto 2200: strong scarce backline positioning/PDM asset."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "medium",
-            "style": "end_closer"
-          },
-          "operation": "override",
-          "value": 0.82,
-          "reason": "CM19 Kyoto 2200: strong scarce backline positioning/PDM asset."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long",
-            "style": "pace_chaser"
-          },
-          "operation": "override",
-          "value": 0.9,
-          "reason": "CM20 Nakayama 2500: Uma Stan is structurally at its best because Position Keep exposure is long."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long",
-            "style": "late_surger"
-          },
-          "operation": "override",
-          "value": 0.98,
-          "reason": "CM20 Nakayama 2500: premium naturally-scarce Long backline asset."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long",
-            "style": "end_closer"
-          },
-          "operation": "override",
-          "value": 1.0,
-          "reason": "CM20 Nakayama 2500: premium naturally-scarce Long backline asset."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "sprint",
-            "style": "pace_chaser"
-          },
-          "operation": "override",
-          "value": 0.3,
-          "reason": "CM21 Chukyo 1200: short Position Keep makes the hidden PDM value much smaller."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "sprint",
-            "style": "late_surger"
-          },
-          "operation": "override",
-          "value": 0.38,
-          "reason": "CM21 Chukyo 1200: modest value relative to race-defining Sprint acceleration."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "sprint",
-            "style": "end_closer"
-          },
-          "operation": "override",
-          "value": 0.42,
-          "reason": "CM21 Chukyo 1200: modest value relative to race-defining Sprint acceleration."
-        },
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile",
-            "style": "pace_chaser"
-          },
-          "operation": "override",
-          "value": 0.58,
-          "reason": "CM22 Tokyo Dirt 1600: useful positioning/PDM asset with no Standard natural route."
-        },
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile",
-            "style": "late_surger"
-          },
-          "operation": "override",
-          "value": 0.68,
-          "reason": "CM22 Tokyo Dirt 1600: good naturally-scarce backline asset."
-        },
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile",
-            "style": "end_closer"
-          },
-          "operation": "override",
-          "value": 0.72,
-          "reason": "CM22 Tokyo Dirt 1600: good naturally-scarce backline asset."
-        }
-      ]
-    },
-    "slipstream": {
-      "base": 0.58,
-      "style": {
-        "front_runner": 0.25,
-        "pace_chaser": 0.58,
-        "late_surger": 0.64,
-        "end_closer": 0.64
-      }
-    },
-    "nimble_navigator": {
-      "base": 0.58,
-      "distance": {
-        "sprint": 0.42,
-        "mile": 0.55,
-        "medium": 0.68,
-        "long": 0.7
-      },
-      "style": {
-        "front_runner": 0.02,
-        "pace_chaser": 0.55,
-        "late_surger": 0.68,
-        "end_closer": 0.7
-      },
-      "notes": "Traffic insurance for non-Front styles. Long-biased but track-dependent. Standard support access is treated as a modulation, not a hard zero.",
-      "profiles": [
-        {
-          "match": {
-            "style": "front_runner"
-          },
-          "operation": "cap",
-          "value": 0.08,
-          "reason": "Front is rarely traffic-blocked in the relevant way; distance must not erase the style penalty."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "medium",
-            "style": "pace_chaser"
-          },
-          "operation": "override",
-          "value": 0.62,
-          "reason": "CM19: strong traffic insurance; Fine Motion direct hint gives only a moderate scarcity discount."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "medium",
-            "style": [
-              "late_surger",
-              "end_closer"
-            ]
-          },
-          "operation": "override",
-          "value": 0.72,
-          "reason": "CM19: strong backline insurance; no chain route is assumed."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long",
-            "style": "pace_chaser"
-          },
-          "operation": "override",
-          "value": 0.62,
-          "reason": "CM20: mechanically very strong, but Yukino Gold + Fine access makes the family comparatively reliable in the Standard Pace deck."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long",
-            "style": "late_surger"
-          },
-          "operation": "override",
-          "value": 0.82,
-          "reason": "CM20: strong Long backline insurance without assuming the Pace/End Yukino route."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long",
-            "style": "end_closer"
-          },
-          "operation": "override",
-          "value": 0.62,
-          "reason": "CM20: mechanically very strong, but Yukino Gold largely solves the family in the Standard End deck."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "sprint",
-            "style": [
-              "pace_chaser",
-              "late_surger",
-              "end_closer"
-            ]
-          },
-          "operation": "override",
-          "value": 0.4,
-          "reason": "CM21: short final geometry makes traffic insurance less valuable; Fine hint access further moderates scarcity."
-        },
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile",
-            "style": "pace_chaser"
-          },
-          "operation": "override",
-          "value": 0.5,
-          "reason": "CM22: useful Mile traffic insurance with Fine direct-hint access."
-        },
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile",
-            "style": [
-              "late_surger",
-              "end_closer"
-            ]
-          },
-          "operation": "override",
-          "value": 0.58,
-          "reason": "CM22: useful backline traffic insurance, below the course-defining acceleration targets."
-        }
-      ]
-    },
-    "ramp_up": {
-      "base": 0.52,
-      "style": {
-        "front_runner": 0.48,
-        "pace_chaser": 0.55,
-        "late_surger": 0.58,
-        "end_closer": 0.58
-      }
-    },
-    "corner_adept": {
-      "base": 0.46,
-      "distance": {
-        "sprint": 0.42,
-        "mile": 0.46,
-        "medium": 0.5,
-        "long": 0.56
-      },
-      "notes": "Reliable efficient velocity with double-proc upside on longer courses, moderated by common support-card access."
-    },
-    "straightaway_adept": {
-      "base": 0.5,
-      "distance": {
-        "sprint": 0.45,
-        "mile": 0.5,
-        "medium": 0.54,
-        "long": 0.6
-      },
-      "notes": "Universal high-priority velocity after the duration buff, moderated by common support-card access."
-    },
-    "corner_recovery": {
-      "base": 0.28,
-      "distance": {
-        "sprint": 0.08,
-        "mile": 0.2,
-        "medium": 0.38,
-        "long": 0.55
-      }
-    },
-    "straightaway_recovery": {
-      "base": 0.32,
-      "distance": {
-        "sprint": 0.08,
-        "mile": 0.2,
-        "medium": 0.4,
-        "long": 0.58
-      },
-      "notes": "Reliable mid-race recovery after the July balance adjustment; value scales with stamina pressure, but Long builds normally budget a reliable Gold recovery."
-    },
-    "focus": {
-      "base": 0.2,
-      "style": {
-        "front_runner": 0.48,
-        "pace_chaser": 0.25,
-        "late_surger": 0.1,
-        "end_closer": 0.1
-      }
-    },
-    "go_with_the_flow": {
-      "base": 0.1,
-      "style": {
-        "front_runner": 0.1,
-        "pace_chaser": 0.15,
-        "late_surger": 0.16,
-        "end_closer": 0.16
-      }
-    },
-    "inside_scoop": {
-      "base": 0.28,
-      "style": {
-        "front_runner": 0.42,
-        "pace_chaser": 0.38,
-        "late_surger": 0.32,
-        "end_closer": 0.28
-      },
-      "notes": "Good when the rail condition cooperates, but too conditional and accessible to carry a large parent premium."
-    },
-    "straightaway_acceleration": {
-      "base": 0.3,
-      "notes": "Course-dependent acceleration; exact track geometry should dominate its final value."
-    },
-    "corner_acceleration": {
-      "base": 0.18,
-      "notes": "Highly course-dependent acceleration; exact track geometry should dominate its final value."
-    },
-    "homestretch_haste": {
-      "base": 0.55,
-      "notes": "Reliably activates in the first half of the last leg after the balance update, making the duration useful on nearly every build."
-    },
-    "groundwork": {
-      "base": 0.1,
-      "style": {
-        "front_runner": 1.15,
-        "pace_chaser": 0.38,
-        "late_surger": 0.1,
-        "end_closer": 0.06
-      },
-      "notes": "Build-defining Front opening acceleration. Direct hints only lightly reduce inheritance value; a reliable chain route may reduce it more.",
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "medium",
-            "style": "front_runner"
-          },
-          "operation": "override",
-          "value": 1.02,
-          "reason": "CM19: required Front opening tool; Maruzensky is only a direct-hint route, so the default keeps a high Spark value."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long",
-            "style": "front_runner"
-          },
-          "operation": "override",
-          "value": 1.02,
-          "reason": "CM20: required Front opening tool; Maruzensky direct hint is not reliable enough to plan around."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "sprint",
-            "style": "front_runner"
-          },
-          "operation": "override",
-          "value": 0.74,
-          "reason": "CM21: mechanically critical, but Sakura Bakushin O chain White plus Maruzensky hint makes natural access substantially more reliable."
-        },
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile",
-            "style": "front_runner"
-          },
-          "operation": "override",
-          "value": 1.02,
-          "reason": "CM22: required Front opening tool; Maruzensky direct hint only lightly reduces scarcity."
-        }
-      ]
-    },
-    "prudent_positioning": {
-      "base": 0.08,
-      "style": {
-        "front_runner": 0.9,
-        "pace_chaser": 0.26,
-        "late_surger": 0.08,
-        "end_closer": 0.06
-      },
-      "notes": "Rare Front lane-control / Groundwork package component.",
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": [
-              "medium",
-              "long",
-              "sprint"
-            ],
-            "style": "front_runner"
-          },
-          "operation": "override",
-          "value": 0.98,
-          "reason": "CM19-CM21: no reliable Standard route identified; premium Front lineage asset."
-        },
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile",
-            "style": "front_runner"
-          },
-          "operation": "override",
-          "value": 0.98,
-          "reason": "CM22: no reliable Standard route identified; premium Front lineage asset."
-        }
-      ]
-    },
-    "dodging_danger": {
-      "base": 0.06,
-      "style": {
-        "front_runner": 0.78,
-        "pace_chaser": 0.2,
-        "late_surger": 0.06,
-        "end_closer": 0.04
-      },
-      "notes": "Valuable Front lane-control component. Kitasan direct hints are treated as light access, not a guarantee.",
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "medium",
-            "style": "front_runner"
-          },
-          "operation": "override",
-          "value": 0.9,
-          "reason": "CM19 Standard sample does not assume Kitasan; naturally-scarce Front movement remains premium."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": [
-              "long",
-              "sprint"
-            ],
-            "style": "front_runner"
-          },
-          "operation": "override",
-          "value": 0.8,
-          "reason": "CM20/21: Kitasan direct hint is probable access but not reliable enough to erase Spark value."
-        },
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile",
-            "style": "front_runner"
-          },
-          "operation": "override",
-          "value": 0.8,
-          "reason": "CM22: Kitasan direct hint is a light scarcity discount only."
-        }
-      ]
-    },
-    "ignited_spirit_wit": {
-      "base": 0.06,
-      "style": {
-        "front_runner": 0.78,
-        "pace_chaser": 0.18,
-        "late_surger": 0.06,
-        "end_closer": 0.06
-      },
-      "notes": "Scenario-limited Front lane-control component; rarity alone does not justify top priority."
-    },
-    "leader_s_pride": {
-      "base": 0.22,
-      "style": {
-        "front_runner": 0.76,
-        "pace_chaser": 0.4,
-        "late_surger": 0.2,
-        "end_closer": 0.16
-      }
-    },
-    "early_lead": {
-      "base": 0.16,
-      "style": {
-        "front_runner": 0.46,
-        "pace_chaser": 0.22,
-        "late_surger": 0.08,
-        "end_closer": 0.06
-      },
-      "notes": "Mechanically useful for Front but commonly covered by Front-oriented support decks."
-    },
-    "fast_paced": {
-      "base": 0.16,
-      "style": {
-        "front_runner": 0.48,
-        "pace_chaser": 0.2,
-        "late_surger": 0.08,
-        "end_closer": 0.06
-      },
-      "notes": "Good routine Front speed with limited scarcity premium."
-    },
-    "front_runner_savvy": {
-      "base": 0.03,
-      "style": {
-        "front_runner": 0.18,
-        "pace_chaser": 0.0,
-        "late_surger": 0.0,
-        "end_closer": 0.0
-      }
-    },
-    "second_wind": {
-      "base": 0.05,
-      "style": {
-        "front_runner": 0.3,
-        "pace_chaser": 0.05,
-        "late_surger": 0.03,
-        "end_closer": 0.03
-      },
-      "notes": "Late-race Front acceleration after the balance update, but still a random supplementary gamble."
-    },
-    "keeping_the_lead": {
-      "base": 0.05,
-      "style": {
-        "front_runner": 0.1,
-        "pace_chaser": 0.0,
-        "late_surger": 0.0,
-        "end_closer": 0.0
-      }
-    },
-    "head_on": {
-      "base": 0.04,
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 1.1,
-        "late_surger": 0.0,
-        "end_closer": 0.0
-      },
-      "notes": "First-half late-race Pace acceleration. CM19-CM22 overrides deliberately follow distance-window reliability and only lightly discount Tachyon direct-hint access when the skill is defining.",
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "medium",
-            "style": "pace_chaser"
-          },
-          "operation": "override",
-          "value": 0.52,
-          "reason": "CM19: situational Medium acceleration; Tachyon direct hint can moderately reduce scarcity because the timing is not defining."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long",
-            "style": "pace_chaser"
-          },
-          "operation": "override",
-          "value": 0.1,
-          "reason": "CM20: Long random late window is too wide; gameplay weakness dominates accessibility."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "sprint",
-            "style": "pace_chaser"
-          },
-          "operation": "override",
-          "value": 1.02,
-          "reason": "CM21: meta Sprint acceleration; Tachyon direct hint is not reliable enough to justify a strong cap."
-        },
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile",
-            "style": "pace_chaser"
-          },
-          "operation": "override",
-          "value": 0.94,
-          "reason": "CM22: strong Mile acceleration; Tachyon direct hint only lightly reduces lineage value."
-        }
-      ]
-    },
-    "straight_descent": {
-      "base": 0.14,
-      "style": {
-        "front_runner": 0.06,
-        "pace_chaser": 0.38,
-        "late_surger": 0.24,
-        "end_closer": 0.2
-      },
-      "notes": "Slope-placement skill: exact course geometry dominates. The CM19 Pace override intentionally keeps high value despite probable Nishino access.",
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "medium",
-            "style": "pace_chaser"
-          },
-          "operation": "override",
-          "value": 0.92,
-          "reason": "CM19 Kyoto 2200: downhill overlaps the late/spurt transition for near-perfect Pace acceleration. Nishino Wit/Determined Descent is a probable Standard route, so apply only a moderate default discount rather than a hard cap."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long",
-            "style": "pace_chaser"
-          },
-          "operation": "override",
-          "value": 0.1,
-          "reason": "CM20: downhill ends well before the 1667 m transition; poor acceleration timing."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "sprint",
-            "style": "pace_chaser"
-          },
-          "operation": "override",
-          "value": 0.16,
-          "reason": "CM21: most of the long downhill is too early; only a small tail overlaps late race."
-        },
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile",
-            "style": "pace_chaser"
-          },
-          "operation": "override",
-          "value": 0.1,
-          "reason": "CM22: downhill ends roughly 300 m before the transition; poor acceleration value."
-        }
-      ]
-    },
-    "prepared_to_pass": {
-      "base": 0.12,
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.4,
-        "late_surger": 0.0,
-        "end_closer": 0.0
-      },
-      "notes": "Useful Pace speed, but accessible and timing-dependent.",
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "medium",
-            "style": "pace_chaser"
-          },
-          "operation": "override",
-          "value": 0.28,
-          "reason": "CM19: useful final-corner speed, but Fine Motion chain-family access materially lowers lineage scarcity."
-        },
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile",
-            "style": "pace_chaser"
-          },
-          "operation": "override",
-          "value": 0.3,
-          "reason": "CM22: useful final-corner speed/carryover, with Fine Motion chain-family access."
-        }
-      ]
-    },
-    "ignited_spirit_pwr": {
-      "base": 0.28,
-      "style": {
-        "front_runner": 0.16,
-        "pace_chaser": 0.34,
-        "late_surger": 0.42,
-        "end_closer": 0.42
-      },
-      "notes": "Scenario-limited supplementary acceleration; rarity does not justify outranking reliable core acceleration."
-    },
-    "pace_chaser_savvy": {
-      "base": 0.03,
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.14,
-        "late_surger": 0.0,
-        "end_closer": 0.0
-      }
-    },
-    "moxie": {
-      "base": 0.08,
-      "distance": {
-        "sprint": 0.06,
-        "mile": 0.14,
-        "medium": 0.28,
-        "long": 0.38
-      },
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.28,
-        "late_surger": 0.0,
-        "end_closer": 0.0
-      },
-      "notes": "Useful recovery but generally covered by Pace decks; modest parent premium."
-    },
-    "preferred_position": {
-      "base": 0.06,
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.18,
-        "late_surger": 0.0,
-        "end_closer": 0.0
-      }
-    },
-    "slick_surge": {
-      "base": 0.04,
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 1.1,
-        "end_closer": 0.0
-      },
-      "notes": "First-half late-race Late acceleration. CM19-CM22 overrides follow the same distance-window logic as Head-On; direct meta-card hints only lightly discount critical acceleration.",
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "medium",
-            "style": "late_surger"
-          },
-          "operation": "override",
-          "value": 0.52,
-          "reason": "CM19: situational Medium acceleration; scarcity cannot rescue mediocre timing."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long",
-            "style": "late_surger"
-          },
-          "operation": "override",
-          "value": 0.1,
-          "reason": "CM20: Long random late window is too wide; poor primary acceleration."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "sprint",
-            "style": "late_surger"
-          },
-          "operation": "override",
-          "value": 1.02,
-          "reason": "CM21: meta Sprint acceleration; Ruby direct hint is not reliable enough to justify a strong cap."
-        },
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile",
-            "style": "late_surger"
-          },
-          "operation": "override",
-          "value": 0.94,
-          "reason": "CM22: strong Mile acceleration; Ruby direct hint only lightly reduces lineage value."
-        }
-      ]
-    },
-    "ignited_spirit_guts": {
-      "base": 0.22,
-      "style": {
-        "front_runner": 0.12,
-        "pace_chaser": 0.24,
-        "late_surger": 0.3,
-        "end_closer": 0.3
-      },
-      "notes": "Scenario-limited short acceleration; filler after reliable acceleration and velocity are covered."
-    },
-    "highlander": {
-      "base": 0.12,
-      "distance": {
-        "sprint": 0.04,
-        "mile": 0.12,
-        "medium": 0.24,
-        "long": 0.34
-      },
-      "style": {
-        "front_runner": 0.06,
-        "pace_chaser": 0.16,
-        "late_surger": 0.36,
-        "end_closer": 0.36
-      },
-      "notes": "Uphill acceleration with no useful universal distance curve; CM19-CM22 profile rules intentionally let slope placement dominate.",
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "medium"
-          },
-          "operation": "override",
-          "value": 0.18,
-          "reason": "CM19: uphill ends before the spurt transition; only unreliable carryover is possible."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long"
-          },
-          "operation": "override",
-          "value": 0.1,
-          "reason": "CM20: relevant uphills are too early or too late for primary acceleration."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "sprint"
-          },
-          "operation": "override",
-          "value": 0.96,
-          "reason": "CM21: uphill begins ~70 m after the transition while Sprint acceleration is still ongoing; course-defining acceleration."
-        },
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile"
-          },
-          "operation": "override",
-          "value": 0.8,
-          "reason": "CM22: uphill begins ~33 m after the transition; strong secondary acceleration across styles."
-        }
-      ]
-    },
-    "position_pilfer": {
-      "base": 0.04,
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 0.8,
-        "end_closer": 0.0
-      },
-      "notes": "Reliable and comparatively scarce Late mid-race positioning, below defining acceleration Sparks."
-    },
-    "outer_swell": {
-      "base": 0.04,
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 0.56,
-        "end_closer": 0.0
-      },
-      "notes": "Good Late speed, but conditional enough to remain a secondary parent target."
-    },
-    "fighter": {
-      "base": 0.04,
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 0.28,
-        "end_closer": 0.0
-      }
-    },
-    "late_surger_savvy": {
-      "base": 0.03,
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 0.14,
-        "end_closer": 0.0
-      }
-    },
-    "straightaway_spurt": {
-      "base": 0.04,
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 0.0,
-        "end_closer": 0.68
-      },
-      "notes": "End acceleration whose value is dominated by whether a straight begins at spurt start. Mr. C.B. is only a direct-hint route, so critical-skill scarcity remains meaningful.",
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "medium",
-            "style": "end_closer"
-          },
-          "operation": "override",
-          "value": 0.12,
-          "reason": "CM19: spurt starts on Corner 3 and the next straight is delayed to ~1797 m; poor primary acceleration."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long",
-            "style": "end_closer"
-          },
-          "operation": "override",
-          "value": 1.05,
-          "reason": "CM20: spurt transition is on a straight, allowing immediate activation; CB direct hint only lightly discounts a defining accel."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "sprint",
-            "style": "end_closer"
-          },
-          "operation": "override",
-          "value": 1.05,
-          "reason": "CM21: spurt starts exactly at the final straight; ideal activation timing."
-        },
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile",
-            "style": "end_closer"
-          },
-          "operation": "override",
-          "value": 0.92,
-          "reason": "CM22: final straight starts only ~32 m after the transition, so the skill remains strong despite slight delay."
-        }
-      ]
-    },
-    "end_closer_savvy": {
-      "base": 0.03,
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 0.0,
-        "end_closer": 0.14
-      }
-    },
-    "masterful_gambit": {
-      "base": 0.04,
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 0.0,
-        "end_closer": 0.42
-      },
-      "notes": "Respectable End final-straight velocity, discounted for lobby-dependent activation."
-    },
-    "standing_by": {
-      "base": 0.04,
-      "distance": {
-        "sprint": 0.05,
-        "mile": 0.12,
-        "medium": 0.24,
-        "long": 0.35
-      },
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 0.0,
-        "end_closer": 0.24
-      }
-    },
-    "after_school_stroll": {
-      "base": 0.04,
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 0.0,
-        "end_closer": 0.2
-      },
-      "notes": "Course-dependent recovery; useful but not defining."
-    },
-    "pressure": {
-      "base": 0.04,
-      "distance": {
-        "sprint": 0.0,
-        "mile": 0.0,
-        "medium": 0.0,
-        "long": 0.35
-      },
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 0.0,
-        "end_closer": 0.28
-      },
-      "notes": "Long End velocity with a small acceleration component; still secondary."
-    },
-    "early_start": {
-      "base": 0.03,
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 0.0,
-        "end_closer": 0.05
-      }
-    },
-    "ignited_spirit_spd": {
-      "base": 0.34,
-      "notes": "Scenario-limited but only moderate mechanically; rarity alone does not make it a top target."
-    },
-    "ignited_spirit_sta": {
-      "base": 0.18,
-      "distance": {
-        "sprint": 0.08,
-        "mile": 0.16,
-        "medium": 0.3,
-        "long": 0.46
-      },
-      "notes": "Rare scenario recovery, but recovery value remains secondary outside stamina-sensitive races."
-    },
-    "sprinting_gear": {
-      "base": 0.03,
-      "distance": {
-        "sprint": 0.45,
-        "mile": 0.0,
-        "medium": 0.0,
-        "long": 0.0
-      },
-      "notes": "Late-race Sprint acceleration gamble; useful but not reliable enough for top tier."
-    },
-    "gap_closer": {
-      "base": 0.03,
-      "distance": {
-        "sprint": 0.62,
-        "mile": 0.0,
-        "medium": 0.0,
-        "long": 0.0
-      },
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.16,
-        "late_surger": 0.66,
-        "end_closer": 0.7
-      },
-      "notes": "Scarce and valuable specifically for backline Sprint builds."
-    },
-    "shifting_gears": {
-      "base": 0.03,
-      "distance": {
-        "sprint": 0.0,
-        "mile": 0.42,
-        "medium": 0.0,
-        "long": 0.0
-      },
-      "style": {
-        "front_runner": 0.44,
-        "pace_chaser": 0.44,
-        "late_surger": 0.0,
-        "end_closer": 0.0
-      },
-      "notes": "Good Mile speed for Front and Pace only, routinely covered by relevant support decks."
-    },
-    "speed_eater": {
-      "base": 0.03,
-      "distance": {
-        "sprint": 0.0,
-        "mile": 0.68,
-        "medium": 0.0,
-        "long": 0.0
-      },
-      "style": {
-        "front_runner": 0.78,
-        "pace_chaser": 0.28,
-        "late_surger": 0.08,
-        "end_closer": 0.06
-      },
-      "notes": "Distinctive Mile Front skill; retains meaningful parent premium."
-    },
-    "acceleration": {
-      "base": 0.03,
-      "distance": {
-        "sprint": 0.0,
-        "mile": 0.32,
-        "medium": 0.0,
-        "long": 0.0
-      },
-      "notes": "Course-dependent Mile acceleration; exact-course validation should dominate."
-    },
-    "up_tempo": {
-      "base": 0.03,
-      "distance": {
-        "sprint": 0.0,
-        "mile": 0.0,
-        "medium": 0.42,
-        "long": 0.0
-      },
-      "style": {
-        "front_runner": 0.36,
-        "pace_chaser": 0.42,
-        "late_surger": 0.18,
-        "end_closer": 0.12
-      },
-      "notes": "Good Medium speed, common enough in relevant support pools to remain modest."
-    },
-    "rosy_outlook": {
-      "base": 0.03,
-      "distance": {
-        "sprint": 0.0,
-        "mile": 0.0,
-        "medium": 0.24,
-        "long": 0.0
-      },
-      "style": {
-        "front_runner": 0.24,
-        "pace_chaser": 0.24,
-        "late_surger": 0.0,
-        "end_closer": 0.0
-      }
-    },
-    "soft_step": {
-      "base": 0.03,
-      "distance": {
-        "sprint": 0.0,
-        "mile": 0.0,
+        "sprint": 0.01,
+        "mile": 0.51,
         "medium": 0.18,
-        "long": 0.0
-      }
-    },
-    "deep_breaths": {
-      "base": 0.03,
-      "distance": {
-        "sprint": 0.0,
-        "mile": 0.0,
-        "medium": 0.0,
-        "long": 0.55
-      },
-      "notes": "Reliable universal Long recovery, moderated by common access and normal Gold-recovery planning."
-    },
-    "feature_act": {
-      "base": 0.03,
-      "distance": {
-        "sprint": 0.0,
-        "mile": 0.0,
-        "medium": 0.0,
-        "long": 0.54
-      },
-      "notes": "Useful less-routine Long positioning speed; meaningful but not defining."
-    },
-    "stamina_eater": {
-      "base": 0.12,
-      "distance": {
-        "sprint": 0.03,
-        "mile": 0.08,
-        "medium": 0.22,
-        "long": 0.46
-      },
-      "notes": "Niche recovery/debuff with real Long value, not a generic high-priority Spark."
-    },
-    "leap_forward": {
-      "base": 0.02,
-      "distance": {
-        "sprint": 1.0,
-        "mile": 1.0,
-        "medium": 0.0,
-        "long": 0.0
+        "long": 0.89
       },
       "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 1.1,
-        "end_closer": 1.1
+        "late_surger": 0.25
       },
-      "notes": "Hard-gated Sprint/Mile backline acceleration. CM19/20 remain mechanically incompatible; CM21/22 keep substantial value despite Ruby Gold-chain access.",
       "profiles": [
         {
           "match": {
-            "surface": "turf",
-            "distance": "sprint",
-            "style": [
-              "late_surger",
-              "end_closer"
-            ]
-          },
-          "operation": "override",
-          "value": 0.76,
-          "reason": "CM21: strong/meta acceleration. Daiichi Ruby Gold chain greatly reduces scarcity, but the default does not zero a defining skill family."
-        },
-        {
-          "match": {
             "surface": "dirt",
-            "distance": "mile",
-            "style": [
-              "late_surger",
-              "end_closer"
-            ]
+            "distance": "long",
+            "style": "late_surger"
           },
           "operation": "override",
-          "value": 0.78,
-          "reason": "CM22: strong/meta Mile acceleration. Ruby Gold-chain access is a substantial but not absolute discount."
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
         }
-      ]
-    },
-    "latch_on": {
-      "base": 0.02,
-      "distance": {
-        "sprint": 0.5,
-        "mile": 0.6,
-        "medium": 0.58,
-        "long": 0.52
-      },
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.58,
-        "late_surger": 0.62,
-        "end_closer": 0.0
-      },
-      "notes": "Useful second-half passing velocity for Pace and Late; solid but not build-defining."
-    },
-    "unyielding_spirit": {
-      "base": 0.02,
-      "distance": {
-        "sprint": 0.0,
-        "mile": 0.58,
-        "medium": 0.0,
-        "long": 0.0
-      },
-      "notes": "Useful Mile overtake and positioning velocity across styles."
-    },
-    "full_throttle": {
-      "base": 0.02,
-      "distance": {
-        "sprint": 0.35,
-        "mile": 0.55,
-        "medium": 0.65,
-        "long": 0.7
-      },
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 0.68,
-        "end_closer": 0.0
-      },
-      "notes": "Powerful Late velocity after stamina-cost reduction; requires an explicit stamina budget."
-    },
-    "pedal_to_the_metal": {
-      "base": 0.02,
-      "distance": {
-        "sprint": 0.32,
-        "mile": 0.42,
-        "medium": 0.52,
-        "long": 0.58
-      },
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 0.5,
-        "end_closer": 0.0
-      },
-      "notes": "Late final-straight passing velocity with meaningful course/timing sensitivity."
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L 1.84 / E -; support hints 6; access x0.98/0.98/0.95/0.98."
     },
     "a_small_breather": {
       "base": 0.02,
@@ -1331,7 +75,72 @@
         "late_surger": 0.44,
         "end_closer": 0.0
       },
-      "notes": "Reliable Late mid-race recovery; useful only when the race actually needs recovery."
+      "notes": "[manual_excluded] recovery skill, excluded by decision. Reliable Late mid-race recovery; useful only when the race actually needs recovery."
+    },
+    "acceleration": {
+      "base": 0.51,
+      "surface": {
+        "turf": 0.3,
+        "dirt": 0.16
+      },
+      "distance": {
+        "mile": 0.51
+      },
+      "style": {
+        "front_runner": 0.01,
+        "pace_chaser": 0.46,
+        "late_surger": 0.93,
+        "end_closer": 1.74
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.95 / P 1.53 / L 2.28 / E 3.05; support hints 9; access x0.95/0.96/0.99/0.99."
+    },
+    "after_school_stroll": {
+      "base": 0.04,
+      "style": {
+        "front_runner": 0.0,
+        "pace_chaser": 0.0,
+        "late_surger": 0.0,
+        "end_closer": 0.2
+      },
+      "notes": "[manual_excluded] recovery skill, excluded by decision. Course-dependent recovery; useful but not defining."
+    },
+    "all_i_ve_got": {
+      "base": 0.11,
+      "surface": {
+        "turf": 0.2,
+        "dirt": 0.02
+      },
+      "distance": {
+        "medium": 0.11
+      },
+      "style": {
+        "front_runner": 0.21,
+        "pace_chaser": 0.16,
+        "late_surger": 0.04,
+        "end_closer": 0.04
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.05 / P 1.80 / L 1.45 / E 1.39; support hints 10; access x0.27/0.28/0.26/0.25."
+    },
+    "all_set": {
+      "base": 0.02,
+      "notes": "[manual_excluded] recovery skill, excluded by decision."
+    },
+    "aspire": {
+      "base": 0.19,
+      "surface": {
+        "turf": 0.14,
+        "dirt": 0.24
+      },
+      "distance": {
+        "sprint": 0.32,
+        "mile": 0.09,
+        "medium": 0.3,
+        "long": 0.05
+      },
+      "style": {
+        "pace_chaser": 0.19
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P 0.74 / L - / E -; support hints 2; access x0.99/0.96/0.96/0.99."
     },
     "be_still": {
       "base": 0.02,
@@ -1347,7 +156,2066 @@
         "late_surger": 0.0,
         "end_closer": 0.44
       },
-      "notes": "Reliable End recovery after positional condition relaxation."
+      "notes": "[manual_excluded] recovery skill, excluded by decision. Reliable End recovery after positional condition relaxation."
+    },
+    "breakin_out": {
+      "base": 0.55,
+      "surface": {
+        "turf": 0.51,
+        "dirt": 0.58
+      },
+      "distance": {
+        "sprint": 1.2,
+        "mile": 0.97,
+        "medium": 0.01,
+        "long": 0.79
+      },
+      "style": {
+        "end_closer": 0.35
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L - / E 1.97; support hints 1."
+    },
+    "calm_in_a_crowd": {
+      "base": 0.02,
+      "notes": "[manual_excluded] recovery skill, excluded by decision."
+    },
+    "chukyo_racecourse": {
+      "base": 0.02,
+      "surface": {
+        "turf": 0.01,
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 0.02,
+        "mile": 0.01,
+        "medium": 0.06
+      },
+      "style": {
+        "front_runner": 0.04,
+        "pace_chaser": 0.06,
+        "late_surger": 0.01,
+        "end_closer": 0.03
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": [
+              "sprint",
+              "mile"
+            ],
+            "style": [
+              "pace_chaser",
+              "late_surger",
+              "end_closer"
+            ]
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "distance": "long"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": [
+              "sprint",
+              "mile"
+            ],
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.03 / P 0.97 / L 0.27 / E 0.50; support hints 0."
+    },
+    "cloudy_days": {
+      "base": 0.11,
+      "surface": {
+        "turf": 0.1,
+        "dirt": 0.13
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.11,
+        "medium": 0.15,
+        "long": 0.22
+      },
+      "style": {
+        "front_runner": 0.21,
+        "pace_chaser": 0.12,
+        "late_surger": 0.04,
+        "end_closer": 0.05
+      },
+      "notes": "[explorer_conditional] Skill Explorer 2026-11-27, pts F 0.00 / P 0.00 / L 0.00 / E 0.00; condition met in 8/31 CM (x0.26); support hints 20; access x0.99/0.99/0.96/0.99."
+    },
+    "collaborative_graded_races": {
+      "base": 0.2,
+      "surface": {
+        "dirt": 0.2
+      },
+      "distance": {
+        "sprint": 0.04,
+        "mile": 0.42,
+        "medium": 0.14
+      },
+      "style": {
+        "front_runner": 0.18,
+        "pace_chaser": 0.19,
+        "late_surger": 0.15,
+        "end_closer": 0.26
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.36 / P 2.46 / L 2.57 / E 2.72; support hints 0."
+    },
+    "comeback": {
+      "base": 0.28,
+      "surface": {
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 0.13,
+        "mile": 0.27,
+        "medium": 0.01,
+        "long": 0.22
+      },
+      "style": {
+        "front_runner": 0.01,
+        "pace_chaser": 0.63,
+        "late_surger": 0.97,
+        "end_closer": 1.21
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.08 / P 0.96 / L 1.54 / E 1.67; support hints 0."
+    },
+    "competitive_spirit": {
+      "base": 0.1,
+      "surface": {
+        "turf": 0.03,
+        "dirt": 0.09
+      },
+      "distance": {
+        "sprint": 0.05,
+        "mile": 0.13,
+        "medium": 0.11,
+        "long": 0.1
+      },
+      "style": {
+        "front_runner": 0.04,
+        "pace_chaser": 0.39,
+        "late_surger": 0.11,
+        "end_closer": 0.01
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "long",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.05,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "sprint",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.28,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.60 / P 1.63 / L 0.96 / E 0.45; support hints 14; adjusted: multiplier 0.5 (Depends on how many runners share the style in the lobby; the Explorer simulates a fixed field); access x0.75/0.85/0.81/0.86."
+    },
+    "corner_acceleration": {
+      "base": 0.4,
+      "surface": {
+        "turf": 0.36,
+        "dirt": 0.44
+      },
+      "distance": {
+        "sprint": 0.68,
+        "mile": 0.91,
+        "medium": 0.14,
+        "long": 0.01
+      },
+      "style": {
+        "front_runner": 0.72,
+        "pace_chaser": 0.21,
+        "late_surger": 0.27,
+        "end_closer": 0.24
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "medium",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.16,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "long",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.22,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "medium",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.32,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "medium",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.34,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "medium",
+            "style": "late_surger"
+          },
+          "operation": "override",
+          "value": 0.36,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.04 / P 1.65 / L 1.79 / E 1.87; support hints 11; access x0.96/0.81/0.88/0.73."
+    },
+    "corner_adept": {
+      "base": 0.3,
+      "surface": {
+        "turf": 0.35,
+        "dirt": 0.25
+      },
+      "distance": {
+        "sprint": 0.14,
+        "mile": 0.3,
+        "medium": 0.31,
+        "long": 0.44
+      },
+      "style": {
+        "front_runner": 0.45,
+        "pace_chaser": 0.37,
+        "late_surger": 0.09,
+        "end_closer": 0.28
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.03 / P 1.99 / L 1.80 / E 1.75; support hints 10; access x0.62/0.59/0.52/0.61."
+    },
+    "corner_recovery": {
+      "base": 0.28,
+      "distance": {
+        "sprint": 0.08,
+        "mile": 0.2,
+        "medium": 0.38,
+        "long": 0.55
+      },
+      "notes": "[manual_excluded] recovery skill, excluded by decision."
+    },
+    "countermeasure": {
+      "base": 0.06,
+      "surface": {
+        "turf": 0.01,
+        "dirt": 0.04
+      },
+      "distance": {
+        "sprint": 0.05
+      },
+      "style": {
+        "front_runner": 0.14,
+        "pace_chaser": 0.25,
+        "late_surger": 0.01,
+        "end_closer": 0.04
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.53 / P 0.90 / L 0.25 / E 0.28; support hints 10; access x0.49/0.44/0.46/0.47."
+    },
+    "deep_breaths": {
+      "base": 0.03,
+      "distance": {
+        "sprint": 0.0,
+        "mile": 0.0,
+        "medium": 0.0,
+        "long": 0.55
+      },
+      "notes": "[manual_excluded] recovery skill, excluded by decision. Reliable universal Long recovery, moderated by common access and normal Gold-recovery planning."
+    },
+    "dirt_corners": {
+      "base": 0.0,
+      "surface": {
+        "dirt": 0.4,
+        "turf": 0.0
+      },
+      "notes": "[manual_unmapped] no skill for this Spark in the Global MDB. Useful Dirt speed and slightly scarcer than generic distance/style corners, but not defining."
+    },
+    "dirt_savvy": {
+      "base": 0.02,
+      "surface": {
+        "turf": 0.0,
+        "dirt": 0.14
+      },
+      "notes": "[manual_unmapped] no skill for this Spark in the Global MDB."
+    },
+    "dirt_straightaways": {
+      "base": 0.0,
+      "surface": {
+        "dirt": 0.34,
+        "turf": 0.0
+      },
+      "notes": "[manual_unmapped] no skill for this Spark in the Global MDB. Useful Dirt speed and slightly scarcer than generic distance/style straights, but not defining."
+    },
+    "disorient": {
+      "base": 0.02,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "dodging_danger": {
+      "base": 0.68,
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.47 / P - / L - / E -; support hints 4; adjusted: floor 0.75 (Sought Front loop target, close to build-defining; exact performance depends on the course, so CM values stay exact); access x0.91/0.85/0.9/0.89."
+    },
+    "down_in_the_dirt": {
+      "base": 0.36,
+      "surface": {
+        "dirt": 0.36
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.64,
+        "medium": 0.48,
+        "long": 0.66
+      },
+      "style": {
+        "front_runner": 0.11,
+        "pace_chaser": 0.6,
+        "late_surger": 0.08,
+        "end_closer": 0.35
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.03 / P 1.59 / L 1.17 / E 1.38; support hints 1."
+    },
+    "downhill_speedster": {
+      "base": 0.28,
+      "surface": {
+        "turf": 0.48,
+        "dirt": 0.03
+      },
+      "distance": {
+        "sprint": 0.1,
+        "mile": 0.51,
+        "medium": 0.14,
+        "long": 0.42
+      },
+      "style": {
+        "front_runner": 0.35,
+        "pace_chaser": 0.36,
+        "late_surger": 0.16,
+        "end_closer": 0.24
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.95 / P 2.03 / L 1.75 / E 1.74; support hints 0."
+    },
+    "dust_cloud": {
+      "base": 0.02,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "eager": {
+      "base": 0.22,
+      "surface": {
+        "turf": 0.09,
+        "dirt": 0.01
+      },
+      "distance": {
+        "medium": 0.01
+      },
+      "style": {
+        "front_runner": 0.01,
+        "pace_chaser": 0.5,
+        "late_surger": 0.99,
+        "end_closer": 0.96
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.05 / P 0.70 / L 1.45 / E 1.25; support hints 3."
+    },
+    "early_lead": {
+      "base": 0.37,
+      "surface": {
+        "turf": 0.28,
+        "dirt": 0.45
+      },
+      "distance": {
+        "sprint": 0.57,
+        "mile": 0.25,
+        "medium": 0.33,
+        "long": 0.32
+      },
+      "style": {
+        "front_runner": 0.37
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 3.20 / P - / L - / E -; support hints 21; access x0.41/0.77/0.87/0.83."
+    },
+    "early_start": {
+      "base": 0.16,
+      "surface": {
+        "turf": 0.13,
+        "dirt": 0.19
+      },
+      "distance": {
+        "sprint": 0.23,
+        "mile": 0.28,
+        "medium": 0.01,
+        "long": 0.18
+      },
+      "style": {
+        "end_closer": 0.14
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L - / E 0.94; support hints 0; access x1/1/0.97/0.61."
+    },
+    "end_closer_corners": {
+      "base": 0.52,
+      "surface": {
+        "turf": 0.54,
+        "dirt": 0.5
+      },
+      "distance": {
+        "sprint": 0.59,
+        "mile": 0.66,
+        "medium": 0.22,
+        "long": 0.6
+      },
+      "style": {
+        "end_closer": 0.52
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L - / E 1.90; support hints 5."
+    },
+    "end_closer_savvy": {
+      "base": 0.3,
+      "surface": {
+        "turf": 0.21,
+        "dirt": 0.4
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.52,
+        "medium": 0.58,
+        "long": 0.65
+      },
+      "style": {
+        "end_closer": 0.17
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L - / E 1.06; support hints 6."
+    },
+    "end_closer_straightaways": {
+      "base": 0.61,
+      "surface": {
+        "turf": 0.54,
+        "dirt": 0.67
+      },
+      "distance": {
+        "sprint": 0.15,
+        "mile": 0.78,
+        "medium": 0.56,
+        "long": 0.94
+      },
+      "style": {
+        "end_closer": 0.61
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L - / E 2.15; support hints 6."
+    },
+    "extra_tank": {
+      "base": 0.02,
+      "notes": "[manual_excluded] recovery skill, excluded by decision."
+    },
+    "eyes_on_the_goal": {
+      "base": 0.47,
+      "surface": {
+        "turf": 0.54,
+        "dirt": 0.4
+      },
+      "distance": {
+        "sprint": 0.25,
+        "mile": 0.53,
+        "medium": 0.46,
+        "long": 0.65
+      },
+      "style": {
+        "front_runner": 0.6,
+        "pace_chaser": 0.54,
+        "late_surger": 0.36,
+        "end_closer": 0.38
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.86 / P 1.80 / L 1.78 / E 1.62; support hints 0."
+    },
+    "fall_runner": {
+      "base": 0.15,
+      "surface": {
+        "turf": 0.17,
+        "dirt": 0.14
+      },
+      "distance": {
+        "sprint": 0.05,
+        "mile": 0.17,
+        "medium": 0.2,
+        "long": 0.2
+      },
+      "style": {
+        "front_runner": 0.24,
+        "pace_chaser": 0.15,
+        "late_surger": 0.1,
+        "end_closer": 0.13
+      },
+      "notes": "[explorer_conditional] Skill Explorer 2026-11-27, pts F 0.00 / P 0.00 / L 0.00 / E 0.00; condition met in 7/31 CM (x0.23); support hints 6; access x0.95/0.89/0.92/1."
+    },
+    "familiar_ground": {
+      "base": 0.02,
+      "notes": "[manual_excluded] recovery skill, excluded by decision."
+    },
+    "fast_paced": {
+      "base": 0.56,
+      "surface": {
+        "turf": 0.55,
+        "dirt": 0.56
+      },
+      "distance": {
+        "sprint": 0.07,
+        "mile": 0.77,
+        "medium": 0.7,
+        "long": 0.69
+      },
+      "style": {
+        "front_runner": 0.56
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.53 / P - / L - / E -; support hints 11; access x0.79/0.92/0.96/0.99."
+    },
+    "fearless": {
+      "base": 0.35,
+      "surface": {
+        "turf": 0.4,
+        "dirt": 0.3
+      },
+      "distance": {
+        "sprint": 0.12,
+        "mile": 0.47,
+        "medium": 0.45,
+        "long": 0.37
+      },
+      "style": {
+        "late_surger": 0.35
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L 1.52 / E -; support hints 8; access x0.98/0.99/0.95/0.97."
+    },
+    "feature_act": {
+      "base": 0.44,
+      "surface": {
+        "turf": 0.01,
+        "dirt": 0.27
+      },
+      "distance": {
+        "long": 0.21
+      },
+      "style": {
+        "front_runner": 1.92,
+        "pace_chaser": 1.87,
+        "late_surger": 0.01,
+        "end_closer": 0.07
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.68 / P 2.56 / L 0.50 / E 0.48; support hints 3; access x0.97/0.97/0.96/0.92."
+    },
+    "fighter": {
+      "base": 0.22,
+      "surface": {
+        "turf": 0.14,
+        "dirt": 0.3
+      },
+      "distance": {
+        "sprint": 0.2,
+        "mile": 0.16,
+        "medium": 0.15,
+        "long": 0.36
+      },
+      "style": {
+        "late_surger": 0.22
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L 1.04 / E -; support hints 5; access x0.94/0.98/0.81/0.97."
+    },
+    "fighting_spirit": {
+      "base": 0.16,
+      "surface": {
+        "turf": 0.04,
+        "dirt": 0.08
+      },
+      "distance": {
+        "medium": 0.16
+      },
+      "style": {
+        "front_runner": 0.01,
+        "pace_chaser": 0.58,
+        "late_surger": 0.19,
+        "end_closer": 0.24
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.61 / P 2.11 / L 1.42 / E 1.38; support hints 3; access x0.44/0.46/0.39/0.41."
+    },
+    "final_push": {
+      "base": 0.19,
+      "surface": {
+        "turf": 0.21,
+        "dirt": 0.17
+      },
+      "distance": {
+        "sprint": 1.03,
+        "mile": 0.32,
+        "medium": 0.06,
+        "long": 0.01
+      },
+      "style": {
+        "front_runner": 0.03
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.88 / P - / L - / E -; support hints 8; access x0.84/0.91/0.96/0.98."
+    },
+    "firm_conditions": {
+      "base": 0.36,
+      "surface": {
+        "turf": 0.31,
+        "dirt": 0.4
+      },
+      "distance": {
+        "sprint": 0.2,
+        "mile": 0.52,
+        "medium": 0.36,
+        "long": 0.35
+      },
+      "style": {
+        "front_runner": 0.29,
+        "pace_chaser": 0.43,
+        "late_surger": 0.29,
+        "end_closer": 0.42
+      },
+      "notes": "[explorer_conditional] Skill Explorer 2026-11-27, pts F 2.52 / P 2.49 / L 2.35 / E 2.32; condition met in 19/31 CM (x0.61); support hints 28; access x0.78/0.89/0.95/0.96."
+    },
+    "firm_resolve": {
+      "base": 0.19,
+      "surface": {
+        "turf": 0.26,
+        "dirt": 0.11
+      },
+      "distance": {
+        "sprint": 0.05,
+        "mile": 0.3,
+        "medium": 0.32,
+        "long": 0.09
+      },
+      "style": {
+        "front_runner": 0.19
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.73 / P - / L - / E -; support hints 0."
+    },
+    "flustered_end_closers": {
+      "base": 0.05,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "flustered_front_runners": {
+      "base": 0.05,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "flustered_late_surgers": {
+      "base": 0.05,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "flustered_pace_chasers": {
+      "base": 0.05,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "focus": {
+      "base": 0.09,
+      "surface": {
+        "turf": 0.03,
+        "dirt": 0.14
+      },
+      "distance": {
+        "sprint": 0.13,
+        "mile": 0.09,
+        "medium": 0.06,
+        "long": 0.08
+      },
+      "style": {
+        "front_runner": 0.01,
+        "pace_chaser": 0.19,
+        "late_surger": 0.1,
+        "end_closer": 0.07
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.78 / P 1.07 / L 0.71 / E 0.64; support hints 10; access x0.28/0.41/0.48/0.44."
+    },
+    "forward_march": {
+      "base": 1.08,
+      "surface": {
+        "dirt": 1.08
+      },
+      "distance": {
+        "sprint": 1.21,
+        "mile": 1.63,
+        "medium": 0.59,
+        "long": 0.88
+      },
+      "style": {
+        "front_runner": 1.08,
+        "pace_chaser": 1.04,
+        "late_surger": 0.82,
+        "end_closer": 1.37
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 3.93 / P 3.94 / L 4.17 / E 4.51; support hints 4."
+    },
+    "free_spirited": {
+      "base": 0.45,
+      "surface": {
+        "turf": 0.59,
+        "dirt": 0.01
+      },
+      "distance": {
+        "long": 0.11
+      },
+      "style": {
+        "front_runner": 0.01,
+        "pace_chaser": 2.62,
+        "late_surger": 0.54,
+        "end_closer": 0.53
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "long",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.1,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.18,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.72,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.39 / P 4.50 / L 1.50 / E 1.51; support hints 2; access x1/1/0.98/0.92."
+    },
+    "frenzied_end_closers": {
+      "base": 0.05,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "frenzied_front_runners": {
+      "base": 0.05,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "frenzied_late_surgers": {
+      "base": 0.05,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "frenzied_pace_chasers": {
+      "base": 0.05,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "front_runner_corners": {
+      "base": 0.5,
+      "surface": {
+        "turf": 0.53,
+        "dirt": 0.47
+      },
+      "distance": {
+        "sprint": 0.22,
+        "mile": 0.52,
+        "medium": 0.51,
+        "long": 0.76
+      },
+      "style": {
+        "front_runner": 0.5
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.43 / P - / L - / E -; support hints 10; access x0.73/0.94/0.96/0.93."
+    },
+    "front_runner_savvy": {
+      "base": 0.32,
+      "surface": {
+        "turf": 0.28,
+        "dirt": 0.37
+      },
+      "distance": {
+        "sprint": 0.18,
+        "mile": 0.33,
+        "medium": 0.34,
+        "long": 0.46
+      },
+      "style": {
+        "front_runner": 0.32
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.54 / P - / L - / E -; support hints 9; access x0.74/0.86/0.96/0.99."
+    },
+    "front_runner_straightaways": {
+      "base": 0.43,
+      "surface": {
+        "turf": 0.44,
+        "dirt": 0.42
+      },
+      "distance": {
+        "sprint": 0.07,
+        "mile": 0.52,
+        "medium": 0.47,
+        "long": 0.66
+      },
+      "style": {
+        "front_runner": 0.43
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.20 / P - / L - / E -; support hints 13; access x0.69/0.83/0.87/0.82."
+    },
+    "fukushima_racecourse": {
+      "base": 0.04,
+      "surface": {
+        "turf": 0.01,
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.04,
+        "medium": 0.06,
+        "long": 0.14
+      },
+      "style": {
+        "front_runner": 0.07,
+        "pace_chaser": 0.07,
+        "late_surger": 0.01,
+        "end_closer": 0.02
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "sprint",
+            "style": [
+              "late_surger",
+              "end_closer"
+            ]
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "sprint",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.61 / P 2.61 / L 1.46 / E 1.27; support hints 0."
+    },
+    "full_throttle": {
+      "base": 0.45,
+      "surface": {
+        "turf": 0.43,
+        "dirt": 0.46
+      },
+      "distance": {
+        "sprint": 0.35,
+        "mile": 0.77,
+        "medium": 0.4,
+        "long": 0.27
+      },
+      "style": {
+        "late_surger": 0.45
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L 1.60 / E -; support hints 2; adjusted: floor 0.5 (Explorer stamina bias (snapshot 2026-11-27): its stamina cost is over-penalised in Medium; kept a little below Mile); adjusted: floor 0.45 (Explorer stamina bias (snapshot 2026-11-27) measures about -4 pts in Long; the stamina cost is real (worse with Claw Forward / Risky Business), so lower than Mile but not zero); access x0.89/0.94/0.86/0.9."
+    },
+    "full_tilt": {
+      "base": 0.32,
+      "surface": {
+        "dirt": 0.32
+      },
+      "distance": {
+        "sprint": 0.08,
+        "mile": 0.39,
+        "medium": 0.4,
+        "long": 0.4
+      },
+      "style": {
+        "front_runner": 0.51,
+        "pace_chaser": 0.41,
+        "late_surger": 0.1,
+        "end_closer": 0.25
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.35 / P 1.22 / L 0.98 / E 1.04; support hints 1."
+    },
+    "funabashi_racecourse": {
+      "base": 0.04,
+      "surface": {
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.13,
+        "medium": 0.08
+      },
+      "style": {
+        "front_runner": 0.1,
+        "pace_chaser": 0.01,
+        "late_surger": 0.06,
+        "end_closer": 0.01
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "sprint",
+            "style": [
+              "front_runner",
+              "end_closer"
+            ]
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.93 / P 1.38 / L 2.25 / E 0.87; support hints 0."
+    },
+    "gap_closer": {
+      "base": 0.21,
+      "surface": {
+        "turf": 0.16,
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 0.01
+      },
+      "style": {
+        "front_runner": 0.01,
+        "pace_chaser": 0.55,
+        "late_surger": 0.74,
+        "end_closer": 0.84
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.11 / P 0.80 / L 1.16 / E 1.23; support hints 10; access x0.97/1/0.98/0.93."
+    },
+    "glittering_star": {
+      "base": 0.27,
+      "surface": {
+        "turf": 0.42,
+        "dirt": 0.1
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.18,
+        "medium": 0.38,
+        "long": 0.89
+      },
+      "style": {
+        "front_runner": 0.29,
+        "pace_chaser": 0.38,
+        "late_surger": 0.01,
+        "end_closer": 0.08
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "sprint",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.16,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long",
+            "style": "late_surger"
+          },
+          "operation": "override",
+          "value": 0.22,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.23,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "long",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.93,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.07 / P 1.17 / L 0.85 / E 0.85; support hints 0."
+    },
+    "go_with_the_flow": {
+      "base": 0.13,
+      "surface": {
+        "turf": 0.2,
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.05,
+        "medium": 0.23,
+        "long": 0.24
+      },
+      "style": {
+        "front_runner": 0.01,
+        "pace_chaser": 0.12,
+        "late_surger": 0.16,
+        "end_closer": 0.24
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "sprint",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "sprint",
+            "style": [
+              "front_runner",
+              "pace_chaser"
+            ]
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.19 / P 0.43 / L 0.61 / E 0.60; support hints 15; access x0.95/0.98/0.93/0.99."
+    },
+    "got_the_spirit": {
+      "base": 0.42,
+      "surface": {
+        "dirt": 0.12
+      },
+      "distance": {
+        "sprint": 0.43,
+        "mile": 0.67,
+        "medium": 0.24,
+        "long": 0.33
+      },
+      "style": {
+        "front_runner": 1.87,
+        "pace_chaser": 0.84,
+        "late_surger": 0.01,
+        "end_closer": 0.12
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "medium",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.61,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.96 / P 1.70 / L 0.76 / E 0.83; support hints 1."
+    },
+    "groundwork": {
+      "base": 0.49,
+      "surface": {
+        "turf": 0.01,
+        "dirt": 0.2
+      },
+      "distance": {
+        "sprint": 0.38,
+        "mile": 0.25,
+        "medium": 0.07,
+        "long": 0.17
+      },
+      "style": {
+        "front_runner": 2.13,
+        "pace_chaser": 2.43,
+        "late_surger": 0.01,
+        "end_closer": 0.01
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "medium",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.6,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "long",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.72,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 7.43 / P 3.87 / L 2.32 / E 2.16; gated: forced value (build set up to trigger it); support hints 14; adjusted: cap 0.12 (Late/End parents never carry it in practice and it is not sought for these styles, despite the simulated gain); access x0.62/0.87/0.94/0.93."
+    },
+    "hakodate_racecourse": {
+      "base": 0.02,
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.45 / P 1.20 / L 0.81 / E 0.98; support hints 3."
+    },
+    "hanshin_racecourse": {
+      "base": 0.04,
+      "surface": {
+        "turf": 0.04,
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.04,
+        "medium": 0.04,
+        "long": 0.12
+      },
+      "style": {
+        "front_runner": 0.07,
+        "pace_chaser": 0.09,
+        "late_surger": 0.01,
+        "end_closer": 0.01
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "sprint",
+            "style": [
+              "late_surger",
+              "end_closer"
+            ]
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.45 / P 1.64 / L 0.81 / E 0.62; support hints 10."
+    },
+    "hawkeye": {
+      "base": 0.03,
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.09 / P 0.12 / L 0.13 / E 0.11; support hints 11; access x0.99/0.99/0.95/0.99."
+    },
+    "head_on": {
+      "base": 0.43,
+      "surface": {
+        "turf": 0.3,
+        "dirt": 0.56
+      },
+      "distance": {
+        "sprint": 0.43,
+        "mile": 0.68,
+        "medium": 0.35,
+        "long": 0.26
+      },
+      "style": {
+        "pace_chaser": 0.43
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P 3.58 / L - / E -; support hints 8; access x0.7/0.44/0.57/0.56."
+    },
+    "hesitant_end_closers": {
+      "base": 0.14,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "hesitant_front_runners": {
+      "base": 0.14,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "hesitant_late_surgers": {
+      "base": 0.14,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "hesitant_pace_chasers": {
+      "base": 0.14,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "highlander": {
+      "base": 0.22,
+      "surface": {
+        "turf": 0.27,
+        "dirt": 0.14
+      },
+      "distance": {
+        "sprint": 0.15,
+        "mile": 0.3,
+        "medium": 0.01,
+        "long": 0.9
+      },
+      "style": {
+        "front_runner": 0.11,
+        "pace_chaser": 0.22,
+        "late_surger": 0.11,
+        "end_closer": 0.25
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.21 / P 1.35 / L 1.21 / E 1.31; support hints 10; access x0.86/0.93/0.98/1."
+    },
+    "homestretch_haste": {
+      "base": 0.42,
+      "surface": {
+        "turf": 0.48,
+        "dirt": 0.36
+      },
+      "distance": {
+        "sprint": 0.21,
+        "mile": 0.5,
+        "medium": 0.44,
+        "long": 0.53
+      },
+      "style": {
+        "front_runner": 0.65,
+        "pace_chaser": 0.58,
+        "late_surger": 0.34,
+        "end_closer": 0.11
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.93 / P 1.79 / L 1.78 / E 1.65; support hints 22; access x0.93/0.96/0.91/0.7."
+    },
+    "huge_lead": {
+      "base": 0.01,
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.13 / P 0.00 / L - / E -; support hints 4."
+    },
+    "hydrate": {
+      "base": 0.02,
+      "notes": "[manual_excluded] recovery skill, excluded by decision."
+    },
+    "i_can_see_right_through_you": {
+      "base": 0.08,
+      "surface": {
+        "turf": 0.01,
+        "dirt": 0.2
+      },
+      "distance": {
+        "mile": 0.01,
+        "medium": 0.14,
+        "long": 0.26
+      },
+      "style": {
+        "end_closer": 0.01
+      },
+      "profiles": [
+        {
+          "match": {
+            "distance": "sprint",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L - / E 0.18; support hints 8; access x0.93/0.93/0.94/0.93."
+    },
+    "ignited_spirit_guts": {
+      "base": 0.39,
+      "surface": {
+        "turf": 0.45,
+        "dirt": 0.34
+      },
+      "distance": {
+        "sprint": 0.38,
+        "mile": 0.61,
+        "medium": 0.25,
+        "long": 0.34
+      },
+      "style": {
+        "front_runner": 0.51,
+        "pace_chaser": 0.33,
+        "late_surger": 0.32,
+        "end_closer": 0.41
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.57 / P 1.36 / L 1.55 / E 1.49; support hints 0."
+    },
+    "ignited_spirit_power": {
+      "base": 0.5,
+      "surface": {
+        "turf": 0.53,
+        "dirt": 0.48
+      },
+      "distance": {
+        "sprint": 0.63,
+        "mile": 0.81,
+        "medium": 0.25,
+        "long": 0.34
+      },
+      "style": {
+        "front_runner": 0.77,
+        "pace_chaser": 0.37,
+        "late_surger": 0.34,
+        "end_closer": 0.53
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "medium",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.31,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "mile",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.46,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "medium",
+            "style": "late_surger"
+          },
+          "operation": "override",
+          "value": 0.5,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "sprint",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.5,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.52,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.16 / P 1.68 / L 1.89 / E 1.92; support hints 0."
+    },
+    "ignited_spirit_pwr": {
+      "base": 0.5,
+      "surface": {
+        "turf": 0.53,
+        "dirt": 0.48
+      },
+      "distance": {
+        "sprint": 0.63,
+        "mile": 0.81,
+        "medium": 0.25,
+        "long": 0.34
+      },
+      "style": {
+        "front_runner": 0.77,
+        "pace_chaser": 0.37,
+        "late_surger": 0.34,
+        "end_closer": 0.53
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "medium",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.31,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "mile",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.46,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "medium",
+            "style": "late_surger"
+          },
+          "operation": "override",
+          "value": 0.5,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "sprint",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.5,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.52,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.16 / P 1.68 / L 1.89 / E 1.92; support hints 0."
+    },
+    "ignited_spirit_spd": {
+      "base": 0.53,
+      "surface": {
+        "turf": 0.56,
+        "dirt": 0.49
+      },
+      "distance": {
+        "sprint": 0.26,
+        "mile": 0.67,
+        "medium": 0.46,
+        "long": 0.71
+      },
+      "style": {
+        "front_runner": 0.75,
+        "pace_chaser": 0.72,
+        "late_surger": 0.25,
+        "end_closer": 0.39
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "medium",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.34,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "sprint",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.38,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.14 / P 2.13 / L 1.77 / E 1.73; support hints 0."
+    },
+    "ignited_spirit_speed": {
+      "base": 0.53,
+      "surface": {
+        "turf": 0.56,
+        "dirt": 0.49
+      },
+      "distance": {
+        "sprint": 0.26,
+        "mile": 0.67,
+        "medium": 0.46,
+        "long": 0.71
+      },
+      "style": {
+        "front_runner": 0.75,
+        "pace_chaser": 0.72,
+        "late_surger": 0.25,
+        "end_closer": 0.39
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "medium",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.34,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "sprint",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.38,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.14 / P 2.13 / L 1.77 / E 1.73; support hints 0."
+    },
+    "ignited_spirit_sta": {
+      "base": 0.18,
+      "distance": {
+        "sprint": 0.08,
+        "mile": 0.16,
+        "medium": 0.3,
+        "long": 0.46
+      },
+      "notes": "[manual_excluded] recovery skill, excluded by decision. Rare scenario recovery, but recovery value remains secondary outside stamina-sensitive races."
+    },
+    "ignited_spirit_stamina": {
+      "base": 0.02,
+      "notes": "[manual_excluded] recovery skill, excluded by decision."
+    },
+    "ignited_spirit_wit": {
+      "base": 0.4,
+      "surface": {
+        "turf": 0.25,
+        "dirt": 0.35
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.83,
+        "medium": 0.63,
+        "long": 0.83
+      },
+      "style": {
+        "front_runner": 0.74,
+        "pace_chaser": 0.48,
+        "late_surger": 0.05,
+        "end_closer": 0.01
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "sprint",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.23,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "mile",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.4,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.91 / P 1.60 / L 1.19 / E 1.02; support hints 0."
+    },
+    "inner_post_proficiency": {
+      "base": 0.18,
+      "surface": {
+        "turf": 0.11,
+        "dirt": 0.25
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.25,
+        "medium": 0.23,
+        "long": 0.24
+      },
+      "style": {
+        "front_runner": 0.22,
+        "pace_chaser": 0.25,
+        "late_surger": 0.14,
+        "end_closer": 0.13
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.69 / P 0.74 / L 0.64 / E 0.56; support hints 8."
+    },
+    "inside_scoop": {
+      "base": 0.57,
+      "surface": {
+        "turf": 0.55,
+        "dirt": 0.6
+      },
+      "distance": {
+        "long": 0.57
+      },
+      "style": {
+        "front_runner": 0.68,
+        "pace_chaser": 0.86,
+        "late_surger": 0.2,
+        "end_closer": 0.56
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.21 / P 2.50 / L 1.80 / E 1.98; support hints 7."
+    },
+    "intense_gaze": {
+      "base": 0.1,
+      "style": {
+        "front_runner": 0.0,
+        "pace_chaser": 0.0,
+        "late_surger": 0.0,
+        "end_closer": 0.2
+      },
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "intimidate": {
+      "base": 0.02,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "kawasaki_racecourse": {
+      "base": 0.01,
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.56 / P 0.96 / L 1.74 / E 1.56; support hints 0."
+    },
+    "keeping_the_lead": {
+      "base": 0.08,
+      "surface": {
+        "turf": 0.01,
+        "dirt": 0.08
+      },
+      "distance": {
+        "long": 0.01
+      },
+      "style": {
+        "front_runner": 0.34,
+        "pace_chaser": 0.01
+      },
+      "profiles": [
+        {
+          "match": {
+            "distance": "long",
+            "style": [
+              "late_surger",
+              "end_closer"
+            ]
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.42 / P 0.06 / L 0.00 / E -; support hints 2."
+    },
+    "kokura_racecourse": {
+      "base": 0.03,
+      "surface": {
+        "turf": 0.02,
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.11,
+        "medium": 0.02,
+        "long": 0.15
+      },
+      "style": {
+        "front_runner": 0.03,
+        "pace_chaser": 0.03,
+        "late_surger": 0.01,
+        "end_closer": 0.01
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "sprint",
+            "style": [
+              "late_surger",
+              "end_closer"
+            ]
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "sprint",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.32 / P 2.04 / L 1.56 / E 1.57; support hints 4; access x0.99/0.99/0.95/0.99."
+    },
+    "kyoto_racecourse": {
+      "base": 0.07,
+      "surface": {
+        "turf": 0.13,
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.05,
+        "medium": 0.03,
+        "long": 0.21
+      },
+      "style": {
+        "front_runner": 0.05,
+        "pace_chaser": 0.14,
+        "late_surger": 0.01,
+        "end_closer": 0.01
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "sprint",
+            "style": [
+              "late_surger",
+              "end_closer"
+            ]
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "mile",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.69 / P 2.46 / L 1.41 / E 1.26; support hints 8."
+    },
+    "latch_on": {
+      "base": 0.5,
+      "surface": {
+        "turf": 0.54,
+        "dirt": 0.46
+      },
+      "distance": {
+        "sprint": 0.26,
+        "mile": 0.55,
+        "medium": 0.55,
+        "long": 0.64
+      },
+      "style": {
+        "pace_chaser": 0.71,
+        "late_surger": 0.29
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P 2.06 / L 1.77 / E -; support hints 1."
+    },
+    "late_surger_corners": {
+      "base": 0.41,
+      "surface": {
+        "turf": 0.51,
+        "dirt": 0.32
+      },
+      "distance": {
+        "sprint": 0.27,
+        "mile": 0.61,
+        "medium": 0.31,
+        "long": 0.46
+      },
+      "style": {
+        "late_surger": 0.41
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L 2.08 / E -; support hints 11; access x0.94/0.96/0.82/0.91."
+    },
+    "late_surger_savvy": {
+      "base": 0.21,
+      "surface": {
+        "turf": 0.09,
+        "dirt": 0.32
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.34,
+        "medium": 0.33,
+        "long": 0.35
+      },
+      "style": {
+        "late_surger": 0.16
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L 1.27 / E -; support hints 15; access x0.82/0.71/0.63/0.71."
+    },
+    "late_surger_straightaways": {
+      "base": 0.45,
+      "surface": {
+        "turf": 0.46,
+        "dirt": 0.43
+      },
+      "distance": {
+        "sprint": 0.14,
+        "mile": 0.72,
+        "medium": 0.35,
+        "long": 0.57
+      },
+      "style": {
+        "late_surger": 0.45
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L 2.27 / E -; support hints 21; access x0.96/1/0.79/0.98."
+    },
+    "lay_low": {
+      "base": 0.18,
+      "notes": "[manual_excluded] recovery skill, excluded by decision."
+    },
+    "leader_s_pride": {
+      "base": 0.22,
+      "surface": {
+        "turf": 0.24,
+        "dirt": 0.2
+      },
+      "distance": {
+        "sprint": 0.04,
+        "mile": 0.27,
+        "medium": 0.16,
+        "long": 0.4
+      },
+      "style": {
+        "front_runner": 0.22
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.06 / P - / L - / E -; support hints 10; access x0.37/0.87/0.91/0.84."
+    },
+    "leap_forward": {
+      "base": 0.74,
+      "surface": {
+        "turf": 0.01,
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 0.39,
+        "mile": 0.59
+      },
+      "style": {
+        "front_runner": 0.01,
+        "pace_chaser": 1.06,
+        "late_surger": 2.74,
+        "end_closer": 3.04
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "mile",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.33,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.68 / P 2.04 / L 4.76 / E 5.64; support hints 1; access x0.91/0.94/0.92/0.88."
+    },
+    "left_handed": {
+      "base": 0.27,
+      "surface": {
+        "turf": 0.05,
+        "dirt": 0.49
+      },
+      "distance": {
+        "sprint": 0.17,
+        "mile": 0.37,
+        "medium": 0.32,
+        "long": 0.21
+      },
+      "style": {
+        "front_runner": 0.11,
+        "pace_chaser": 0.51,
+        "late_surger": 0.23,
+        "end_closer": 0.22
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "long",
+            "style": "late_surger"
+          },
+          "operation": "override",
+          "value": 0.05,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "long",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.13,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "medium",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.26,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.61,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.62 / P 3.72 / L 2.89 / E 2.52; support hints 5; access x0.79/0.88/0.95/0.93."
     },
     "levelheaded": {
       "base": 0.02,
@@ -1363,875 +2231,397 @@
         "late_surger": 0.0,
         "end_closer": 0.42
       },
-      "notes": "End recovery made substantially more reliable by the nearby-runner condition."
+      "notes": "[manual_excluded] recovery skill, excluded by decision. End recovery made substantially more reliable by the nearby-runner condition."
     },
-    "fighting_spirit": {
-      "base": 0.02,
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 0.54,
-        "end_closer": 0.0
+    "light_as_a_feather": {
+      "base": 0.22,
+      "surface": {
+        "turf": 0.03,
+        "dirt": 0.01
       },
-      "notes": "Good Late mid-race velocity, but challenge condition remains track-dependent."
-    },
-    "fearless": {
-      "base": 0.02,
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 0.38,
-        "end_closer": 0.0
-      },
-      "notes": "Improved Late velocity gamble, below core skills."
-    },
-    "take_the_chance": {
-      "base": 0.02,
       "distance": {
-        "sprint": 0.0,
-        "mile": 0.0,
-        "medium": 0.72,
-        "long": 0.0
+        "sprint": 0.13
       },
       "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 0.72,
-        "end_closer": 0.72
+        "front_runner": 1.22,
+        "pace_chaser": 0.77,
+        "late_surger": 0.01,
+        "end_closer": 0.05
       },
-      "notes": "Reliable first-half late-race acceleration for Medium Late and End after the balance update."
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.71 / P 1.28 / L 0.22 / E 0.24; support hints 0; access x0.96/0.88/0.96/0.99."
     },
-    "productive_plan": {
-      "base": 0.02,
+    "lone_wolf": {
+      "base": 0.25,
+      "surface": {
+        "turf": 0.26,
+        "dirt": 0.24
+      },
       "distance": {
-        "sprint": 0.0,
-        "mile": 0.72,
-        "medium": 0.0,
-        "long": 0.0
+        "sprint": 0.13,
+        "mile": 0.31,
+        "medium": 0.26,
+        "long": 0.29
       },
-      "style": {
-        "front_runner": 0.72,
-        "pace_chaser": 0.72,
-        "late_surger": 0.0,
-        "end_closer": 0.0
-      },
-      "notes": "Reliable early Mile velocity for Front/Pace. CM22 assumes probable Taiki access and therefore discounts lineage scarcity without zeroing it.",
-      "profiles": [
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile",
-            "style": [
-              "front_runner",
-              "pace_chaser"
-            ]
-          },
-          "operation": "override",
-          "value": 0.48,
-          "reason": "CM22: strong Mile skill, but Taiki direct hint plus Mile Maven chain makes natural access very common in the expected Standard deck."
-        }
-      ]
-    },
-    "all_i_ve_got": {
-      "base": 0.38,
       "style": {
         "front_runner": 0.28,
         "pace_chaser": 0.4,
-        "late_surger": 0.52,
-        "end_closer": 0.55
+        "late_surger": 0.18,
+        "end_closer": 0.13
       },
-      "notes": "Worthwhile three-second final-straight velocity, especially for backliners, but not mandatory."
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.33 / P 2.63 / L 2.17 / E 1.91; support hints 9; adjusted: multiplier 0.5 (Depends on the lobby (no other runner with the skill); worth having but never actively sought); access x0.8/0.82/0.84/0.8."
     },
-    "steadfast": {
-      "base": 0.02,
+    "long_corners": {
+      "base": 0.67,
+      "surface": {
+        "turf": 0.46,
+        "dirt": 0.88
+      },
       "distance": {
-        "sprint": 0.0,
-        "mile": 0.0,
-        "medium": 0.42,
-        "long": 0.0
+        "long": 0.67
+      },
+      "style": {
+        "front_runner": 1.26,
+        "pace_chaser": 1.1,
+        "late_surger": 0.07,
+        "end_closer": 0.26
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long",
+            "style": "late_surger"
+          },
+          "operation": "override",
+          "value": 0.43,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "long",
+            "style": "late_surger"
+          },
+          "operation": "override",
+          "value": 0.51,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.87 / P 3.19 / L 2.37 / E 2.24; support hints 9; access x0.91/0.85/0.86/0.85."
+    },
+    "long_shot": {
+      "base": 0.19,
+      "surface": {
+        "turf": 0.14,
+        "dirt": 0.24
+      },
+      "distance": {
+        "sprint": 0.12,
+        "mile": 0.22,
+        "medium": 0.13,
+        "long": 0.3
+      },
+      "style": {
+        "front_runner": 0.15,
+        "pace_chaser": 0.27,
+        "late_surger": 0.2,
+        "end_closer": 0.15
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.79 / P 2.01 / L 1.91 / E 1.57; support hints 17; adjusted: multiplier 0.5 (Depends on popularity, which is hard to control; the Explorer simulates a fixed field); access x0.84/0.83/0.85/0.85."
+    },
+    "long_straightaways": {
+      "base": 0.65,
+      "surface": {
+        "turf": 0.34,
+        "dirt": 0.97
+      },
+      "distance": {
+        "long": 0.65
+      },
+      "style": {
+        "front_runner": 0.64,
+        "pace_chaser": 0.81,
+        "late_surger": 0.55,
+        "end_closer": 0.61
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.65 / P 3.02 / L 2.80 / E 2.63; support hints 14; access x0.76/0.79/0.78/0.78."
+    },
+    "lucky_seven": {
+      "base": 0.07,
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.36 / P 0.32 / L 0.27 / E 0.27; support hints 6; access x0.8/0.8/0.82/0.81."
+    },
+    "mad_dash": {
+      "base": 0.14,
+      "surface": {
+        "turf": 0.01,
+        "dirt": 0.32
+      },
+      "distance": {
+        "sprint": 0.61,
+        "mile": 0.12,
+        "medium": 0.04,
+        "long": 0.01
+      },
+      "style": {
+        "front_runner": 0.01
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "long",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "medium",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.45 / P - / L - / E -; support hints 2; access x0.85/0.99/1/0.99."
+    },
+    "masterful_gambit": {
+      "base": 0.36,
+      "surface": {
+        "turf": 0.46,
+        "dirt": 0.27
+      },
+      "distance": {
+        "sprint": 0.39,
+        "mile": 0.49,
+        "medium": 0.04,
+        "long": 0.53
+      },
+      "style": {
+        "end_closer": 0.36
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L - / E 1.32; support hints 6."
+    },
+    "maverick": {
+      "base": 0.12,
+      "surface": {
+        "turf": 0.07,
+        "dirt": 0.06
+      },
+      "distance": {
+        "sprint": 0.29,
+        "mile": 0.04,
+        "medium": 0.13,
+        "long": 0.06
+      },
+      "style": {
+        "front_runner": 0.39,
+        "pace_chaser": 0.01,
+        "late_surger": 0.07,
+        "end_closer": 0.17
+      },
+      "profiles": [
+        {
+          "match": {
+            "distance": "sprint",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "long",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.06,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "long",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.15,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.05 / P 0.24 / L 0.51 / E 0.62; support hints 3; access x0.71/0.71/0.75/0.72."
+    },
+    "medium_corners": {
+      "base": 0.23,
+      "surface": {
+        "turf": 0.18,
+        "dirt": 0.27
+      },
+      "distance": {
+        "medium": 0.23
       },
       "style": {
         "front_runner": 0.42,
-        "pace_chaser": 0.42,
-        "late_surger": 0.0,
-        "end_closer": 0.0
-      },
-      "notes": "Solid Medium defensive skill for Front/Pace, secondary to proactive acceleration/velocity."
-    },
-    "racing_spirit_speed": {
-      "base": 0.32,
-      "notes": "Short random mid-race scenario velocity; usable, but randomness/cost keep it below efficient core whites."
-    },
-    "racing_spirit_stamina": {
-      "base": 0.24,
-      "distance": {
-        "sprint": 0.12,
-        "mile": 0.3,
-        "medium": 0.38,
-        "long": 0.42
-      },
-      "notes": "Final-spurt scenario velocity with stamina cost and late-activation risk. CM20 can value it somewhat more when stamina is explicitly budgeted.",
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long"
-          },
-          "operation": "override",
-          "value": 0.46,
-          "reason": "CM20: Long stamina budget makes the trade more tolerable and Standard has no identified GL route; still secondary to defining acceleration."
-        }
-      ]
-    },
-    "racing_spirit_power": {
-      "base": 0.18,
-      "style": {
-        "front_runner": 0.05,
-        "pace_chaser": 0.18,
-        "late_surger": 0.42,
-        "end_closer": 0.45
-      },
-      "notes": "Backliner final-spurt overtake velocity; conditional and expensive."
-    },
-    "racing_spirit_guts": {
-      "base": 0.2,
-      "style": {
-        "front_runner": 0.14,
-        "pace_chaser": 0.22,
-        "late_surger": 0.3,
-        "end_closer": 0.3
-      },
-      "notes": "Short dueling acceleration; supplementary scenario factor."
-    },
-    "racing_spirit_wit": {
-      "base": 0.4,
-      "notes": "General scenario velocity after two second-half activations; useful but more expensive than efficient standard whites."
-    },
-    "racing_spirit_mood": {
-      "base": 0.28,
-      "distance": {
-        "sprint": 0.22,
-        "mile": 0.28,
-        "medium": 0.38,
-        "long": 0.5
-      },
-      "notes": "Good-mood passive adding Stamina/Guts/Wit; rises with race length but remains condition-dependent."
-    },
-    "past_my_limits": {
-      "base": 0.34,
-      "notes": "URA scenario final-spurt target-speed skill; useful coverage but not proven/scarce enough for high priority."
-    },
-    "ignited_spirit_speed": {
-      "base": 0.34,
-      "notes": "Catalog alias for Ignited Spirit SPD; kept below efficient general velocity."
-    },
-    "ignited_spirit_power": {
-      "base": 0.28,
-      "style": {
-        "front_runner": 0.16,
         "pace_chaser": 0.34,
-        "late_surger": 0.42,
-        "end_closer": 0.42
+        "late_surger": 0.1,
+        "end_closer": 0.04
       },
-      "notes": "Catalog alias for Ignited Spirit PWR; aligned and deliberately below reliable core acceleration."
-    },
-    "top_pick": {
-      "base": 0.02,
-      "surface": {
-        "turf": 0.0,
-        "dirt": 0.46
-      },
-      "style": {
-        "front_runner": 0.52,
-        "pace_chaser": 0.26,
-        "late_surger": 0.08,
-        "end_closer": 0.06
-      },
-      "notes": "Good Dirt Front skill, still below rare defining lineage targets."
-    },
-    "dirt_savvy": {
-      "base": 0.02,
-      "surface": {
-        "turf": 0.0,
-        "dirt": 0.14
-      }
-    },
-    "triple_7s": {
-      "base": 0.08,
-      "notes": "Low default value; exact Christmas Oguri timing builds should override it sharply upward."
-    },
-    "lay_low": {
-      "base": 0.18
-    },
-    "intense_gaze": {
-      "base": 0.1,
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 0.0,
-        "end_closer": 0.2
-      }
-    },
-    "hesitant_front_runners": {
-      "base": 0.14
-    },
-    "hesitant_pace_chasers": {
-      "base": 0.14
-    },
-    "hesitant_late_surgers": {
-      "base": 0.14
-    },
-    "hesitant_end_closers": {
-      "base": 0.14
-    },
-    "flustered_front_runners": {
-      "base": 0.05
-    },
-    "flustered_pace_chasers": {
-      "base": 0.05
-    },
-    "flustered_late_surgers": {
-      "base": 0.05
-    },
-    "flustered_end_closers": {
-      "base": 0.05
-    },
-    "subdued_front_runners": {
-      "base": 0.05
-    },
-    "subdued_pace_chasers": {
-      "base": 0.05
-    },
-    "subdued_late_surgers": {
-      "base": 0.05
-    },
-    "subdued_end_closers": {
-      "base": 0.05
-    },
-    "frenzied_front_runners": {
-      "base": 0.05
-    },
-    "frenzied_pace_chasers": {
-      "base": 0.05
-    },
-    "frenzied_late_surgers": {
-      "base": 0.05
-    },
-    "frenzied_end_closers": {
-      "base": 0.05
-    },
-    "front_runner_corners": {
-      "base": 0.0,
-      "style": {
-        "front_runner": 0.48
-      },
-      "notes": "Good matching-style speed, but common in relevant support decks."
-    },
-    "front_runner_straightaways": {
-      "base": 0.0,
-      "style": {
-        "front_runner": 0.44
-      },
-      "notes": "Good matching-style speed, but common in relevant support decks."
-    },
-    "pace_chaser_corners": {
-      "base": 0.0,
-      "style": {
-        "pace_chaser": 0.48
-      },
-      "notes": "Good matching-style speed, but common in relevant support decks."
-    },
-    "pace_chaser_straightaways": {
-      "base": 0.0,
-      "style": {
-        "pace_chaser": 0.44
-      },
-      "notes": "Good matching-style speed, but common in relevant support decks."
-    },
-    "late_surger_corners": {
-      "base": 0.0,
-      "style": {
-        "late_surger": 0.48
-      },
-      "notes": "Good matching-style speed, but common in relevant support decks."
-    },
-    "late_surger_straightaways": {
-      "base": 0.0,
-      "style": {
-        "late_surger": 0.44
-      },
-      "notes": "Good matching-style speed, but common in relevant support decks."
-    },
-    "end_closer_corners": {
-      "base": 0.0,
-      "style": {
-        "end_closer": 0.48
-      },
-      "notes": "Good matching-style speed, but common in relevant support decks."
-    },
-    "end_closer_straightaways": {
-      "base": 0.0,
-      "style": {
-        "end_closer": 0.44
-      },
-      "notes": "Good matching-style speed, but common in relevant support decks."
-    },
-    "sprint_corners": {
-      "base": 0.0,
-      "distance": {
-        "sprint": 0.52
-      },
-      "notes": "Good matching-distance speed, but common in relevant support decks."
-    },
-    "sprint_straightaways": {
-      "base": 0.0,
-      "distance": {
-        "sprint": 0.48
-      },
-      "notes": "Good matching-distance speed, but common in relevant support decks."
-    },
-    "mile_corners": {
-      "base": 0.0,
-      "distance": {
-        "mile": 0.52
-      },
-      "notes": "Good matching-distance speed, but common in relevant support decks."
-    },
-    "mile_straightaways": {
-      "base": 0.0,
-      "distance": {
-        "mile": 0.48
-      },
-      "notes": "Good matching-distance speed, but common in relevant support decks."
-    },
-    "medium_corners": {
-      "base": 0.0,
-      "distance": {
-        "medium": 0.52
-      },
-      "notes": "Good matching-distance speed, but common in relevant support decks."
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.34 / P 2.62 / L 2.29 / E 2.05; support hints 31; access x0.44/0.37/0.32/0.29."
     },
     "medium_straightaways": {
-      "base": 0.0,
-      "distance": {
-        "medium": 0.48
-      },
-      "notes": "Good matching-distance speed, but common in relevant support decks."
-    },
-    "long_corners": {
-      "base": 0.0,
-      "distance": {
-        "long": 0.52
-      },
-      "notes": "Good matching-distance speed, but common in relevant support decks."
-    },
-    "long_straightaways": {
-      "base": 0.0,
-      "distance": {
-        "long": 0.48
-      },
-      "notes": "Good matching-distance speed, but common in relevant support decks."
-    },
-    "dirt_corners": {
-      "base": 0.0,
+      "base": 0.26,
       "surface": {
-        "dirt": 0.4,
-        "turf": 0.0
+        "turf": 0.15,
+        "dirt": 0.38
       },
-      "notes": "Useful Dirt speed and slightly scarcer than generic distance/style corners, but not defining."
-    },
-    "dirt_straightaways": {
-      "base": 0.0,
-      "surface": {
-        "dirt": 0.34,
-        "turf": 0.0
-      },
-      "notes": "Useful Dirt speed and slightly scarcer than generic distance/style straights, but not defining."
-    },
-    "spring_runner": {
-      "base": 0.04
-    },
-    "summer_runner": {
-      "base": 0.04
-    },
-    "fall_runner": {
-      "base": 0.04,
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "medium"
-          },
-          "operation": "override",
-          "value": 0.07,
-          "reason": "CM19 Autumn/Fall is active; Fine Motion access keeps the premium modest."
-        }
-      ]
-    },
-    "winter_runner": {
-      "base": 0.04,
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long"
-          },
-          "operation": "override",
-          "value": 0.09,
-          "reason": "CM20 Winter is active; Yukino access in some Standard decks gives a modest discount."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "sprint"
-          },
-          "operation": "override",
-          "value": 0.11,
-          "reason": "CM21 Winter is active and Standard coverage is less universal."
-        },
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile"
-          },
-          "operation": "override",
-          "value": 0.11,
-          "reason": "CM22 Winter is active and remains useful across styles."
-        }
-      ]
-    },
-    "left_handed": {
-      "base": 0.04,
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "sprint"
-          },
-          "operation": "override",
-          "value": 0.12,
-          "reason": "CM21 Left is active and has useful +Speed value."
-        },
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile"
-          },
-          "operation": "override",
-          "value": 0.12,
-          "reason": "CM22 Left is active and has useful +Speed value."
-        }
-      ]
-    },
-    "right_handed": {
-      "base": 0.04,
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "medium"
-          },
-          "operation": "override",
-          "value": 0.08,
-          "reason": "CM19 Right. Fine Motion commonly exposes the green, so only a small lineage premium remains."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long"
-          },
-          "operation": "override",
-          "value": 0.08,
-          "reason": "CM20 Right. Common support access keeps the inheritance premium modest."
-        }
-      ]
-    },
-    "firm_conditions": {
-      "base": 0.03,
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "medium"
-          },
-          "operation": "override",
-          "value": 0.07,
-          "reason": "CM19 Firm is active but common support access keeps the premium low."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "sprint"
-          },
-          "operation": "override",
-          "value": 0.08,
-          "reason": "CM21 Firm is active; useful cheap Power green, still secondary."
-        }
-      ]
-    },
-    "wet_conditions": {
-      "base": 0.03,
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long"
-          },
-          "operation": "override",
-          "value": 0.08,
-          "reason": "CM20 Good qualifies; useful Power green but secondary."
-        },
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile"
-          },
-          "operation": "override",
-          "value": 0.08,
-          "reason": "CM22 Soft qualifies; Taiki access in Front/Pace keeps the default premium modest."
-        }
-      ]
-    },
-    "standard_distance": {
-      "base": 0.03,
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "sprint"
-          },
-          "operation": "override",
-          "value": 0.08,
-          "reason": "CM21 1200 m is standard distance; secondary Stamina green."
-        },
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile"
-          },
-          "operation": "override",
-          "value": 0.08,
-          "reason": "CM22 1600 m is standard distance; secondary Stamina green."
-        }
-      ]
-    },
-    "non_standard_distance": {
-      "base": 0.03,
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "medium"
-          },
-          "operation": "override",
-          "value": 0.13,
-          "reason": "CM19 2200 m non-standard distance is active and remains useful."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long"
-          },
-          "operation": "override",
-          "value": 0.13,
-          "reason": "CM20 2500 m non-standard distance is active and remains useful."
-        }
-      ]
-    },
-    "sunny_days": {
-      "base": 0.02,
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "medium"
-          },
-          "operation": "override",
-          "value": 0.04,
-          "reason": "CM19 Sunny is active; small Guts green only."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "sprint"
-          },
-          "operation": "override",
-          "value": 0.04,
-          "reason": "CM21 Sunny is active; small Guts green only."
-        }
-      ]
-    },
-    "cloudy_days": {
-      "base": 0.02,
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long"
-          },
-          "operation": "override",
-          "value": 0.04,
-          "reason": "CM20 Cloudy is active; small Guts green only."
-        }
-      ]
-    },
-    "rainy_days": {
-      "base": 0.02
-    },
-    "snowy_days": {
-      "base": 0.02,
-      "profiles": [
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile"
-          },
-          "operation": "override",
-          "value": 0.08,
-          "reason": "CM22 Snow is active; Bourbon access for Front reduces scarcity there but not across all styles."
-        }
-      ]
-    },
-    "tokyo_racecourse": {
-      "base": 0.03,
-      "profiles": [
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile"
-          },
-          "operation": "override",
-          "value": 0.1,
-          "reason": "CM22 Tokyo is active; useful but secondary Stamina green."
-        }
-      ]
-    },
-    "nakayama_racecourse": {
-      "base": 0.03,
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long"
-          },
-          "operation": "override",
-          "value": 0.11,
-          "reason": "CM20 Nakayama is active; Yukino hint access in Pace/End is not treated as a guarantee across all styles."
-        }
-      ]
-    },
-    "hanshin_racecourse": {
-      "base": 0.03
-    },
-    "kyoto_racecourse": {
-      "base": 0.03,
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "medium"
-          },
-          "operation": "override",
-          "value": 0.14,
-          "reason": "CM19 Kyoto Racecourse is active and remains a genuine inheritance target."
-        }
-      ]
-    },
-    "chukyo_racecourse": {
-      "base": 0.03,
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "sprint"
-          },
-          "operation": "override",
-          "value": 0.1,
-          "reason": "CM21 Chukyo is active; useful but secondary Stamina green."
-        }
-      ]
-    },
-    "sapporo_racecourse": {
-      "base": 0.03
-    },
-    "hakodate_racecourse": {
-      "base": 0.03
-    },
-    "fukushima_racecourse": {
-      "base": 0.03
-    },
-    "niigata_racecourse": {
-      "base": 0.03
-    },
-    "kokura_racecourse": {
-      "base": 0.03
-    },
-    "oi_racecourse": {
-      "base": 0.03
-    },
-    "inner_post_proficiency": {
-      "base": 0.02
-    },
-    "outer_post_proficiency": {
-      "base": 0.02
-    },
-    "sympathy": {
-      "base": 0.02
-    },
-    "maverick": {
-      "base": 0.02
-    },
-    "downhill_speedster": {
-      "base": 0.02,
-      "notes": "Slope-dependent target-speed skill. Exact downhill placement, not distance alone, drives value.",
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "medium"
-          },
-          "operation": "override",
-          "value": 0.82,
-          "reason": "CM19: 1375-1525 downhill can roll late and carry target speed into the 1467 m transition; strong exact-course upside with no Standard chain route identified."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long"
-          },
-          "operation": "override",
-          "value": 0.12,
-          "reason": "CM20: downhill ends well before the transition; little decisive carryover."
-        },
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "sprint"
-          },
-          "operation": "override",
-          "value": 0.18,
-          "reason": "CM21: very long downhill mostly occurs too early; only the tail end is relevant."
-        },
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile"
-          },
-          "operation": "override",
-          "value": 0.1,
-          "reason": "CM22: downhill ends far before the transition; low decisive value."
-        }
-      ]
-    },
-    "restraint": {
-      "base": 0.42,
-      "notes": "Good consistency/movement lineage asset with no identified Standard Grand Live route; useful but intentionally below race-defining acceleration."
-    },
-    "scramble": {
-      "base": 0.02,
       "distance": {
-        "sprint": 0.0,
-        "mile": 0.0,
-        "medium": 0.0,
-        "long": 0.78
+        "medium": 0.26
+      },
+      "style": {
+        "front_runner": 0.39,
+        "pace_chaser": 0.36,
+        "late_surger": 0.14,
+        "end_closer": 0.17
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.36 / P 2.85 / L 2.50 / E 2.38; support hints 24; access x0.45/0.37/0.35/0.34."
+    },
+    "meticulous_measures": {
+      "base": 0.92,
+      "surface": {
+        "turf": 0.83,
+        "dirt": 1.01
+      },
+      "distance": {
+        "sprint": 0.92
+      },
+      "style": {
+        "front_runner": 0.57,
+        "pace_chaser": 0.96,
+        "late_surger": 1.02,
+        "end_closer": 1.12
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 3.05 / P 3.58 / L 3.95 / E 3.69; support hints 8; access x0.95/0.96/0.98/0.98."
+    },
+    "mile_corners": {
+      "base": 0.28,
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.28 / P 2.49 / L 2.25 / E 2.17; support hints 9; access x0.46/0.45/0.45/0.46."
+    },
+    "mile_straightaways": {
+      "base": 0.37,
+      "surface": {
+        "turf": 0.24,
+        "dirt": 0.5
+      },
+      "distance": {
+        "mile": 0.37
+      },
+      "style": {
+        "front_runner": 0.35,
+        "pace_chaser": 0.64,
+        "late_surger": 0.22,
+        "end_closer": 0.27
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.25 / P 2.85 / L 2.23 / E 2.11; support hints 12; access x0.58/0.59/0.58/0.58."
+    },
+    "morioka_racecourse": {
+      "base": 0.01,
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.12 / P 1.24 / L 0.37 / E 0.33; support hints 0."
+    },
+    "moxie": {
+      "base": 0.08,
+      "distance": {
+        "sprint": 0.06,
+        "mile": 0.14,
+        "medium": 0.28,
+        "long": 0.38
       },
       "style": {
         "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 0.78,
+        "pace_chaser": 0.28,
+        "late_surger": 0.0,
         "end_closer": 0.0
       },
-      "notes": "Late/Long last-spurt acceleration with a small endurance cost; hard-gated before scarcity.",
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long",
-            "style": "late_surger"
-          },
-          "operation": "override",
-          "value": 0.66,
-          "reason": "CM20: defining Late/Long acceleration package, but Symboli Kris S Gold-chain family makes natural Standard access strong; keep meaningful inheritance value without over-capping."
-        }
-      ]
-    },
-    "1_500_000_cc": {
-      "base": 0.03,
-      "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 0.4,
-        "end_closer": 0.0
-      },
-      "notes": "Late uphill velocity; exact slope placement matters more than distance.",
-      "profiles": [
-        {
-          "match": {
-            "surface": "turf",
-            "distance": "long",
-            "style": "late_surger"
-          },
-          "operation": "override",
-          "value": 0.36,
-          "reason": "CM20: useful uphill speed but not defining; Kris S direct hint gives a moderate scarcity discount."
-        }
-      ]
+      "notes": "[manual_excluded] recovery skill, excluded by decision. Useful recovery but generally covered by Pace decks; modest parent premium."
     },
     "muddy": {
-      "base": 0.02,
+      "base": 0.17,
       "surface": {
-        "turf": 0.0,
-        "dirt": 0.24
+        "dirt": 0.17
       },
-      "notes": "Dirt-only Soft/Heavy +Speed green; exact ground condition must match.",
-      "profiles": [
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile"
-          },
-          "operation": "override",
-          "value": 0.56,
-          "reason": "CM22 Soft Dirt activates Muddy; excellent cheap +Speed green, still below defining acceleration."
-        }
-      ]
-    },
-    "solid_steps": {
-      "base": 0.02,
-      "surface": {
-        "turf": 0.0,
-        "dirt": 0.26
-      },
-      "notes": "Dirt-only +Speed green gated by raw Power; strong when threshold is met, but build-dependent.",
-      "profiles": [
-        {
-          "match": {
-            "surface": "dirt",
-            "distance": "mile"
-          },
-          "operation": "override",
-          "value": 0.42,
-          "reason": "CM22 Dirt: good +Speed passive when the Power threshold is met; secondary to acceleration."
-        }
-      ]
-    },
-    "rapid_gain": {
-      "base": 0.02,
-      "surface": {
-        "turf": 0.0,
-        "dirt": 0.34
+      "distance": {
+        "sprint": 0.02,
+        "mile": 0.24,
+        "medium": 0.21,
+        "long": 0.21
       },
       "style": {
-        "front_runner": 0.0,
-        "pace_chaser": 0.0,
-        "late_surger": 0.46,
-        "end_closer": 0.46
+        "front_runner": 0.21,
+        "pace_chaser": 0.21,
+        "late_surger": 0.12,
+        "end_closer": 0.13
       },
-      "notes": "Dirt backline whole-late random acceleration; usable but timing is less reliable than dedicated accel skills.",
+      "notes": "[explorer_conditional] Skill Explorer 2026-11-27, pts F 0.00 / P 0.00 / L 0.00 / E 0.00; condition met in 7/31 CM (x0.23); support hints 1."
+    },
+    "murmur": {
+      "base": 0.02,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "my_true_strength": {
+      "base": 0.74,
+      "surface": {
+        "turf": 0.46,
+        "dirt": 1.02
+      },
+      "distance": {
+        "long": 0.74
+      },
+      "style": {
+        "pace_chaser": 0.74
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P 2.70 / L - / E -; support hints 1; access x0.92/0.92/0.93/0.92."
+    },
+    "nakayama_racecourse": {
+      "base": 0.06,
+      "surface": {
+        "turf": 0.01,
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.01,
+        "medium": 0.05,
+        "long": 0.29
+      },
+      "style": {
+        "front_runner": 0.08,
+        "pace_chaser": 0.1,
+        "late_surger": 0.05,
+        "end_closer": 0.01
+      },
       "profiles": [
         {
           "match": {
-            "surface": "dirt",
+            "surface": "turf",
+            "distance": "sprint",
+            "style": [
+              "pace_chaser",
+              "late_surger",
+              "end_closer"
+            ]
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "turf",
             "distance": "mile",
             "style": [
               "late_surger",
@@ -2239,58 +2629,2046 @@
             ]
           },
           "operation": "override",
-          "value": 0.48,
-          "reason": "CM22: useful secondary Dirt acceleration with no Standard meta route identified; randomness prevents a scarcity-only top score."
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "sprint",
+            "style": [
+              "late_surger",
+              "end_closer"
+            ]
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
         }
-      ]
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.32 / P 1.83 / L 1.59 / E 0.83; support hints 9; access x0.87/0.94/0.85/0.89."
     },
-    "got_the_spirit": {
+    "night_races": {
       "base": 0.02,
+      "notes": "[manual_unmodelled] condition with no CM history."
+    },
+    "niigata_racecourse": {
+      "base": 0.06,
       "surface": {
-        "turf": 0.0,
-        "dirt": 0.34
+        "turf": 0.05,
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.02,
+        "medium": 0.24,
+        "long": 0.29
       },
       "style": {
-        "front_runner": 0.46,
-        "pace_chaser": 0.46,
+        "front_runner": 0.05,
+        "pace_chaser": 0.15,
+        "late_surger": 0.01,
+        "end_closer": 0.01
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "long"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "medium"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "sprint",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.78 / P 2.30 / L 1.20 / E 0.96; support hints 0."
+    },
+    "nimble_navigator": {
+      "base": 0.67,
+      "surface": {
+        "turf": 0.61,
+        "dirt": 0.73
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 1.06,
+        "medium": 1.17,
+        "long": 1.3
+      },
+      "style": {
+        "front_runner": 0.47,
+        "pace_chaser": 0.52,
+        "late_surger": 0.18,
+        "end_closer": 0.66
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "sprint",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.47,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "mile",
+            "style": "late_surger"
+          },
+          "operation": "override",
+          "value": 0.48,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "mile",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.54,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "medium",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.64,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.73 / P 2.88 / L 3.02 / E 3.06; support hints 22; access x0.87/0.84/0.76/0.86."
+    },
+    "no_looking_back": {
+      "base": 0.38,
+      "surface": {
+        "turf": 0.01,
+        "dirt": 0.18
+      },
+      "distance": {
+        "mile": 0.34
+      },
+      "style": {
+        "front_runner": 1.66,
+        "pace_chaser": 1.06,
+        "late_surger": 0.01,
+        "end_closer": 0.11
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.65 / P 1.92 / L 0.62 / E 0.68; support hints 0; access x0.95/0.95/0.96/0.97."
+    },
+    "non_standard_distance": {
+      "base": 0.24,
+      "surface": {
+        "turf": 0.18,
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.45,
+        "medium": 0.03,
+        "long": 1.05
+      },
+      "style": {
+        "front_runner": 0.44,
+        "pace_chaser": 0.44,
+        "late_surger": 0.08,
+        "end_closer": 0.01
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "sprint",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.09,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "medium",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.13,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.17,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "mile",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.46,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "long",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.91,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.94 / P 1.88 / L 1.29 / E 0.93; support hints 11."
+    },
+    "oi_racecourse": {
+      "base": 0.01,
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.61 / P 1.57 / L 0.61 / E 1.32; support hints 3."
+    },
+    "on_the_attack": {
+      "base": 0.19,
+      "surface": {
+        "turf": 0.2,
+        "dirt": 0.19
+      },
+      "distance": {
+        "sprint": 0.07,
+        "mile": 0.15,
+        "medium": 0.25,
+        "long": 0.31
+      },
+      "style": {
+        "pace_chaser": 0.19
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P 2.27 / L - / E -; support hints 4; access x0.64/0.31/0.39/0.34."
+    },
+    "on_the_way_to_our_dream": {
+      "base": 0.24,
+      "surface": {
+        "turf": 0.27,
+        "dirt": 0.22
+      },
+      "distance": {
+        "sprint": 0.07,
+        "mile": 0.28,
+        "medium": 0.29,
+        "long": 0.33
+      },
+      "style": {
+        "front_runner": 0.49,
+        "pace_chaser": 0.39,
+        "late_surger": 0.02,
+        "end_closer": 0.07
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.16 / P 1.05 / L 0.70 / E 0.68; support hints 0."
+    },
+    "opening_gambit": {
+      "base": 0.02,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "oppression": {
+      "base": 0.02,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "outer_post_proficiency": {
+      "base": 0.32,
+      "surface": {
+        "turf": 0.36,
+        "dirt": 0.29
+      },
+      "distance": {
+        "sprint": 0.09,
+        "mile": 0.36,
+        "medium": 0.39,
+        "long": 0.45
+      },
+      "style": {
+        "front_runner": 0.52,
+        "pace_chaser": 0.32,
+        "late_surger": 0.21,
+        "end_closer": 0.24
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.45 / P 1.33 / L 1.20 / E 1.06; support hints 14; access x0.95/0.89/0.94/1."
+    },
+    "outer_swell": {
+      "base": 0.16,
+      "surface": {
+        "turf": 0.22,
+        "dirt": 0.1
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.19,
+        "medium": 0.25,
+        "long": 0.26
+      },
+      "style": {
+        "late_surger": 0.14
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L 0.66 / E -; support hints 14."
+    },
+    "pace_chaser_corners": {
+      "base": 0.34,
+      "surface": {
+        "turf": 0.36,
+        "dirt": 0.31
+      },
+      "distance": {
+        "sprint": 0.19,
+        "mile": 0.27,
+        "medium": 0.37,
+        "long": 0.52
+      },
+      "style": {
+        "pace_chaser": 0.34
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P 2.45 / L - / E -; support hints 13; access x0.58/0.5/0.5/0.51."
+    },
+    "pace_chaser_savvy": {
+      "base": 0.22,
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P 1.48 / L - / E -; support hints 23; access x0.76/0.54/0.63/0.62."
+    },
+    "pace_chaser_straightaways": {
+      "base": 0.34,
+      "surface": {
+        "turf": 0.28,
+        "dirt": 0.39
+      },
+      "distance": {
+        "sprint": 0.13,
+        "mile": 0.31,
+        "medium": 0.41,
+        "long": 0.5
+      },
+      "style": {
+        "pace_chaser": 0.34
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P 2.66 / L - / E -; support hints 15; access x0.64/0.45/0.51/0.51."
+    },
+    "pace_strategy": {
+      "base": 0.02,
+      "notes": "[manual_excluded] recovery skill, excluded by decision."
+    },
+    "passing_pro": {
+      "base": 0.02,
+      "notes": "[manual_excluded] recovery skill, excluded by decision."
+    },
+    "past_my_limits": {
+      "base": 0.34,
+      "notes": "[manual_unmapped] no skill for this Spark in the Global MDB. URA scenario final-spurt target-speed skill; useful coverage but not proven/scarce enough for high priority."
+    },
+    "pedal_to_the_metal": {
+      "base": 0.23,
+      "surface": {
+        "turf": 0.26,
+        "dirt": 0.2
+      },
+      "distance": {
+        "sprint": 0.02,
+        "mile": 0.37,
+        "medium": 0.36,
+        "long": 0.17
+      },
+      "style": {
+        "late_surger": 0.23
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L 0.98 / E -; support hints 0."
+    },
+    "playtime_s_over": {
+      "base": 0.36,
+      "surface": {
+        "turf": 0.42,
+        "dirt": 0.3
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.55,
+        "medium": 0.66,
+        "long": 0.87
+      },
+      "style": {
+        "front_runner": 0.14,
+        "pace_chaser": 0.55,
+        "late_surger": 0.06,
+        "end_closer": 0.04
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "mile",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.41,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.78 / P 1.82 / L 1.36 / E 1.17; support hints 5; access x0.67/0.94/0.92/0.92."
+    },
+    "position_pilfer": {
+      "base": 0.34,
+      "surface": {
+        "turf": 0.35,
+        "dirt": 0.32
+      },
+      "distance": {
+        "sprint": 0.2,
+        "mile": 0.48,
+        "medium": 0.3,
+        "long": 0.37
+      },
+      "style": {
+        "late_surger": 0.34
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L 1.69 / E -; support hints 13; access x0.96/0.99/0.81/0.96."
+    },
+    "preferred_position": {
+      "base": 0.06,
+      "style": {
+        "front_runner": 0.0,
+        "pace_chaser": 0.18,
         "late_surger": 0.0,
         "end_closer": 0.0
       },
-      "notes": "Dirt front-half whole-late random acceleration; useful fallback, below better-timed acceleration.",
+      "notes": "[manual_excluded] recovery skill, excluded by decision."
+    },
+    "prepared_to_pass": {
+      "base": 0.19,
+      "surface": {
+        "turf": 0.23,
+        "dirt": 0.16
+      },
+      "distance": {
+        "sprint": 0.09,
+        "mile": 0.09,
+        "medium": 0.3,
+        "long": 0.29
+      },
+      "style": {
+        "pace_chaser": 0.19
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P 0.93 / L - / E -; support hints 23; access x0.72/0.77/0.82/0.81."
+    },
+    "pressure": {
+      "base": 0.38,
+      "surface": {
+        "turf": 0.42,
+        "dirt": 0.2
+      },
+      "distance": {
+        "long": 0.38
+      },
+      "style": {
+        "front_runner": 0.01,
+        "pace_chaser": 0.72,
+        "late_surger": 0.41,
+        "end_closer": 0.67
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.97 / P 1.75 / L 1.73 / E 1.76; support hints 10; access x0.96/0.99/0.99/0.99."
+    },
+    "productive_plan": {
+      "base": 0.24,
+      "surface": {
+        "turf": 0.01,
+        "dirt": 0.01
+      },
+      "distance": {
+        "mile": 0.22
+      },
+      "style": {
+        "front_runner": 1.13,
+        "pace_chaser": 0.7,
+        "late_surger": 0.07,
+        "end_closer": 0.01
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 3.41 / P 2.33 / L 0.83 / E 0.61; support hints 5; access x0.48/0.49/0.48/0.47."
+    },
+    "prudent_positioning": {
+      "base": 0.38,
+      "surface": {
+        "turf": 0.27,
+        "dirt": 0.36
+      },
+      "distance": {
+        "sprint": 0.16,
+        "mile": 0.48,
+        "medium": 0.41,
+        "long": 0.47
+      },
+      "style": {
+        "front_runner": 1.3,
+        "pace_chaser": 0.39,
+        "late_surger": 0.07,
+        "end_closer": 0.01
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.50 / P 1.49 / L 1.30 / E 0.99; support hints 13; adjusted: floor 0.85 (Sought Front loop target, close to build-defining; exact performance depends on the course, so CM values stay exact); access x0.78/0.87/0.76/0.83."
+    },
+    "pumped": {
+      "base": 0.16,
+      "surface": {
+        "turf": 0.25,
+        "dirt": 0.01
+      },
+      "distance": {
+        "mile": 0.01
+      },
+      "style": {
+        "front_runner": 0.01,
+        "pace_chaser": 0.2,
+        "late_surger": 0.58,
+        "end_closer": 0.65
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.12 / P 0.44 / L 1.02 / E 1.02; support hints 1; access x0.97/0.97/0.97/0.95."
+    },
+    "racing_spirit_guts": {
+      "base": 0.07,
+      "surface": {
+        "turf": 0.01,
+        "dirt": 0.02
+      },
+      "distance": {
+        "sprint": 0.42,
+        "mile": 0.14,
+        "medium": 0.01,
+        "long": 0.03
+      },
+      "style": {
+        "front_runner": 0.09,
+        "pace_chaser": 0.07,
+        "late_surger": 0.01,
+        "end_closer": 0.06
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.34 / P 0.31 / L 0.25 / E 0.29; support hints 0."
+    },
+    "racing_spirit_mood": {
+      "base": 0.58,
+      "surface": {
+        "turf": 0.58,
+        "dirt": 0.58
+      },
+      "distance": {
+        "sprint": 0.38,
+        "mile": 0.64,
+        "medium": 0.64,
+        "long": 0.64
+      },
+      "style": {
+        "front_runner": 0.64,
+        "pace_chaser": 0.64,
+        "late_surger": 0.52,
+        "end_closer": 0.5
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 3.74 / P 3.80 / L 3.05 / E 2.66; support hints 0; adjusted: cap 0.6 (Somewhat overestimated by the Explorer and very rare (scenario Sparks only): capped so it cannot drive rankings on its own)."
+    },
+    "racing_spirit_power": {
+      "base": 0.42,
+      "surface": {
+        "turf": 0.29,
+        "dirt": 0.1
+      },
+      "distance": {
+        "sprint": 0.12,
+        "mile": 0.48,
+        "medium": 0.35,
+        "long": 0.73
+      },
+      "style": {
+        "front_runner": 0.01,
+        "pace_chaser": 0.55,
+        "late_surger": 0.9,
+        "end_closer": 1.11
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.73 / P 1.36 / L 2.04 / E 2.07; support hints 0."
+    },
+    "racing_spirit_speed": {
+      "base": 0.56,
+      "surface": {
+        "turf": 0.58,
+        "dirt": 0.55
+      },
+      "distance": {
+        "sprint": 0.3,
+        "mile": 0.61,
+        "medium": 0.56,
+        "long": 0.79
+      },
+      "style": {
+        "front_runner": 0.76,
+        "pace_chaser": 0.76,
+        "late_surger": 0.28,
+        "end_closer": 0.45
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "medium",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.41,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "sprint",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.42,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "mile",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.54,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.24 / P 2.26 / L 1.91 / E 1.89; support hints 0."
+    },
+    "racing_spirit_stamina": {
+      "base": 0.58,
+      "surface": {
+        "turf": 0.61,
+        "dirt": 0.55
+      },
+      "distance": {
+        "sprint": 1.1,
+        "mile": 0.84,
+        "medium": 0.23,
+        "long": 0.15
+      },
+      "style": {
+        "front_runner": 0.68,
+        "pace_chaser": 0.67,
+        "late_surger": 0.37,
+        "end_closer": 0.61
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.59,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.29 / P 2.29 / L 2.18 / E 2.19; support hints 0."
+    },
+    "racing_spirit_wit": {
+      "base": 0.86,
+      "surface": {
+        "turf": 0.87,
+        "dirt": 0.85
+      },
+      "distance": {
+        "sprint": 0.67,
+        "mile": 1.01,
+        "medium": 0.65,
+        "long": 1.1
+      },
+      "style": {
+        "front_runner": 0.84,
+        "pace_chaser": 0.91,
+        "late_surger": 0.53,
+        "end_closer": 1.15
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "sprint",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.59,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "sprint",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.66,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "distance": "medium",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.73,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "mile",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.77,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 3.06 / P 3.14 / L 3.06 / E 3.43; gated: forced value (build set up to trigger it); support hints 0."
+    },
+    "rainy_days": {
+      "base": 0.04,
+      "notes": "[explorer_conditional] Skill Explorer 2026-11-27, pts F 0.00 / P 0.00 / L 0.00 / E 0.00; condition met in 3/31 CM (x0.10); support hints 14; access x0.96/0.98/0.94/0.73."
+    },
+    "ramp_up": {
+      "base": 0.2,
+      "surface": {
+        "turf": 0.21,
+        "dirt": 0.19
+      },
+      "distance": {
+        "sprint": 0.05,
+        "mile": 0.23,
+        "medium": 0.2,
+        "long": 0.31
+      },
+      "style": {
+        "front_runner": 0.08,
+        "pace_chaser": 0.3,
+        "late_surger": 0.12,
+        "end_closer": 0.3
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.71 / P 1.08 / L 0.90 / E 1.04; support hints 14; access x0.77/0.79/0.78/0.8."
+    },
+    "rapid_gain": {
+      "base": 0.47,
+      "surface": {
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 1.05,
+        "mile": 0.62,
+        "medium": 0.01,
+        "long": 0.38
+      },
+      "style": {
+        "front_runner": 0.01,
+        "pace_chaser": 0.77,
+        "late_surger": 1.31,
+        "end_closer": 1.57
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "sprint",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.15,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "medium",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.36,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.48 / P 1.62 / L 2.62 / E 2.70; support hints 0."
+    },
+    "rational": {
+      "base": 0.22,
+      "surface": {
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 0.06,
+        "mile": 0.19,
+        "medium": 0.01,
+        "long": 0.16
+      },
+      "style": {
+        "front_runner": 0.01,
+        "pace_chaser": 0.46,
+        "late_surger": 0.72,
+        "end_closer": 0.94
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "sprint",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.04 / P 0.68 / L 1.12 / E 1.27; gated: forced value (build set up to trigger it); support hints 0."
+    },
+    "restart": {
+      "base": 0.02,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "restraint": {
+      "base": 0.61,
+      "surface": {
+        "turf": 0.76,
+        "dirt": 0.46
+      },
+      "distance": {
+        "sprint": 0.08,
+        "mile": 0.74,
+        "medium": 0.65,
+        "long": 0.98
+      },
+      "style": {
+        "front_runner": 1.0,
+        "pace_chaser": 0.8,
+        "late_surger": 0.31,
+        "end_closer": 0.34
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "mile",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.61,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.66,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "mile",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 1.05,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.69 / P 2.42 / L 2.07 / E 1.86; support hints 0."
+    },
+    "right_handed": {
+      "base": 0.58,
+      "surface": {
+        "turf": 0.86,
+        "dirt": 0.3
+      },
+      "distance": {
+        "sprint": 0.4,
+        "mile": 0.66,
+        "medium": 0.34,
+        "long": 0.92
+      },
+      "style": {
+        "front_runner": 0.87,
+        "pace_chaser": 0.59,
+        "late_surger": 0.38,
+        "end_closer": 0.49
+      },
       "profiles": [
         {
           "match": {
             "surface": "dirt",
             "distance": "mile",
-            "style": [
-              "front_runner",
-              "pace_chaser"
-            ]
+            "style": "pace_chaser"
           },
           "operation": "override",
-          "value": 0.46,
-          "reason": "CM22: usable secondary Dirt acceleration with no Standard meta route identified; gameplay timing remains the limiting factor."
+          "value": 0.4,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.45,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.53,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "mile",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.58,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "long",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 1.03,
+          "reason": "Explorer: exact cell value"
         }
-      ]
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 4.31 / P 3.76 / L 3.59 / E 3.27; support hints 11; access x0.92/0.89/0.93/1."
     },
-    "forward_march": {
-      "base": 0.02,
+    "risk_taker": {
+      "base": 0.2,
       "surface": {
-        "turf": 0.0,
+        "turf": 0.19,
+        "dirt": 0.22
+      },
+      "distance": {
+        "sprint": 0.07,
+        "mile": 0.26,
+        "medium": 0.22,
+        "long": 0.25
+      },
+      "style": {
+        "front_runner": 0.27,
+        "pace_chaser": 0.23,
+        "late_surger": 0.15,
+        "end_closer": 0.14
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.61 / P 1.53 / L 1.49 / E 1.30; support hints 0; adjusted: multiplier 0.5 (Depends on popularity, which is hard to control; the Explorer simulates a fixed field)."
+    },
+    "risky_business": {
+      "base": 0.37,
+      "surface": {
+        "turf": 0.36,
         "dirt": 0.38
       },
-      "notes": "Dirt whole-late acceleration plus lane-speed utility; broad but random timing keeps it secondary.",
+      "distance": {
+        "sprint": 0.56,
+        "mile": 0.6,
+        "medium": 0.21,
+        "long": 0.12
+      },
+      "style": {
+        "front_runner": 0.4,
+        "pace_chaser": 0.44,
+        "late_surger": 0.25,
+        "end_closer": 0.39
+      },
       "profiles": [
         {
           "match": {
             "surface": "dirt",
-            "distance": "mile"
+            "distance": "long",
+            "style": "pace_chaser"
           },
           "operation": "override",
           "value": 0.42,
-          "reason": "CM22: cheap broadly usable Dirt late acceleration/lane movement with no Standard meta route identified; below dedicated Head-On/Slick/Leap/Spurt timing."
+          "reason": "Explorer: exact cell value"
         }
-      ]
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.47 / P 1.55 / L 1.48 / E 1.47; support hints 3; access x0.95/0.95/0.96/0.95."
+    },
+    "rosy_outlook": {
+      "base": 0.03,
+      "distance": {
+        "sprint": 0.0,
+        "mile": 0.0,
+        "medium": 0.24,
+        "long": 0.0
+      },
+      "style": {
+        "front_runner": 0.24,
+        "pace_chaser": 0.24,
+        "late_surger": 0.0,
+        "end_closer": 0.0
+      },
+      "notes": "[manual_excluded] recovery skill, excluded by decision."
+    },
+    "sapporo_racecourse": {
+      "base": 0.03,
+      "surface": {
+        "turf": 0.01,
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.07,
+        "medium": 0.02,
+        "long": 0.18
+      },
+      "style": {
+        "front_runner": 0.03,
+        "pace_chaser": 0.05,
+        "late_surger": 0.05,
+        "end_closer": 0.01
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "mile",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "sprint",
+            "style": [
+              "late_surger",
+              "end_closer"
+            ]
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.63 / P 1.98 / L 1.95 / E 0.79; support hints 2."
+    },
+    "scramble": {
+      "base": 1.24,
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L 8.72 / E -; support hints 5; access x0.95/0.97/0.92/0.93."
+    },
+    "second_wind": {
+      "base": 0.47,
+      "surface": {
+        "turf": 0.4,
+        "dirt": 0.55
+      },
+      "distance": {
+        "sprint": 1.58,
+        "mile": 1.11,
+        "medium": 0.01,
+        "long": 0.13
+      },
+      "style": {
+        "front_runner": 0.24
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.05 / P - / L - / E -; support hints 2; access x0.86/0.93/0.98/1."
+    },
+    "shake_it_out": {
+      "base": 0.02,
+      "notes": "[manual_excluded] recovery skill, excluded by decision."
+    },
+    "sharp_gaze": {
+      "base": 0.02,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "sharp_steps": {
+      "base": 0.55,
+      "surface": {
+        "turf": 0.58,
+        "dirt": 0.52
+      },
+      "distance": {
+        "sprint": 1.03,
+        "mile": 0.79,
+        "medium": 0.02,
+        "long": 0.36
+      },
+      "style": {
+        "end_closer": 0.55
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L - / E 2.17; support hints 1; access x0.96/0.98/0.93/0.94."
+    },
+    "sharp_turns": {
+      "base": 0.15,
+      "surface": {
+        "turf": 0.01,
+        "dirt": 0.3
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.35,
+        "medium": 0.21,
+        "long": 0.54
+      },
+      "style": {
+        "front_runner": 0.09,
+        "pace_chaser": 0.22,
+        "late_surger": 0.01,
+        "end_closer": 0.05
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "long",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.38,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.69 / P 2.15 / L 1.54 / E 1.53; support hints 0."
+    },
+    "shifting_gears": {
+      "base": 0.16,
+      "surface": {
+        "turf": 0.01,
+        "dirt": 0.05
+      },
+      "distance": {
+        "mile": 0.14
+      },
+      "style": {
+        "front_runner": 0.73,
+        "pace_chaser": 0.45,
+        "late_surger": 0.01,
+        "end_closer": 0.02
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.34 / P 1.70 / L 0.52 / E 0.48; support hints 15; access x0.46/0.45/0.47/0.49."
+    },
+    "shrewd_step": {
+      "base": 0.51,
+      "surface": {
+        "turf": 0.28,
+        "dirt": 0.74
+      },
+      "distance": {
+        "sprint": 0.39,
+        "mile": 1.16,
+        "medium": 0.07,
+        "long": 0.42
+      },
+      "style": {
+        "pace_chaser": 0.51
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P 1.85 / L - / E -; support hints 7."
+    },
+    "slick_surge": {
+      "base": 0.89,
+      "surface": {
+        "turf": 0.78,
+        "dirt": 1.0
+      },
+      "distance": {
+        "sprint": 1.61,
+        "mile": 1.18,
+        "medium": 0.61,
+        "long": 0.18
+      },
+      "style": {
+        "late_surger": 0.89
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L 4.21 / E -; support hints 18; access x0.94/0.97/0.88/0.92."
+    },
+    "slipstream": {
+      "base": 0.31,
+      "surface": {
+        "turf": 0.3,
+        "dirt": 0.19
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.5,
+        "medium": 0.48,
+        "long": 0.76
+      },
+      "style": {
+        "front_runner": 0.01,
+        "pace_chaser": 0.57,
+        "late_surger": 0.06,
+        "end_closer": 0.33
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "mile",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.45,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "long",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.69,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.20 / P 1.79 / L 1.33 / E 1.42; support hints 13; access x0.66/0.84/0.75/0.85."
+    },
+    "smoke_screen": {
+      "base": 0.02,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "snowy_days": {
+      "base": 0.03,
+      "notes": "[explorer_conditional] Skill Explorer 2026-11-27, pts F 0.00 / P 0.00 / L 0.00 / E 0.00; condition met in 2/31 CM (x0.06); support hints 4."
+    },
+    "soft_step": {
+      "base": 0.03,
+      "distance": {
+        "sprint": 0.0,
+        "mile": 0.0,
+        "medium": 0.18,
+        "long": 0.0
+      },
+      "notes": "[manual_excluded] recovery skill, excluded by decision."
+    },
+    "solid_steps": {
+      "base": 0.44,
+      "surface": {
+        "dirt": 0.44
+      },
+      "distance": {
+        "sprint": 0.1,
+        "mile": 0.59,
+        "medium": 0.49,
+        "long": 0.59
+      },
+      "style": {
+        "front_runner": 0.51,
+        "pace_chaser": 0.79,
+        "late_surger": 0.19,
+        "end_closer": 0.28
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.65 / P 1.95 / L 1.45 / E 1.36; support hints 0."
+    },
+    "speed_eater": {
+      "base": 0.03,
+      "distance": {
+        "sprint": 0.0,
+        "mile": 0.68,
+        "medium": 0.0,
+        "long": 0.0
+      },
+      "style": {
+        "front_runner": 0.78,
+        "pace_chaser": 0.28,
+        "late_surger": 0.08,
+        "end_closer": 0.06
+      },
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain. Distinctive Mile Front skill; retains meaningful parent premium."
+    },
+    "spring_runner": {
+      "base": 0.26,
+      "surface": {
+        "turf": 0.27,
+        "dirt": 0.26
+      },
+      "distance": {
+        "sprint": 0.08,
+        "mile": 0.32,
+        "medium": 0.33,
+        "long": 0.33
+      },
+      "style": {
+        "front_runner": 0.39,
+        "pace_chaser": 0.33,
+        "late_surger": 0.17,
+        "end_closer": 0.16
+      },
+      "notes": "[explorer_conditional] Skill Explorer 2026-11-27, pts F 3.07 / P 2.95 / L 2.64 / E 2.32; condition met in 11/31 CM (x0.35); support hints 5."
+    },
+    "sprint_corners": {
+      "base": 0.38,
+      "surface": {
+        "turf": 0.37,
+        "dirt": 0.38
+      },
+      "distance": {
+        "sprint": 0.38
+      },
+      "style": {
+        "front_runner": 0.54,
+        "pace_chaser": 0.36,
+        "late_surger": 0.19,
+        "end_closer": 0.43
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.02 / P 2.01 / L 1.71 / E 1.86; support hints 10; access x0.79/0.7/0.77/0.8."
+    },
+    "sprint_straightaways": {
+      "base": 0.41,
+      "surface": {
+        "turf": 0.45,
+        "dirt": 0.37
+      },
+      "distance": {
+        "sprint": 0.41
+      },
+      "style": {
+        "front_runner": 0.47,
+        "pace_chaser": 0.63,
+        "late_surger": 0.17,
+        "end_closer": 0.36
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.60 / P 1.82 / L 1.33 / E 1.44; support hints 11; access x0.96/0.97/0.99/0.99."
+    },
+    "sprinting_gear": {
+      "base": 0.81,
+      "surface": {
+        "turf": 0.87,
+        "dirt": 0.75
+      },
+      "distance": {
+        "sprint": 0.81
+      },
+      "style": {
+        "front_runner": 1.38,
+        "pace_chaser": 0.51,
+        "late_surger": 0.66,
+        "end_closer": 0.69
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 3.96 / P 2.73 / L 3.22 / E 3.16; support hints 11; access x0.91/0.96/0.96/0.89."
+    },
+    "stamina_eater": {
+      "base": 0.12,
+      "distance": {
+        "sprint": 0.03,
+        "mile": 0.08,
+        "medium": 0.22,
+        "long": 0.46
+      },
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain. Niche recovery/debuff with real Long value, not a generic high-priority Spark."
+    },
+    "stamina_to_spare": {
+      "base": 0.02,
+      "notes": "[manual_excluded] recovery skill, excluded by decision."
+    },
+    "standard_distance": {
+      "base": 0.15,
+      "surface": {
+        "turf": 0.04,
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.08,
+        "medium": 0.74,
+        "long": 0.15
+      },
+      "style": {
+        "front_runner": 0.36,
+        "pace_chaser": 0.25,
+        "late_surger": 0.01,
+        "end_closer": 0.02
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "medium",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.47,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.83 / P 1.60 / L 1.05 / E 0.94; support hints 16; access x0.9/0.91/0.79/0.84."
+    },
+    "standing_by": {
+      "base": 0.04,
+      "distance": {
+        "sprint": 0.05,
+        "mile": 0.12,
+        "medium": 0.24,
+        "long": 0.35
+      },
+      "style": {
+        "front_runner": 0.0,
+        "pace_chaser": 0.0,
+        "late_surger": 0.0,
+        "end_closer": 0.24
+      },
+      "notes": "[manual_excluded] recovery skill, excluded by decision."
+    },
+    "steadfast": {
+      "base": 0.37,
+      "surface": {
+        "turf": 0.36,
+        "dirt": 0.01
+      },
+      "distance": {
+        "medium": 0.22
+      },
+      "style": {
+        "front_runner": 1.54,
+        "pace_chaser": 1.1,
+        "late_surger": 0.12,
+        "end_closer": 0.01
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.57 / P 1.99 / L 0.82 / E 0.56; support hints 21; access x0.96/0.99/0.95/0.98."
+    },
+    "steady_gait": {
+      "base": 0.36,
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P 2.28 / L - / E -; support hints 2; access x0.6/0.6/0.57/0.57."
+    },
+    "stop_right_there": {
+      "base": 0.02,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "straight_descent": {
+      "base": 0.2,
+      "surface": {
+        "turf": 0.34,
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 0.14,
+        "mile": 0.37,
+        "medium": 0.47,
+        "long": 0.01
+      },
+      "style": {
+        "pace_chaser": 0.12
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long",
+            "style": "pace_chaser"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P 1.36 / L - / E -; support hints 6."
+    },
+    "straightaway_acceleration": {
+      "base": 0.29,
+      "surface": {
+        "turf": 0.23,
+        "dirt": 0.36
+      },
+      "distance": {
+        "sprint": 0.27,
+        "mile": 0.15,
+        "medium": 0.14,
+        "long": 0.61
+      },
+      "style": {
+        "front_runner": 0.27,
+        "pace_chaser": 0.3,
+        "late_surger": 0.24,
+        "end_closer": 0.35
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.04 / P 1.15 / L 1.15 / E 1.09; support hints 8; access x0.94/0.89/0.93/0.99."
+    },
+    "straightaway_adept": {
+      "base": 0.17,
+      "surface": {
+        "turf": 0.17,
+        "dirt": 0.17
+      },
+      "distance": {
+        "sprint": 0.05,
+        "mile": 0.2,
+        "medium": 0.16,
+        "long": 0.26
+      },
+      "style": {
+        "front_runner": 0.21,
+        "pace_chaser": 0.25,
+        "late_surger": 0.1,
+        "end_closer": 0.12
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.40 / P 2.58 / L 2.22 / E 2.16; support hints 17; access x0.27/0.27/0.26/0.25."
+    },
+    "straightaway_recovery": {
+      "base": 0.32,
+      "distance": {
+        "sprint": 0.08,
+        "mile": 0.2,
+        "medium": 0.4,
+        "long": 0.58
+      },
+      "notes": "[manual_excluded] recovery skill, excluded by decision. Reliable mid-race recovery after the July balance adjustment; value scales with stamina pressure, but Long builds normally budget a reliable Gold recovery."
+    },
+    "straightaway_spurt": {
+      "base": 0.63,
+      "surface": {
+        "turf": 0.54,
+        "dirt": 0.71
+      },
+      "distance": {
+        "sprint": 0.81,
+        "mile": 0.01,
+        "medium": 0.22,
+        "long": 1.76
+      },
+      "style": {
+        "end_closer": 0.56
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "medium",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.24,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "mile",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.27,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "mile",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.53,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "medium",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.7,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L - / E 2.95; support hints 10; access x1/1/0.98/0.76."
+    },
+    "strategist": {
+      "base": 0.01,
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L - / E 0.04; support hints 10; access x1/1/0.98/0.74."
+    },
+    "studious": {
+      "base": 0.0,
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P - / L 0.01 / E -; support hints 10; access x0.96/1/0.93/1."
+    },
+    "subdued_end_closers": {
+      "base": 0.05,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "subdued_front_runners": {
+      "base": 0.05,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "subdued_late_surgers": {
+      "base": 0.05,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "subdued_pace_chasers": {
+      "base": 0.05,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "summer_runner": {
+      "base": 0.08,
+      "notes": "[explorer_conditional] Skill Explorer 2026-11-27, pts F 0.00 / P 0.00 / L 0.00 / E 0.00; condition met in 4/31 CM (x0.13); support hints 5; access x0.73/0.94/0.96/0.93."
+    },
+    "sunny_days": {
+      "base": 0.23,
+      "surface": {
+        "turf": 0.2,
+        "dirt": 0.26
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.21,
+        "medium": 0.3,
+        "long": 0.44
+      },
+      "style": {
+        "front_runner": 0.41,
+        "pace_chaser": 0.27,
+        "late_surger": 0.11,
+        "end_closer": 0.1
+      },
+      "notes": "[explorer_conditional] Skill Explorer 2026-11-27, pts F 2.01 / P 1.69 / L 1.48 / E 1.27; condition met in 18/31 CM (x0.58); support hints 13; access x0.87/0.88/0.88/0.88."
+    },
+    "sunny_sign": {
+      "base": 0.38,
+      "surface": {
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.54,
+        "medium": 0.63,
+        "long": 0.49
+      },
+      "style": {
+        "front_runner": 1.59,
+        "pace_chaser": 1.26,
+        "late_surger": 0.01,
+        "end_closer": 0.01
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.36 / P 1.98 / L 0.54 / E 0.51; support hints 0."
+    },
+    "sympathy": {
+      "base": 0.02,
+      "notes": "[manual_unmodelled] no Skill Explorer row."
+    },
+    "tactical_tweak": {
+      "base": 0.13,
+      "surface": {
+        "turf": 0.12,
+        "dirt": 0.14
+      },
+      "distance": {
+        "sprint": 0.33,
+        "mile": 0.08,
+        "medium": 0.01,
+        "long": 0.15
+      },
+      "style": {
+        "pace_chaser": 0.12
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F - / P 0.59 / L - / E -; support hints 5; access x0.81/0.81/0.84/0.82."
+    },
+    "tail_held_high": {
+      "base": 0.74,
+      "surface": {
+        "turf": 0.69,
+        "dirt": 0.78
+      },
+      "distance": {
+        "sprint": 0.41,
+        "mile": 0.91,
+        "medium": 0.79,
+        "long": 0.84
+      },
+      "style": {
+        "front_runner": 1.08,
+        "pace_chaser": 1.21,
+        "late_surger": 0.36,
+        "end_closer": 0.3
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "medium",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.48,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "sprint",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.57,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 3.47 / P 3.60 / L 2.90 / E 2.95; gated: forced value (build set up to trigger it); support hints 17; access x0.88/0.9/0.85/0.72."
+    },
+    "take_the_chance": {
+      "base": 0.61,
+      "surface": {
+        "turf": 0.3,
+        "dirt": 0.01
+      },
+      "distance": {
+        "medium": 0.35
+      },
+      "style": {
+        "front_runner": 0.01,
+        "pace_chaser": 1.11,
+        "late_surger": 2.03,
+        "end_closer": 2.11
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.67 / P 2.07 / L 4.19 / E 3.57; support hints 4; access x0.95/0.97/0.82/0.92."
+    },
+    "target_in_sight": {
+      "base": 0.15,
+      "surface": {
+        "turf": 0.03,
+        "dirt": 0.18
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.19,
+        "medium": 0.24,
+        "long": 0.29
+      },
+      "style": {
+        "front_runner": 0.31,
+        "pace_chaser": 0.35,
+        "late_surger": 0.01,
+        "end_closer": 0.03
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.78 / P 0.81 / L 0.43 / E 0.36; support hints 9; access x0.87/0.94/0.87/0.94."
+    },
+    "tether": {
+      "base": 0.02,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "thunderbolt_step": {
+      "base": 0.9,
+      "surface": {
+        "turf": 0.64,
+        "dirt": 1.17
+      },
+      "distance": {
+        "medium": 0.9
+      },
+      "style": {
+        "front_runner": 0.54,
+        "pace_chaser": 0.91,
+        "late_surger": 0.87,
+        "end_closer": 1.3
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.77 / P 3.30 / L 3.56 / E 3.66; support hints 8."
+    },
+    "tokyo_racecourse": {
+      "base": 0.05,
+      "surface": {
+        "turf": 0.03,
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 0.01,
+        "mile": 0.04,
+        "medium": 0.15,
+        "long": 0.22
+      },
+      "style": {
+        "front_runner": 0.07,
+        "pace_chaser": 0.08,
+        "late_surger": 0.01,
+        "end_closer": 0.01
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "sprint",
+            "style": [
+              "late_surger",
+              "end_closer"
+            ]
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "sprint",
+            "style": "end_closer"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "long"
+          },
+          "operation": "override",
+          "value": 0.0,
+          "reason": "Explorer: no measurable gain"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.91 / P 2.07 / L 1.31 / E 0.79; support hints 4."
+    },
+    "top_pick": {
+      "base": 0.34,
+      "surface": {
+        "dirt": 0.34
+      },
+      "distance": {
+        "sprint": 0.14,
+        "mile": 0.52,
+        "medium": 0.28,
+        "long": 0.44
+      },
+      "style": {
+        "front_runner": 0.44,
+        "pace_chaser": 0.63,
+        "late_surger": 0.09,
+        "end_closer": 0.21
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.32 / P 1.58 / L 1.05 / E 1.08; support hints 1."
+    },
+    "trick_front": {
+      "base": 0.02,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "trick_rear": {
+      "base": 0.02,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "triple_7s": {
+      "base": 0.08,
+      "notes": "[manual_excluded] recovery skill, excluded by decision. Low default value; exact Christmas Oguri timing builds should override it sharply upward."
+    },
+    "uma_stan": {
+      "base": 0.37,
+      "surface": {
+        "turf": 0.04,
+        "dirt": 0.01
+      },
+      "distance": {
+        "sprint": 0.4,
+        "mile": 0.01,
+        "medium": 0.48,
+        "long": 0.72
+      },
+      "style": {
+        "front_runner": 0.01,
+        "pace_chaser": 0.94,
+        "late_surger": 0.8,
+        "end_closer": 0.97
+      },
+      "profiles": [
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "mile",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.14,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "turf",
+            "distance": "mile",
+            "style": "front_runner"
+          },
+          "operation": "override",
+          "value": 0.15,
+          "reason": "Explorer: exact cell value"
+        },
+        {
+          "match": {
+            "surface": "dirt",
+            "distance": "sprint",
+            "style": "late_surger"
+          },
+          "operation": "override",
+          "value": 0.3,
+          "reason": "Explorer: exact cell value"
+        }
+      ],
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.04 / P 3.33 / L 3.39 / E 3.52; support hints 5; access x0.49/0.49/0.48/0.47."
+    },
+    "unyielding_spirit": {
+      "base": 0.17,
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 1.44 / P 1.50 / L 1.44 / E 1.47; support hints 7; access x0.45/0.45/0.43/0.44."
+    },
+    "up_tempo": {
+      "base": 0.19,
+      "surface": {
+        "turf": 0.02,
+        "dirt": 0.01
+      },
+      "distance": {
+        "medium": 0.15
+      },
+      "style": {
+        "front_runner": 0.85,
+        "pace_chaser": 0.66,
+        "late_surger": 0.09,
+        "end_closer": 0.01
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 2.19 / P 2.09 / L 0.67 / E 0.45; support hints 31; access x0.56/0.49/0.54/0.49."
+    },
+    "updrafters": {
+      "base": 0.42,
+      "surface": {
+        "turf": 0.23,
+        "dirt": 0.01
+      },
+      "distance": {
+        "mile": 0.17
+      },
+      "style": {
+        "front_runner": 0.01,
+        "pace_chaser": 0.55,
+        "late_surger": 1.35,
+        "end_closer": 1.93
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.37 / P 1.23 / L 2.34 / E 2.78; support hints 19; access x0.99/0.85/0.95/0.98."
+    },
+    "wait_and_see": {
+      "base": 0.08,
+      "surface": {
+        "turf": 0.01,
+        "dirt": 0.09
+      },
+      "distance": {
+        "sprint": 0.01
+      },
+      "style": {
+        "front_runner": 0.01,
+        "pace_chaser": 0.26,
+        "late_surger": 0.15,
+        "end_closer": 0.28
+      },
+      "notes": "[explorer] Skill Explorer 2026-11-27, pts F 0.03 / P 0.39 / L 0.29 / E 0.42; support hints 5."
+    },
+    "watchful_eye": {
+      "base": 0.02,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
+    },
+    "wet_conditions": {
+      "base": 0.22,
+      "surface": {
+        "turf": 0.2,
+        "dirt": 0.25
+      },
+      "distance": {
+        "sprint": 0.12,
+        "mile": 0.32,
+        "medium": 0.23,
+        "long": 0.23
+      },
+      "style": {
+        "front_runner": 0.17,
+        "pace_chaser": 0.27,
+        "late_surger": 0.19,
+        "end_closer": 0.27
+      },
+      "notes": "[explorer_conditional] Skill Explorer 2026-11-27, pts F 0.00 / P 0.00 / L 0.00 / E 0.00; condition met in 12/31 CM (x0.39); support hints 30; access x0.77/0.88/0.96/0.97."
+    },
+    "winter_runner": {
+      "base": 0.21,
+      "surface": {
+        "turf": 0.22,
+        "dirt": 0.21
+      },
+      "distance": {
+        "sprint": 0.06,
+        "mile": 0.25,
+        "medium": 0.28,
+        "long": 0.27
+      },
+      "style": {
+        "front_runner": 0.31,
+        "pace_chaser": 0.24,
+        "late_surger": 0.14,
+        "end_closer": 0.15
+      },
+      "notes": "[explorer_conditional] Skill Explorer 2026-11-27, pts F 0.00 / P 0.00 / L 0.00 / E 0.00; condition met in 9/31 CM (x0.29); support hints 12."
+    },
+    "with_all_my_soul": {
+      "base": 0.02,
+      "notes": "[manual_unmodelled] debuff: the Explorer measures the runner's own gain."
     }
   }
 }

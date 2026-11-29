@@ -129,7 +129,7 @@ Current MDB identifiers are diagnostics, not persistent configuration keys:
 
 - `factor_group_id` — current White Spark group;
 - `factor_ids_by_stars` — current 1★/2★/3★ factor rows;
-- `inherit_skill_id` — current inherited skill row.
+- `inherit_skill_id` — current inherited skill row, read from the Spark's skill-hint effect (`succession_factor_effect`, target type 41). Group IDs are not a reliable link: scenario Sparks such as Racing Spirit hint a skill from the next skill group, and "+" Sparks hint the skill of another Spark. Exact name matching is only the fallback for MDBs without that effect.
 
 Because `catalog_key` is name-derived, an upstream English rename can still require explicit migration. A custom key absent from bundled priorities must provide `base` after merge and only affects scoring when the current MDB catalogue contains that key.
 
@@ -177,6 +177,17 @@ Materialisation writes `course_skill_weights.json` with, for each cell:
 - ordered `course_adjustments` with reason and before/after values.
 
 Generating this file does not activate every course. The scorer applies an overlay only when its `course_key` is selected; static course conditions are also passed separately to condition-aware scoring.
+
+For a matched course-static (green) skill, the fixed `course_conditions` values of the structural profile apply only when the selected preset has no rule for that skill. A preset rule is authoritative; a mismatched condition still forces `0.0`.
+
+### Ace skill kit
+
+The structural `ace_kit` section (`enabled`, `kit_multiplier` in `0…1`)
+multiplies, in lineage search only (local and uma.moe), the White value of a
+Spark whose exact white skill is in the selected Ace card's
+`available_skill_set`: initial (`need_rank` 0) and awakening (2–5) skills alike,
+since both are bought during the run. Gold skills of the kit do not count. The ranking records the modulated skills under
+`profile.ace_kit_weight_modulation`. The Transfer Helper has no Ace and ignores it.
 
 The course JSON currently has no validator as strict as the White priority schema. Unknown operations fail during generation, but arbitrary custom match metadata is not exhaustively rejected beforehand. Keep custom `match` objects to canonical `surface`, `distance` and `style` keys and inspect the generated result.
 

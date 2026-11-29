@@ -285,6 +285,60 @@ def direct_support_hint_sources(
     }
 
 
+SKILL_HINT_EFFECT_TARGET = 41
+
+
+def white_spark_hint_skill_ids(connection: sqlite3.Connection) -> dict[int, set[int]]:
+    """Return the skill each White Spark group hints, from its factor effects.
+
+    This is the authoritative link: ``skill_data.group_id`` usually equals the
+    Spark's ``factor_group_id`` but not always (scenario Sparks such as
+    "Racing Spirit: Speed" hint a skill from the next skill group).
+    """
+    result: dict[int, set[int]] = defaultdict(set)
+    for row in connection.execute(
+        """
+        SELECT factor_group_id, value_1
+        FROM succession_factor_effect
+        WHERE target_type = ? AND value_1 > 0
+        """,
+        (SKILL_HINT_EFFECT_TARGET,),
+    ):
+        result[int(row["factor_group_id"])].add(int(row["value_1"]))
+    return dict(result)
+
+
+def white_skills_by_catalog_key(catalog: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Map every White Spark ``catalog_key`` to the skill entry it hints.
+
+    Spark groups are authoritative (they also cover "+" Sparks whose key
+    differs from the skill's own Spark, e.g. ``ignited_spirit_speed``). Skills
+    tagged with a key no group resolves keep the older fallback, preferring the
+    inherited hint variant over the Gold version.
+    """
+    skills = [skill for skill in catalog.get("skills") or [] if isinstance(skill, dict)]
+    by_id = {skill.get("skill_id"): skill for skill in skills}
+    result: dict[str, dict[str, Any]] = {}
+    for group in catalog.get("white_skill_spark_groups") or []:
+        key = str(group.get("catalog_key") or "")
+        skill = by_id.get(group.get("inherit_skill_id"))
+        if key and skill is not None and key not in result:
+            result[key] = skill
+    resolved_by_group = set(result)
+    for skill in skills:
+        white = skill.get("white_spark") or {}
+        key = str(white.get("catalog_key") or "")
+        if not key or key in resolved_by_group:
+            continue
+        current = result.get(key)
+        if current is None or (
+            white.get("is_inherited_hint_variant")
+            and not (current.get("white_spark") or {}).get("is_inherited_hint_variant")
+        ):
+            result[key] = skill
+    return result
+
+
 def json_write(path: Path, payload: Any) -> None:
     path.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
@@ -503,23 +557,37 @@ def generate_skill_catalogs(
 
         skill_rows = list(connection.execute("SELECT * FROM skill_data ORDER BY id"))
         skills_by_group: dict[int, list[sqlite3.Row]] = defaultdict(list)
+        skill_rows_by_id: dict[int, sqlite3.Row] = {}
         for row in skill_rows:
             skills_by_group[int(row["group_id"])].append(row)
+            skill_rows_by_id[int(row["id"])] = row
+        hinted_skills = white_spark_hint_skill_ids(connection)
 
         for group_id, group in white_groups.items():
             candidates = skills_by_group.get(group_id, [])
+            hinted = [
+                skill_rows_by_id[skill_id]
+                for skill_id in sorted(hinted_skills.get(group_id, ()))
+                if skill_id in skill_rows_by_id
+            ]
             exact = [
                 row
                 for row in candidates
                 if skill_names.get(int(row["id"])) == group["spark_name"]
             ]
-            selected = exact[0] if len(exact) == 1 else None
+            if len(hinted) == 1:
+                selected = hinted[0]
+                status = "factor_effect_hint"
+                candidates = skills_by_group.get(int(selected["group_id"]), [])
+            else:
+                selected = exact[0] if len(exact) == 1 else None
+                status = (
+                    "exact_name_match"
+                    if selected
+                    else ("no_skill_candidates" if not candidates else "ambiguous_or_renamed")
+                )
             group["inherit_skill_id"] = int(selected["id"]) if selected else None
-            group["mapping_status"] = (
-                "exact_name_match"
-                if selected
-                else ("no_skill_candidates" if not candidates else "ambiguous_or_renamed")
-            )
+            group["mapping_status"] = status
             group["candidate_skill_ids"] = [int(row["id"]) for row in candidates]
             group["catalog_key"] = slugify(group["spark_name"])
             inherited_id = group["inherit_skill_id"]
@@ -534,6 +602,28 @@ def generate_skill_catalogs(
                 if support_hint_metadata_available and inherited_id
                 else []
             )
+
+        # Attach each Spark to the skill group of the skill it hints. When
+        # several Sparks hint the same skill ("Racing Spirit: Speed" and
+        # "Racing Spirit: Speed +"), the skills carry the Spark of their own
+        # group id, else the one named like the skill, else the lowest group.
+        white_group_by_skill_group: dict[int, dict[str, Any]] = {}
+        for group_id, group in sorted(white_groups.items()):
+            inherited = group["inherit_skill_id"]
+            skill_group = (
+                int(skill_rows_by_id[inherited]["group_id"]) if inherited else group_id
+            )
+            current = white_group_by_skill_group.get(skill_group)
+            if current is None:
+                white_group_by_skill_group[skill_group] = group
+                continue
+            def preference(item: dict[str, Any]) -> tuple[int, int]:
+                named = bool(item["inherit_skill_id"]) and (
+                    skill_names.get(item["inherit_skill_id"]) == item["spark_name"]
+                )
+                return (item["factor_group_id"] != skill_group, not named)
+            if preference(group) < preference(current):
+                white_group_by_skill_group[skill_group] = group
 
         expression_counter: Counter[str] = Counter()
         variable_usage: dict[str, dict[str, Any]] = defaultdict(
@@ -580,7 +670,7 @@ def generate_skill_catalogs(
                                 }
                             )
 
-            white_group = white_groups.get(int(row["group_id"]))
+            white_group = white_group_by_skill_group.get(int(row["group_id"]))
             skill_entry: dict[str, Any] = {
                 "skill_id": skill_id,
                 "group_id": int(row["group_id"]),

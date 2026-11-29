@@ -8,6 +8,7 @@ import copy
 import json
 import math
 import re
+import sqlite3
 import ssl
 import time
 import urllib.error
@@ -60,6 +61,8 @@ from uma_legacy_linker.parent_optimizer import (
     _unique_score,
     _valid_grandparent_for_target_parent,
     _white_generation_support_score,
+    ace_kit_weight_lookup,
+    ace_kit_white_skills,
     cooperative_checkpoint,
     evaluate_parent_branch,
     evaluate_parent_pair,
@@ -1912,6 +1915,10 @@ def generate_auto_uql(
         green_floors,
         green_modes,
     )
+    if master_path and ace_card_id:
+        with sqlite3.connect(Path(master_path)) as kit_connection:
+            kit = ace_kit_white_skills(kit_connection, int(ace_card_id), skill_catalog)
+        lookup, _ace_kit_diag = ace_kit_weight_lookup(lookup, kit, config)
 
     static_rules = _compile_static_condition_rules(skill_catalog)
     opposing_coverage = _opposing_white_coverage(opposing_parent)
@@ -3638,6 +3645,9 @@ def rank_online_grandparent_pairs(
             {str(key): float(value) for key, value in (course_cfg.get("floors") or {}).items()},
             {str(key): str(value) for key, value in (course_cfg.get("modes") or {}).items()},
         )
+        weight_lookup, ace_kit_diag = ace_kit_weight_lookup(
+            weight_lookup, ace_kit_white_skills(resolver.connection, int(ace_card_id), skill_catalog), config
+        )
 
         online_cfg = config.get("uma_moe_pair") or {}
         mode_weights = _future_gp_scoring_weights(config)
@@ -4103,6 +4113,7 @@ def rank_online_grandparent_pairs(
             },
             "normalization": normalization_diag,
             "condition_diagnostics": condition_diag,
+            "ace_kit_weight_modulation": ace_kit_diag,
             "future_grandparent_factor_model": {
                 "meaning": (
                     "With a fixed opposing parent, GP1/GP2 are inserted below a projected empty-factor future parent and scored by the canonical six-member final-pair engine. Without one, direct factors keep the simple future-grandparent quality model. Current GP ancestors only contribute to separate white-generation support."
@@ -4727,6 +4738,9 @@ def rank_online_parent_pairs(
             {str(key): float(value) for key, value in (course_cfg.get("floors") or {}).items()},
             {str(key): str(value) for key, value in (course_cfg.get("modes") or {}).items()},
         )
+        weight_lookup, ace_kit_diag = ace_kit_weight_lookup(
+            weight_lookup, ace_kit_white_skills(resolver.connection, int(ace_card_id), skill_catalog), config
+        )
         race_skills = _race_skill_map(race_catalog)
         affinity_cfg = config.get("affinity") or {}
         g1_bonus_value = int(affinity_cfg.get("g1_common_bonus", 3))
@@ -5034,6 +5048,7 @@ def rank_online_parent_pairs(
                 "remote": remote_preselection_diag,
             },
             "condition_diagnostics": condition_diag,
+            "ace_kit_weight_modulation": ace_kit_diag,
             "scoring_engine": "parent_optimizer.evaluate_parent_pair",
             "lineage_model": (
                 "Exact same six-member final-parent pair formula as the local optimizer: "

@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "description": "Expert corrections applied by scripts/generate_white_priorities.py to the Skill Explorer value, before the schema v3 fit (docs/WHITE_PRIORITIES_GENERATOR_SPEC.md section 15). Operations: override, floor, cap, multiplier. Scope 'all' also applies to exact-course CM values; 'generic' only to the generic Surface x Distance x Style values. Every rule needs a reason.",
+  "skills": {
+    "groundwork": [
+      {
+        "match": {"style": ["late_surger", "end_closer"]},
+        "operation": "cap",
+        "value": 0.12,
+        "scope": "all",
+        "reason": "Late/End parents never carry it in practice and it is not sought for these styles, despite the simulated gain"
+      }
+    ],
+    "full_throttle": [
+      {
+        "match": {"style": "late_surger", "distance": "medium"},
+        "operation": "floor",
+        "value": 0.5,
+        "scope": "all",
+        "reason": "Explorer stamina bias (snapshot 2026-11-27): its stamina cost is over-penalised in Medium; kept a little below Mile"
+      },
+      {
+        "match": {"style": "late_surger", "distance": "long"},
+        "operation": "floor",
+        "value": 0.45,
+        "scope": "all",
+        "reason": "Explorer stamina bias (snapshot 2026-11-27) measures about -4 pts in Long; the stamina cost is real (worse with Claw Forward / Risky Business), so lower than Mile but not zero"
+      }
+    ],
+    "racing_spirit_mood": [
+      {
+        "operation": "cap",
+        "value": 0.6,
+        "scope": "all",
+        "reason": "Somewhat overestimated by the Explorer and very rare (scenario Sparks only): capped so it cannot drive rankings on its own"
+      }
+    ],
+    "prudent_positioning": [
+      {
+        "match": {"style": "front_runner"},
+        "operation": "floor",
+        "value": 0.85,
+        "scope": "generic",
+        "reason": "Sought Front loop target, close to build-defining; exact performance depends on the course, so CM values stay exact"
+      }
+    ],
+    "dodging_danger": [
+      {
+        "match": {"style": "front_runner"},
+        "operation": "floor",
+        "value": 0.75,
+        "scope": "generic",
+        "reason": "Sought Front loop target, close to build-defining; exact performance depends on the course, so CM values stay exact"
+      }
+    ],
+    "lone_wolf": [
+      {
+        "operation": "multiplier",
+        "value": 0.5,
+        "scope": "all",
+        "reason": "Depends on the lobby (no other runner with the skill); worth having but never actively sought"
+      }
+    ],
+    "long_shot": [
+      {
+        "operation": "multiplier",
+        "value": 0.5,
+        "scope": "all",
+        "reason": "Depends on popularity, which is hard to control; the Explorer simulates a fixed field"
+      }
+    ],
+    "risk_taker": [
+      {
+        "operation": "multiplier",
+        "value": 0.5,
+        "scope": "all",
+        "reason": "Depends on popularity, which is hard to control; the Explorer simulates a fixed field"
+      }
+    ],
+    "competitive_spirit": [
+      {
+        "operation": "multiplier",
+        "value": 0.5,
+        "scope": "all",
+        "reason": "Depends on how many runners share the style in the lobby; the Explorer simulates a fixed field"
+      }
+    ]
+  }
+}

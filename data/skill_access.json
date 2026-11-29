@@ -1,0 +1,1788 @@
+{
+  "schema_version": 2,
+  "description": "How much a White Spark is still worth when its skill can be reached without it, per style. 1.0 = the Spark is the only way to get the skill; lower = the typical deck usually hints it or its events give it, and the Spark mostly saves skill points. Mean over the typical decks of each style (community deck guides for the scenario, Beginner/Standard/Whale), with card hints and events from GameTora. Built by scripts/build_skill_access.py; see docs/WHITE_PRIORITIES_GENERATOR_SPEC.md section 7.",
+  "scenario": "grand_masters",
+  "deck_blocks": [
+    "CM #23",
+    "CM #24",
+    "LoH #1",
+    "CM #25",
+    "LoH #2",
+    "CM #26"
+  ],
+  "deck_counts": {
+    "front_runner": 18,
+    "pace_chaser": 18,
+    "late_surger": 21,
+    "end_closer": 19
+  },
+  "parameters": {
+    "hint_discount": [
+      0.0,
+      0.1,
+      0.2,
+      0.3,
+      0.35,
+      0.4
+    ],
+    "residual_unhinted": 0.45,
+    "residual_outing": 0.1,
+    "hints_per_card": 3.2,
+    "event_probability": {
+      "random": 0.5,
+      "arrows": 0.88,
+      "special": 1.0
+    },
+    "mention_weight": 0.2,
+    "new_card_weight": 0.1
+  },
+  "skills": {
+    "1_500_000_cc": {
+      "multiplier": {
+        "front_runner": 0.98,
+        "pace_chaser": 0.98,
+        "late_surger": 0.95,
+        "end_closer": 0.98
+      },
+      "sources": [
+        "Symboli Kris S (hint)",
+        "Vodka (event via gold)"
+      ]
+    },
+    "a_small_breather": {
+      "multiplier": {
+        "front_runner": 0.96,
+        "pace_chaser": 0.96,
+        "late_surger": 0.96,
+        "end_closer": 0.97
+      },
+      "sources": [
+        "Gold City (event)",
+        "Matikanefukukitaru (hint)"
+      ]
+    },
+    "acceleration": {
+      "multiplier": {
+        "front_runner": 0.95,
+        "pace_chaser": 0.96,
+        "late_surger": 0.99,
+        "end_closer": 0.99
+      },
+      "sources": [
+        "Taiki Shuttle (hint)",
+        "Vodka (hint)"
+      ]
+    },
+    "after_school_stroll": {
+      "multiplier": {
+        "front_runner": 0.93,
+        "pace_chaser": 0.93,
+        "late_surger": 0.94,
+        "end_closer": 0.93
+      },
+      "sources": [
+        "Sweep Tosho (hint)"
+      ]
+    },
+    "all_i_ve_got": {
+      "multiplier": {
+        "front_runner": 0.27,
+        "pace_chaser": 0.28,
+        "late_surger": 0.26,
+        "end_closer": 0.25
+      },
+      "sources": [
+        "Mejiro Ramonu (hint)",
+        "Ancestors & Guides (outing)",
+        "Jungle Pocket (event)",
+        "Special Week (hint)",
+        "Symboli Kris S (hint)",
+        "Marvelous Sunday (hint)"
+      ]
+    },
+    "all_set": {
+      "multiplier": {
+        "front_runner": 0.93,
+        "pace_chaser": 0.93,
+        "late_surger": 0.94,
+        "end_closer": 0.93
+      },
+      "sources": [
+        "Mejiro McQueen (event)",
+        "Grass Wonder (hint)"
+      ]
+    },
+    "aspire": {
+      "multiplier": {
+        "front_runner": 0.99,
+        "pace_chaser": 0.96,
+        "late_surger": 0.96,
+        "end_closer": 0.99
+      },
+      "sources": [
+        "Yamanin Zephyr (event via gold)",
+        "Yamanin Zephyr (hint)",
+        "Yamanin Zephyr (event)",
+        "Symboli Rudolf (hint)",
+        "Katsuragi Ace (hint)"
+      ]
+    },
+    "calm_in_a_crowd": {
+      "multiplier": {
+        "front_runner": 0.7,
+        "pace_chaser": 0.72,
+        "late_surger": 0.71,
+        "end_closer": 0.74
+      },
+      "sources": [
+        "Haru Urara (event via gold)",
+        "Ikuno Dictus (hint)",
+        "Matikanefukukitaru (hint)"
+      ]
+    },
+    "cloudy_days": {
+      "multiplier": {
+        "front_runner": 0.99,
+        "pace_chaser": 0.99,
+        "late_surger": 0.96,
+        "end_closer": 0.99
+      },
+      "sources": [
+        "Symboli Kris S (event)",
+        "Grass Wonder (hint)"
+      ]
+    },
+    "competitive_spirit": {
+      "multiplier": {
+        "front_runner": 0.75,
+        "pace_chaser": 0.85,
+        "late_surger": 0.81,
+        "end_closer": 0.86
+      },
+      "sources": [
+        "Daiwa Scarlet (hint)",
+        "Tokai Teio (hint)",
+        "Twin Turbo (hint)"
+      ]
+    },
+    "corner_acceleration": {
+      "multiplier": {
+        "front_runner": 0.96,
+        "pace_chaser": 0.81,
+        "late_surger": 0.88,
+        "end_closer": 0.73
+      },
+      "sources": [
+        "Mr. C.B. (hint)",
+        "K.S.Miracle (event)",
+        "Yukino Bijin (event)",
+        "Yukino Bijin (event via gold)",
+        "Yamanin Zephyr (hint)",
+        "Symboli Rudolf (event)"
+      ]
+    },
+    "corner_adept": {
+      "multiplier": {
+        "front_runner": 0.62,
+        "pace_chaser": 0.59,
+        "late_surger": 0.52,
+        "end_closer": 0.61
+      },
+      "sources": [
+        "Ancestors & Guides (event)",
+        "Kitasan Black (event via gold)",
+        "Kitasan Black (hint)",
+        "Fine Motion (event)",
+        "Jungle Pocket (hint)",
+        "Tokai Teio (hint)"
+      ]
+    },
+    "corner_recovery": {
+      "multiplier": {
+        "front_runner": 0.88,
+        "pace_chaser": 0.8,
+        "late_surger": 0.82,
+        "end_closer": 0.67
+      },
+      "sources": [
+        "Kitasan Black (hint)",
+        "Mr. C.B. (event)",
+        "Mejiro McQueen (hint)",
+        "Team Sirius (event)",
+        "Super Creek (hint)",
+        "Super Creek (event via gold)"
+      ]
+    },
+    "countermeasure": {
+      "multiplier": {
+        "front_runner": 0.49,
+        "pace_chaser": 0.44,
+        "late_surger": 0.46,
+        "end_closer": 0.47
+      },
+      "sources": [
+        "Ancestors & Guides (outing)",
+        "K.S.Miracle (hint)",
+        "Hishi Akebono (hint)",
+        "Hishi Akebono (event via gold)"
+      ]
+    },
+    "deep_breaths": {
+      "multiplier": {
+        "front_runner": 0.47,
+        "pace_chaser": 0.48,
+        "late_surger": 0.47,
+        "end_closer": 0.46
+      },
+      "sources": [
+        "Ancestors & Guides (outing)",
+        "Super Creek (event)",
+        "Mejiro Palmer (hint)",
+        "TM Opera O (event)",
+        "Grass Wonder (event via gold)",
+        "Manhattan Cafe (hint)"
+      ]
+    },
+    "dodging_danger": {
+      "multiplier": {
+        "front_runner": 0.91,
+        "pace_chaser": 0.85,
+        "late_surger": 0.9,
+        "end_closer": 0.89
+      },
+      "sources": [
+        "Kitasan Black (hint)",
+        "Aston Machan (event)"
+      ]
+    },
+    "early_lead": {
+      "multiplier": {
+        "front_runner": 0.41,
+        "pace_chaser": 0.77,
+        "late_surger": 0.87,
+        "end_closer": 0.83
+      },
+      "sources": [
+        "Maruzensky (hint)",
+        "Maruzensky (event)",
+        "Mihono Bourbon (hint)",
+        "Mejiro McQueen (event)",
+        "Aston Machan (hint)",
+        "Team Sirius (event)"
+      ]
+    },
+    "early_start": {
+      "multiplier": {
+        "front_runner": 1.0,
+        "pace_chaser": 1.0,
+        "late_surger": 0.97,
+        "end_closer": 0.61
+      },
+      "sources": [
+        "Mr. C.B. (event)",
+        "Mr. C.B. (event via gold)",
+        "Admire Vega (event via gold)"
+      ]
+    },
+    "extra_tank": {
+      "multiplier": {
+        "front_runner": 0.93,
+        "pace_chaser": 0.85,
+        "late_surger": 0.85,
+        "end_closer": 0.78
+      },
+      "sources": [
+        "Kitasan Black (hint)",
+        "Mejiro McQueen (hint)",
+        "Team Sirius (event)",
+        "Special Week (hint)",
+        "Special Week (event)"
+      ]
+    },
+    "fall_runner": {
+      "multiplier": {
+        "front_runner": 0.95,
+        "pace_chaser": 0.89,
+        "late_surger": 0.92,
+        "end_closer": 1.0
+      },
+      "sources": [
+        "Fine Motion (hint)",
+        "Yamanin Zephyr (hint)"
+      ]
+    },
+    "fast_paced": {
+      "multiplier": {
+        "front_runner": 0.79,
+        "pace_chaser": 0.92,
+        "late_surger": 0.96,
+        "end_closer": 0.99
+      },
+      "sources": [
+        "Mihono Bourbon (hint)",
+        "Twin Turbo (hint)",
+        "Ines Fujin (event)",
+        "Silence Suzuka (hint)",
+        "Katsuragi Ace (hint)"
+      ]
+    },
+    "fearless": {
+      "multiplier": {
+        "front_runner": 0.98,
+        "pace_chaser": 0.99,
+        "late_surger": 0.95,
+        "end_closer": 0.97
+      },
+      "sources": [
+        "Daiichi Ruby (hint)",
+        "Symboli Kris S (hint)"
+      ]
+    },
+    "feature_act": {
+      "multiplier": {
+        "front_runner": 0.97,
+        "pace_chaser": 0.97,
+        "late_surger": 0.96,
+        "end_closer": 0.92
+      },
+      "sources": [
+        "Mejiro McQueen (hint)",
+        "Special Week (hint)",
+        "TM Opera O (hint)"
+      ]
+    },
+    "fighter": {
+      "multiplier": {
+        "front_runner": 0.94,
+        "pace_chaser": 0.98,
+        "late_surger": 0.81,
+        "end_closer": 0.97
+      },
+      "sources": [
+        "The Throne's Assemblage (event)",
+        "Eishin Flash (hint)",
+        "Ikuno Dictus (event via gold)"
+      ]
+    },
+    "fighting_spirit": {
+      "multiplier": {
+        "front_runner": 0.44,
+        "pace_chaser": 0.46,
+        "late_surger": 0.39,
+        "end_closer": 0.41
+      },
+      "sources": [
+        "Mejiro Ramonu (event)",
+        "The Throne's Assemblage (outing)",
+        "Special Week (hint)",
+        "Symboli Kris S (hint)",
+        "Symboli Kris S (event via gold)",
+        "Symboli Rudolf (hint)"
+      ]
+    },
+    "final_push": {
+      "multiplier": {
+        "front_runner": 0.84,
+        "pace_chaser": 0.91,
+        "late_surger": 0.96,
+        "end_closer": 0.98
+      },
+      "sources": [
+        "Mihono Bourbon (hint)",
+        "Silence Suzuka (hint)",
+        "Katsuragi Ace (event)",
+        "Hishi Akebono (hint)"
+      ]
+    },
+    "firm_conditions": {
+      "multiplier": {
+        "front_runner": 0.78,
+        "pace_chaser": 0.89,
+        "late_surger": 0.95,
+        "end_closer": 0.96
+      },
+      "sources": [
+        "Mihono Bourbon (hint)",
+        "Team Sirius (event)",
+        "Super Creek (hint)",
+        "Narita Top Road (hint)",
+        "Narita Top Road (event via gold)",
+        "Daitaku Helios (hint)"
+      ]
+    },
+    "focus": {
+      "multiplier": {
+        "front_runner": 0.28,
+        "pace_chaser": 0.41,
+        "late_surger": 0.48,
+        "end_closer": 0.44
+      },
+      "sources": [
+        "Mejiro Ramonu (hint)",
+        "Maruzensky (hint)",
+        "Maruzensky (event)",
+        "Kitasan Black (hint)",
+        "Mihono Bourbon (event)",
+        "Aston Machan (event via gold)"
+      ]
+    },
+    "free_spirited": {
+      "multiplier": {
+        "front_runner": 1.0,
+        "pace_chaser": 1.0,
+        "late_surger": 0.98,
+        "end_closer": 0.92
+      },
+      "sources": [
+        "Special Week (event)",
+        "Manhattan Cafe (hint)"
+      ]
+    },
+    "front_runner_corners": {
+      "multiplier": {
+        "front_runner": 0.73,
+        "pace_chaser": 0.94,
+        "late_surger": 0.96,
+        "end_closer": 0.93
+      },
+      "sources": [
+        "Maruzensky (hint)",
+        "Silence Suzuka (hint)",
+        "Katsuragi Ace (hint)"
+      ]
+    },
+    "front_runner_savvy": {
+      "multiplier": {
+        "front_runner": 0.74,
+        "pace_chaser": 0.86,
+        "late_surger": 0.96,
+        "end_closer": 0.99
+      },
+      "sources": [
+        "Mihono Bourbon (event)",
+        "Aston Machan (hint)",
+        "Silence Suzuka (hint)"
+      ]
+    },
+    "front_runner_straightaways": {
+      "multiplier": {
+        "front_runner": 0.69,
+        "pace_chaser": 0.83,
+        "late_surger": 0.87,
+        "end_closer": 0.82
+      },
+      "sources": [
+        "Maruzensky (hint)",
+        "Kitasan Black (hint)",
+        "Mejiro Palmer (hint)",
+        "Silence Suzuka (hint)"
+      ]
+    },
+    "full_throttle": {
+      "multiplier": {
+        "front_runner": 0.89,
+        "pace_chaser": 0.94,
+        "late_surger": 0.86,
+        "end_closer": 0.9
+      },
+      "sources": [
+        "The Throne's Assemblage (outing)",
+        "Vodka (hint)"
+      ]
+    },
+    "gap_closer": {
+      "multiplier": {
+        "front_runner": 0.97,
+        "pace_chaser": 1.0,
+        "late_surger": 0.98,
+        "end_closer": 0.93
+      },
+      "sources": [
+        "Daiichi Ruby (hint)",
+        "Daiichi Ruby (event)",
+        "Bamboo Memory (hint)"
+      ]
+    },
+    "go_with_the_flow": {
+      "multiplier": {
+        "front_runner": 0.95,
+        "pace_chaser": 0.98,
+        "late_surger": 0.93,
+        "end_closer": 0.99
+      },
+      "sources": [
+        "Tokai Teio (hint)",
+        "Air Groove (event)"
+      ]
+    },
+    "groundwork": {
+      "multiplier": {
+        "front_runner": 0.62,
+        "pace_chaser": 0.87,
+        "late_surger": 0.94,
+        "end_closer": 0.93
+      },
+      "sources": [
+        "Maruzensky (hint)",
+        "Mihono Bourbon (hint)",
+        "Mejiro Palmer (hint)",
+        "Katsuragi Ace (event)"
+      ]
+    },
+    "hawkeye": {
+      "multiplier": {
+        "front_runner": 0.99,
+        "pace_chaser": 0.99,
+        "late_surger": 0.95,
+        "end_closer": 0.99
+      },
+      "sources": [
+        "Symboli Kris S (event)"
+      ]
+    },
+    "head_on": {
+      "multiplier": {
+        "front_runner": 0.7,
+        "pace_chaser": 0.44,
+        "late_surger": 0.57,
+        "end_closer": 0.56
+      },
+      "sources": [
+        "Agnes Tachyon (hint)",
+        "El Condor Pasa (hint)",
+        "K.S.Miracle (event via gold)",
+        "Mayano Top Gun (hint)",
+        "Air Groove (hint)"
+      ]
+    },
+    "highlander": {
+      "multiplier": {
+        "front_runner": 0.86,
+        "pace_chaser": 0.93,
+        "late_surger": 0.98,
+        "end_closer": 1.0
+      },
+      "sources": [
+        "Mihono Bourbon (hint)"
+      ]
+    },
+    "homestretch_haste": {
+      "multiplier": {
+        "front_runner": 0.93,
+        "pace_chaser": 0.96,
+        "late_surger": 0.91,
+        "end_closer": 0.7
+      },
+      "sources": [
+        "Mr. C.B. (hint)",
+        "Super Creek (hint)",
+        "Nice Nature (hint)",
+        "Special Week (hint)",
+        "Yaeno Muteki (hint)",
+        "Bamboo Memory (hint)"
+      ]
+    },
+    "hydrate": {
+      "multiplier": {
+        "front_runner": 0.96,
+        "pace_chaser": 0.98,
+        "late_surger": 0.99,
+        "end_closer": 0.99
+      },
+      "sources": [
+        "Yaeno Muteki (event)",
+        "Hishi Akebono (hint)"
+      ]
+    },
+    "i_can_see_right_through_you": {
+      "multiplier": {
+        "front_runner": 0.93,
+        "pace_chaser": 0.93,
+        "late_surger": 0.94,
+        "end_closer": 0.93
+      },
+      "sources": [
+        "Sweep Tosho (hint)"
+      ]
+    },
+    "intense_gaze": {
+      "multiplier": {
+        "front_runner": 1.0,
+        "pace_chaser": 1.0,
+        "late_surger": 0.97,
+        "end_closer": 0.66
+      },
+      "sources": [
+        "Mr. C.B. (event)"
+      ]
+    },
+    "intimidate": {
+      "multiplier": {
+        "front_runner": 0.94,
+        "pace_chaser": 0.96,
+        "late_surger": 0.99,
+        "end_closer": 0.99
+      },
+      "sources": [
+        "Aston Machan (event)"
+      ]
+    },
+    "kokura_racecourse": {
+      "multiplier": {
+        "front_runner": 0.99,
+        "pace_chaser": 0.99,
+        "late_surger": 0.95,
+        "end_closer": 0.99
+      },
+      "sources": [
+        "Nice Nature (hint)"
+      ]
+    },
+    "late_surger_corners": {
+      "multiplier": {
+        "front_runner": 0.94,
+        "pace_chaser": 0.96,
+        "late_surger": 0.82,
+        "end_closer": 0.91
+      },
+      "sources": [
+        "Eishin Flash (hint)",
+        "Daiichi Ruby (event)",
+        "Team Sirius (event)",
+        "Symboli Kris S (hint)",
+        "Matikanefukukitaru (hint)",
+        "Manhattan Cafe (event)"
+      ]
+    },
+    "late_surger_savvy": {
+      "multiplier": {
+        "front_runner": 0.82,
+        "pace_chaser": 0.71,
+        "late_surger": 0.63,
+        "end_closer": 0.71
+      },
+      "sources": [
+        "Agnes Tachyon (event)",
+        "Eishin Flash (hint)",
+        "Ikuno Dictus (hint)"
+      ]
+    },
+    "late_surger_straightaways": {
+      "multiplier": {
+        "front_runner": 0.96,
+        "pace_chaser": 1.0,
+        "late_surger": 0.79,
+        "end_closer": 0.98
+      },
+      "sources": [
+        "Eishin Flash (event via gold)",
+        "Eishin Flash (hint)",
+        "Daiichi Ruby (hint)",
+        "Ikuno Dictus (hint)"
+      ]
+    },
+    "lay_low": {
+      "multiplier": {
+        "front_runner": 0.99,
+        "pace_chaser": 0.99,
+        "late_surger": 0.95,
+        "end_closer": 0.99
+      },
+      "sources": [
+        "Nice Nature (hint)"
+      ]
+    },
+    "leader_s_pride": {
+      "multiplier": {
+        "front_runner": 0.37,
+        "pace_chaser": 0.87,
+        "late_surger": 0.91,
+        "end_closer": 0.84
+      },
+      "sources": [
+        "Maruzensky (hint)",
+        "Maruzensky (event via gold)",
+        "Twin Turbo (hint)",
+        "Silence Suzuka (hint)",
+        "Katsuragi Ace (hint)"
+      ]
+    },
+    "leap_forward": {
+      "multiplier": {
+        "front_runner": 0.91,
+        "pace_chaser": 0.94,
+        "late_surger": 0.92,
+        "end_closer": 0.88
+      },
+      "sources": [
+        "Gold City (hint)",
+        "Daiichi Ruby (event via gold)",
+        "Mejiro Dober (hint)"
+      ]
+    },
+    "left_handed": {
+      "multiplier": {
+        "front_runner": 0.79,
+        "pace_chaser": 0.88,
+        "late_surger": 0.95,
+        "end_closer": 0.93
+      },
+      "sources": [
+        "Mihono Bourbon (hint)",
+        "Yaeno Muteki (event)",
+        "Team Sirius (event)",
+        "Special Week (hint)",
+        "Silence Suzuka (event)"
+      ]
+    },
+    "levelheaded": {
+      "multiplier": {
+        "front_runner": 0.82,
+        "pace_chaser": 0.82,
+        "late_surger": 0.84,
+        "end_closer": 0.81
+      },
+      "sources": [
+        "Sweep Tosho (event)",
+        "Admire Vega (hint)"
+      ]
+    },
+    "light_as_a_feather": {
+      "multiplier": {
+        "front_runner": 0.96,
+        "pace_chaser": 0.88,
+        "late_surger": 0.96,
+        "end_closer": 0.99
+      },
+      "sources": [
+        "K.S.Miracle (event)",
+        "Aston Machan (event)",
+        "Daitaku Helios (hint)"
+      ]
+    },
+    "lone_wolf": {
+      "multiplier": {
+        "front_runner": 0.8,
+        "pace_chaser": 0.82,
+        "late_surger": 0.84,
+        "end_closer": 0.8
+      },
+      "sources": [
+        "Sweep Tosho (event)",
+        "Daiichi Ruby (hint)",
+        "Team Sirius (event)",
+        "Nakayama Festa (hint)"
+      ]
+    },
+    "long_corners": {
+      "multiplier": {
+        "front_runner": 0.91,
+        "pace_chaser": 0.85,
+        "late_surger": 0.86,
+        "end_closer": 0.85
+      },
+      "sources": [
+        "Kitasan Black (hint)",
+        "Mejiro McQueen (hint)",
+        "Mejiro Palmer (hint)",
+        "TM Opera O (hint)",
+        "Grass Wonder (hint)"
+      ]
+    },
+    "long_shot": {
+      "multiplier": {
+        "front_runner": 0.84,
+        "pace_chaser": 0.83,
+        "late_surger": 0.85,
+        "end_closer": 0.85
+      },
+      "sources": [
+        "Haru Urara (event)",
+        "Yamanin Zephyr (hint)",
+        "Daitaku Helios (event)"
+      ]
+    },
+    "long_straightaways": {
+      "multiplier": {
+        "front_runner": 0.76,
+        "pace_chaser": 0.79,
+        "late_surger": 0.78,
+        "end_closer": 0.78
+      },
+      "sources": [
+        "Ancestors & Guides (event)",
+        "Mejiro McQueen (hint)",
+        "Mejiro Palmer (hint)",
+        "TM Opera O (hint)",
+        "Marvelous Sunday (hint)",
+        "Narita Top Road (hint)"
+      ]
+    },
+    "lucky_seven": {
+      "multiplier": {
+        "front_runner": 0.8,
+        "pace_chaser": 0.8,
+        "late_surger": 0.82,
+        "end_closer": 0.81
+      },
+      "sources": [
+        "Sweep Tosho (event)",
+        "Matikanefukukitaru (event via gold)",
+        "Matikanefukukitaru (hint)",
+        "Matikanefukukitaru (event)"
+      ]
+    },
+    "mad_dash": {
+      "multiplier": {
+        "front_runner": 0.85,
+        "pace_chaser": 0.99,
+        "late_surger": 1.0,
+        "end_closer": 0.99
+      },
+      "sources": [
+        "Twin Turbo (event via gold)",
+        "Twin Turbo (hint)",
+        "Mejiro Palmer (hint)"
+      ]
+    },
+    "maverick": {
+      "multiplier": {
+        "front_runner": 0.71,
+        "pace_chaser": 0.71,
+        "late_surger": 0.75,
+        "end_closer": 0.72
+      },
+      "sources": [
+        "Sweep Tosho (event)"
+      ]
+    },
+    "medium_corners": {
+      "multiplier": {
+        "front_runner": 0.44,
+        "pace_chaser": 0.37,
+        "late_surger": 0.32,
+        "end_closer": 0.29
+      },
+      "sources": [
+        "Mejiro Ramonu (event)",
+        "Agnes Tachyon (hint)",
+        "Ancestors & Guides (event)",
+        "Mr. C.B. (hint)",
+        "Jungle Pocket (hint)",
+        "The Throne's Assemblage (event)"
+      ]
+    },
+    "medium_straightaways": {
+      "multiplier": {
+        "front_runner": 0.45,
+        "pace_chaser": 0.37,
+        "late_surger": 0.35,
+        "end_closer": 0.34
+      },
+      "sources": [
+        "Mejiro Ramonu (hint)",
+        "Agnes Tachyon (hint)",
+        "Jungle Pocket (hint)",
+        "Yaeno Muteki (hint)",
+        "Katsuragi Ace (hint)"
+      ]
+    },
+    "meticulous_measures": {
+      "multiplier": {
+        "front_runner": 0.95,
+        "pace_chaser": 0.96,
+        "late_surger": 0.98,
+        "end_closer": 0.98
+      },
+      "sources": [
+        "Aston Machan (hint)",
+        "Hishi Akebono (hint)"
+      ]
+    },
+    "mile_corners": {
+      "multiplier": {
+        "front_runner": 0.46,
+        "pace_chaser": 0.45,
+        "late_surger": 0.45,
+        "end_closer": 0.46
+      },
+      "sources": [
+        "Mejiro Ramonu (hint)",
+        "Ancestors & Guides (event)",
+        "Gold City (hint)",
+        "Taiki Shuttle (event)",
+        "Yamanin Zephyr (hint)",
+        "Mejiro Dober (hint)"
+      ]
+    },
+    "mile_straightaways": {
+      "multiplier": {
+        "front_runner": 0.58,
+        "pace_chaser": 0.59,
+        "late_surger": 0.58,
+        "end_closer": 0.58
+      },
+      "sources": [
+        "Mejiro Ramonu (hint)",
+        "Taiki Shuttle (hint)",
+        "Bamboo Memory (hint)"
+      ]
+    },
+    "moxie": {
+      "multiplier": {
+        "front_runner": 0.88,
+        "pace_chaser": 0.99,
+        "late_surger": 0.96,
+        "end_closer": 0.99
+      },
+      "sources": [
+        "Twin Turbo (hint)",
+        "Mejiro Palmer (hint)",
+        "Ines Fujin (hint)",
+        "Ines Fujin (event via gold)"
+      ]
+    },
+    "murmur": {
+      "multiplier": {
+        "front_runner": 0.79,
+        "pace_chaser": 0.7,
+        "late_surger": 0.73,
+        "end_closer": 0.7
+      },
+      "sources": [
+        "Agnes Tachyon (event)",
+        "Sweep Tosho (hint)"
+      ]
+    },
+    "my_true_strength": {
+      "multiplier": {
+        "front_runner": 0.92,
+        "pace_chaser": 0.92,
+        "late_surger": 0.93,
+        "end_closer": 0.92
+      },
+      "sources": [
+        "Mejiro McQueen (event)",
+        "TM Opera O (hint)",
+        "TM Opera O (event via gold)"
+      ]
+    },
+    "nakayama_racecourse": {
+      "multiplier": {
+        "front_runner": 0.87,
+        "pace_chaser": 0.94,
+        "late_surger": 0.85,
+        "end_closer": 0.89
+      },
+      "sources": [
+        "The Throne's Assemblage (outing)",
+        "Yukino Bijin (hint)",
+        "TM Opera O (hint)",
+        "Symboli Rudolf (hint)",
+        "Nakayama Festa (event)"
+      ]
+    },
+    "nimble_navigator": {
+      "multiplier": {
+        "front_runner": 0.87,
+        "pace_chaser": 0.84,
+        "late_surger": 0.76,
+        "end_closer": 0.86
+      },
+      "sources": [
+        "Fine Motion (hint)",
+        "Tokai Teio (hint)",
+        "Special Week (event via gold)",
+        "Mayano Top Gun (event via gold)",
+        "Nice Nature (event)",
+        "Special Week (hint)"
+      ]
+    },
+    "no_looking_back": {
+      "multiplier": {
+        "front_runner": 0.95,
+        "pace_chaser": 0.95,
+        "late_surger": 0.96,
+        "end_closer": 0.97
+      },
+      "sources": [
+        "Gold City (hint)"
+      ]
+    },
+    "on_the_attack": {
+      "multiplier": {
+        "front_runner": 0.64,
+        "pace_chaser": 0.31,
+        "late_surger": 0.39,
+        "end_closer": 0.34
+      },
+      "sources": [
+        "Agnes Tachyon (event via gold)",
+        "Agnes Tachyon (hint)",
+        "K.S.Miracle (hint)",
+        "Air Groove (hint)"
+      ]
+    },
+    "opening_gambit": {
+      "multiplier": {
+        "front_runner": 0.94,
+        "pace_chaser": 0.95,
+        "late_surger": 0.95,
+        "end_closer": 0.95
+      },
+      "sources": [
+        "Gold City (hint)",
+        "Daiichi Ruby (hint)"
+      ]
+    },
+    "outer_post_proficiency": {
+      "multiplier": {
+        "front_runner": 0.95,
+        "pace_chaser": 0.89,
+        "late_surger": 0.94,
+        "end_closer": 1.0
+      },
+      "sources": [
+        "Fine Motion (hint)"
+      ]
+    },
+    "pace_chaser_corners": {
+      "multiplier": {
+        "front_runner": 0.58,
+        "pace_chaser": 0.5,
+        "late_surger": 0.5,
+        "end_closer": 0.51
+      },
+      "sources": [
+        "Agnes Tachyon (hint)",
+        "El Condor Pasa (event)",
+        "Tokai Teio (hint)",
+        "Air Groove (hint)"
+      ]
+    },
+    "pace_chaser_savvy": {
+      "multiplier": {
+        "front_runner": 0.76,
+        "pace_chaser": 0.54,
+        "late_surger": 0.63,
+        "end_closer": 0.62
+      },
+      "sources": [
+        "Agnes Tachyon (hint)",
+        "K.S.Miracle (hint)",
+        "Yamanin Zephyr (hint)",
+        "Narita Top Road (event)",
+        "Air Groove (hint)"
+      ]
+    },
+    "pace_chaser_straightaways": {
+      "multiplier": {
+        "front_runner": 0.64,
+        "pace_chaser": 0.45,
+        "late_surger": 0.51,
+        "end_closer": 0.51
+      },
+      "sources": [
+        "Agnes Tachyon (event)",
+        "El Condor Pasa (hint)",
+        "K.S.Miracle (hint)",
+        "The Throne's Assemblage (event)",
+        "Tokai Teio (event)",
+        "Mayano Top Gun (hint)"
+      ]
+    },
+    "pace_strategy": {
+      "multiplier": {
+        "front_runner": 1.0,
+        "pace_chaser": 1.0,
+        "late_surger": 0.96,
+        "end_closer": 0.97
+      },
+      "sources": [
+        "Marvelous Sunday (event via gold)",
+        "Marvelous Sunday (hint)"
+      ]
+    },
+    "playtime_s_over": {
+      "multiplier": {
+        "front_runner": 0.67,
+        "pace_chaser": 0.94,
+        "late_surger": 0.92,
+        "end_closer": 0.92
+      },
+      "sources": [
+        "Maruzensky (hint)",
+        "Twin Turbo (event)",
+        "Mejiro Palmer (hint)",
+        "Yukino Bijin (event)",
+        "Ines Fujin (hint)"
+      ]
+    },
+    "position_pilfer": {
+      "multiplier": {
+        "front_runner": 0.96,
+        "pace_chaser": 0.99,
+        "late_surger": 0.81,
+        "end_closer": 0.96
+      },
+      "sources": [
+        "Eishin Flash (event)",
+        "Ikuno Dictus (hint)",
+        "Vodka (hint)",
+        "Bamboo Memory (event)"
+      ]
+    },
+    "preferred_position": {
+      "multiplier": {
+        "front_runner": 0.8,
+        "pace_chaser": 0.84,
+        "late_surger": 0.82,
+        "end_closer": 0.86
+      },
+      "sources": [
+        "Daiwa Scarlet (hint)",
+        "Tokai Teio (event)",
+        "Narita Top Road (hint)",
+        "Mayano Top Gun (hint)"
+      ]
+    },
+    "prepared_to_pass": {
+      "multiplier": {
+        "front_runner": 0.72,
+        "pace_chaser": 0.77,
+        "late_surger": 0.82,
+        "end_closer": 0.81
+      },
+      "sources": [
+        "El Condor Pasa (hint)",
+        "Daiwa Scarlet (hint)",
+        "Yaeno Muteki (hint)",
+        "Taiki Shuttle (event)",
+        "Narita Top Road (hint)",
+        "Air Groove (event via gold)"
+      ]
+    },
+    "pressure": {
+      "multiplier": {
+        "front_runner": 0.96,
+        "pace_chaser": 0.99,
+        "late_surger": 0.99,
+        "end_closer": 0.99
+      },
+      "sources": [
+        "Narita Top Road (event)",
+        "Grass Wonder (event)"
+      ]
+    },
+    "productive_plan": {
+      "multiplier": {
+        "front_runner": 0.48,
+        "pace_chaser": 0.49,
+        "late_surger": 0.48,
+        "end_closer": 0.47
+      },
+      "sources": [
+        "Ancestors & Guides (outing)",
+        "Taiki Shuttle (hint)",
+        "Taiki Shuttle (event via gold)"
+      ]
+    },
+    "prudent_positioning": {
+      "multiplier": {
+        "front_runner": 0.78,
+        "pace_chaser": 0.87,
+        "late_surger": 0.76,
+        "end_closer": 0.83
+      },
+      "sources": [
+        "Sweep Tosho (hint)",
+        "The Throne's Assemblage (outing)",
+        "Tokai Teio (hint)"
+      ]
+    },
+    "pumped": {
+      "multiplier": {
+        "front_runner": 0.97,
+        "pace_chaser": 0.97,
+        "late_surger": 0.97,
+        "end_closer": 0.95
+      },
+      "sources": [
+        "Mejiro Dober (event via gold)",
+        "Mejiro Dober (hint)",
+        "Bamboo Memory (event via gold)",
+        "Bamboo Memory (event)"
+      ]
+    },
+    "rainy_days": {
+      "multiplier": {
+        "front_runner": 0.96,
+        "pace_chaser": 0.98,
+        "late_surger": 0.94,
+        "end_closer": 0.73
+      },
+      "sources": [
+        "Mr. C.B. (hint)",
+        "The Throne's Assemblage (event)",
+        "Symboli Rudolf (event)"
+      ]
+    },
+    "ramp_up": {
+      "multiplier": {
+        "front_runner": 0.77,
+        "pace_chaser": 0.79,
+        "late_surger": 0.78,
+        "end_closer": 0.8
+      },
+      "sources": [
+        "Ancestors & Guides (event)",
+        "Super Creek (hint)",
+        "Nice Nature (event)",
+        "Yaeno Muteki (hint)",
+        "Mejiro Dober (hint)",
+        "Mayano Top Gun (hint)"
+      ]
+    },
+    "right_handed": {
+      "multiplier": {
+        "front_runner": 0.92,
+        "pace_chaser": 0.89,
+        "late_surger": 0.93,
+        "end_closer": 1.0
+      },
+      "sources": [
+        "Fine Motion (hint)",
+        "Symboli Rudolf (hint)",
+        "Nakayama Festa (event via gold)",
+        "Nakayama Festa (event)"
+      ]
+    },
+    "risky_business": {
+      "multiplier": {
+        "front_runner": 0.95,
+        "pace_chaser": 0.95,
+        "late_surger": 0.96,
+        "end_closer": 0.95
+      },
+      "sources": [
+        "Team Sirius (outing)"
+      ]
+    },
+    "rosy_outlook": {
+      "multiplier": {
+        "front_runner": 0.85,
+        "pace_chaser": 0.85,
+        "late_surger": 0.86,
+        "end_closer": 0.85
+      },
+      "sources": [
+        "Daiwa Scarlet (hint)",
+        "Silence Suzuka (hint)",
+        "Silence Suzuka (event via gold)",
+        "Symboli Rudolf (hint)"
+      ]
+    },
+    "scramble": {
+      "multiplier": {
+        "front_runner": 0.95,
+        "pace_chaser": 0.97,
+        "late_surger": 0.92,
+        "end_closer": 0.93
+      },
+      "sources": [
+        "Jungle Pocket (event)",
+        "Marvelous Sunday (hint)",
+        "Manhattan Cafe (hint)",
+        "Manhattan Cafe (event via gold)"
+      ]
+    },
+    "second_wind": {
+      "multiplier": {
+        "front_runner": 0.86,
+        "pace_chaser": 0.93,
+        "late_surger": 0.98,
+        "end_closer": 1.0
+      },
+      "sources": [
+        "Mihono Bourbon (hint)"
+      ]
+    },
+    "sharp_gaze": {
+      "multiplier": {
+        "front_runner": 0.96,
+        "pace_chaser": 0.99,
+        "late_surger": 0.93,
+        "end_closer": 0.99
+      },
+      "sources": [
+        "Ikuno Dictus (hint)",
+        "Vodka (event)"
+      ]
+    },
+    "sharp_steps": {
+      "multiplier": {
+        "front_runner": 0.96,
+        "pace_chaser": 0.98,
+        "late_surger": 0.93,
+        "end_closer": 0.94
+      },
+      "sources": [
+        "Jungle Pocket (hint)"
+      ]
+    },
+    "shifting_gears": {
+      "multiplier": {
+        "front_runner": 0.46,
+        "pace_chaser": 0.45,
+        "late_surger": 0.47,
+        "end_closer": 0.49
+      },
+      "sources": [
+        "Mejiro Ramonu (hint)",
+        "Daiwa Scarlet (hint)",
+        "Gold City (event)",
+        "Taiki Shuttle (hint)",
+        "Yamanin Zephyr (hint)"
+      ]
+    },
+    "slick_surge": {
+      "multiplier": {
+        "front_runner": 0.94,
+        "pace_chaser": 0.97,
+        "late_surger": 0.88,
+        "end_closer": 0.92
+      },
+      "sources": [
+        "Jungle Pocket (hint)",
+        "Daiichi Ruby (hint)",
+        "Nice Nature (hint)"
+      ]
+    },
+    "slipstream": {
+      "multiplier": {
+        "front_runner": 0.66,
+        "pace_chaser": 0.84,
+        "late_surger": 0.75,
+        "end_closer": 0.85
+      },
+      "sources": [
+        "Maruzensky (hint)",
+        "Sweep Tosho (hint)",
+        "Nice Nature (event via gold)",
+        "Nice Nature (hint)",
+        "Ines Fujin (hint)",
+        "Yamanin Zephyr (event)"
+      ]
+    },
+    "soft_step": {
+      "multiplier": {
+        "front_runner": 0.95,
+        "pace_chaser": 0.98,
+        "late_surger": 0.83,
+        "end_closer": 0.94
+      },
+      "sources": [
+        "Tokai Teio (hint)",
+        "Eishin Flash (hint)",
+        "Special Week (hint)",
+        "Mayano Top Gun (hint)"
+      ]
+    },
+    "speed_eater": {
+      "multiplier": {
+        "front_runner": 0.93,
+        "pace_chaser": 0.97,
+        "late_surger": 0.97,
+        "end_closer": 1.0
+      },
+      "sources": [
+        "Taiki Shuttle (hint)",
+        "Ines Fujin (hint)"
+      ]
+    },
+    "sprint_corners": {
+      "multiplier": {
+        "front_runner": 0.79,
+        "pace_chaser": 0.7,
+        "late_surger": 0.77,
+        "end_closer": 0.8
+      },
+      "sources": [
+        "Ancestors & Guides (event)",
+        "K.S.Miracle (hint)",
+        "Aston Machan (hint)",
+        "Hishi Akebono (hint)",
+        "Daitaku Helios (hint)"
+      ]
+    },
+    "sprint_straightaways": {
+      "multiplier": {
+        "front_runner": 0.96,
+        "pace_chaser": 0.97,
+        "late_surger": 0.99,
+        "end_closer": 0.99
+      },
+      "sources": [
+        "Aston Machan (hint)"
+      ]
+    },
+    "sprinting_gear": {
+      "multiplier": {
+        "front_runner": 0.91,
+        "pace_chaser": 0.96,
+        "late_surger": 0.96,
+        "end_closer": 0.89
+      },
+      "sources": [
+        "Daiichi Ruby (event)",
+        "Aston Machan (hint)",
+        "Hishi Akebono (event)"
+      ]
+    },
+    "stamina_to_spare": {
+      "multiplier": {
+        "front_runner": 0.89,
+        "pace_chaser": 0.89,
+        "late_surger": 0.9,
+        "end_closer": 0.89
+      },
+      "sources": [
+        "Daiwa Scarlet (event)",
+        "Air Groove (hint)"
+      ]
+    },
+    "standard_distance": {
+      "multiplier": {
+        "front_runner": 0.9,
+        "pace_chaser": 0.91,
+        "late_surger": 0.79,
+        "end_closer": 0.84
+      },
+      "sources": [
+        "El Condor Pasa (hint)",
+        "Eishin Flash (hint)",
+        "Special Week (hint)",
+        "Bamboo Memory (event)"
+      ]
+    },
+    "steadfast": {
+      "multiplier": {
+        "front_runner": 0.96,
+        "pace_chaser": 0.99,
+        "late_surger": 0.95,
+        "end_closer": 0.98
+      },
+      "sources": [
+        "Yukino Bijin (hint)",
+        "Ines Fujin (hint)",
+        "Katsuragi Ace (hint)",
+        "Katsuragi Ace (event via gold)"
+      ]
+    },
+    "steady_gait": {
+      "multiplier": {
+        "front_runner": 0.6,
+        "pace_chaser": 0.6,
+        "late_surger": 0.57,
+        "end_closer": 0.57
+      },
+      "sources": [
+        "Mejiro Ramonu (hint)",
+        "Symboli Rudolf (hint)",
+        "Katsuragi Ace (hint)",
+        "Mayano Top Gun (hint)"
+      ]
+    },
+    "straightaway_acceleration": {
+      "multiplier": {
+        "front_runner": 0.94,
+        "pace_chaser": 0.89,
+        "late_surger": 0.93,
+        "end_closer": 0.99
+      },
+      "sources": [
+        "Fine Motion (hint)",
+        "Air Groove (event)"
+      ]
+    },
+    "straightaway_adept": {
+      "multiplier": {
+        "front_runner": 0.27,
+        "pace_chaser": 0.27,
+        "late_surger": 0.26,
+        "end_closer": 0.25
+      },
+      "sources": [
+        "Mejiro Ramonu (hint)",
+        "Ancestors & Guides (outing)",
+        "Kitasan Black (event)",
+        "Nice Nature (hint)",
+        "TM Opera O (hint)",
+        "TM Opera O (event via gold)"
+      ]
+    },
+    "straightaway_recovery": {
+      "multiplier": {
+        "front_runner": 0.93,
+        "pace_chaser": 0.85,
+        "late_surger": 0.85,
+        "end_closer": 0.85
+      },
+      "sources": [
+        "Kitasan Black (hint)",
+        "Mejiro McQueen (hint)",
+        "Vodka (hint)",
+        "TM Opera O (hint)",
+        "Marvelous Sunday (event)"
+      ]
+    },
+    "straightaway_spurt": {
+      "multiplier": {
+        "front_runner": 1.0,
+        "pace_chaser": 1.0,
+        "late_surger": 0.98,
+        "end_closer": 0.76
+      },
+      "sources": [
+        "Mr. C.B. (hint)"
+      ]
+    },
+    "strategist": {
+      "multiplier": {
+        "front_runner": 1.0,
+        "pace_chaser": 1.0,
+        "late_surger": 0.98,
+        "end_closer": 0.74
+      },
+      "sources": [
+        "Mr. C.B. (hint)",
+        "Admire Vega (hint)"
+      ]
+    },
+    "studious": {
+      "multiplier": {
+        "front_runner": 0.96,
+        "pace_chaser": 1.0,
+        "late_surger": 0.93,
+        "end_closer": 1.0
+      },
+      "sources": [
+        "Ikuno Dictus (event)"
+      ]
+    },
+    "summer_runner": {
+      "multiplier": {
+        "front_runner": 0.73,
+        "pace_chaser": 0.94,
+        "late_surger": 0.96,
+        "end_closer": 0.93
+      },
+      "sources": [
+        "Maruzensky (hint)",
+        "Daitaku Helios (hint)"
+      ]
+    },
+    "sunny_days": {
+      "multiplier": {
+        "front_runner": 0.87,
+        "pace_chaser": 0.88,
+        "late_surger": 0.88,
+        "end_closer": 0.88
+      },
+      "sources": [
+        "El Condor Pasa (event)",
+        "Hishi Akebono (hint)",
+        "Hishi Akebono (event)",
+        "Daitaku Helios (hint)"
+      ]
+    },
+    "tactical_tweak": {
+      "multiplier": {
+        "front_runner": 0.81,
+        "pace_chaser": 0.81,
+        "late_surger": 0.84,
+        "end_closer": 0.82
+      },
+      "sources": [
+        "Daiwa Scarlet (event)"
+      ]
+    },
+    "tail_held_high": {
+      "multiplier": {
+        "front_runner": 0.88,
+        "pace_chaser": 0.9,
+        "late_surger": 0.85,
+        "end_closer": 0.72
+      },
+      "sources": [
+        "Mr. C.B. (hint)",
+        "Gold City (hint)",
+        "Nice Nature (event)",
+        "Yaeno Muteki (hint)",
+        "Marvelous Sunday (hint)",
+        "Wonder Acute (event)"
+      ]
+    },
+    "take_the_chance": {
+      "multiplier": {
+        "front_runner": 0.95,
+        "pace_chaser": 0.97,
+        "late_surger": 0.82,
+        "end_closer": 0.92
+      },
+      "sources": [
+        "Jungle Pocket (hint)",
+        "Eishin Flash (hint)",
+        "Vodka (hint)",
+        "Marvelous Sunday (hint)"
+      ]
+    },
+    "target_in_sight": {
+      "multiplier": {
+        "front_runner": 0.87,
+        "pace_chaser": 0.94,
+        "late_surger": 0.87,
+        "end_closer": 0.94
+      },
+      "sources": [
+        "Eishin Flash (event)",
+        "Team Sirius (outing)",
+        "Twin Turbo (hint)",
+        "Grass Wonder (event)",
+        "Bamboo Memory (hint)"
+      ]
+    },
+    "tether": {
+      "multiplier": {
+        "front_runner": 0.79,
+        "pace_chaser": 0.62,
+        "late_surger": 0.65,
+        "end_closer": 0.6
+      },
+      "sources": [
+        "Agnes Tachyon (hint)",
+        "Daiichi Ruby (hint)",
+        "Symboli Rudolf (hint)",
+        "Admire Vega (hint)"
+      ]
+    },
+    "trick_front": {
+      "multiplier": {
+        "front_runner": 0.93,
+        "pace_chaser": 0.93,
+        "late_surger": 0.94,
+        "end_closer": 0.93
+      },
+      "sources": [
+        "Sweep Tosho (hint)"
+      ]
+    },
+    "trick_rear": {
+      "multiplier": {
+        "front_runner": 0.9,
+        "pace_chaser": 0.92,
+        "late_surger": 0.89,
+        "end_closer": 0.93
+      },
+      "sources": [
+        "Sweep Tosho (hint)",
+        "Ikuno Dictus (event)",
+        "Matikanefukukitaru (hint)"
+      ]
+    },
+    "triple_7s": {
+      "multiplier": {
+        "front_runner": 0.5,
+        "pace_chaser": 0.63,
+        "late_surger": 0.62,
+        "end_closer": 0.61
+      },
+      "sources": [
+        "Ancestors & Guides (event)",
+        "Maruzensky (hint)",
+        "Matikanefukukitaru (hint)"
+      ]
+    },
+    "uma_stan": {
+      "multiplier": {
+        "front_runner": 0.49,
+        "pace_chaser": 0.49,
+        "late_surger": 0.48,
+        "end_closer": 0.47
+      },
+      "sources": [
+        "Ancestors & Guides (outing)",
+        "Nice Nature (hint)"
+      ]
+    },
+    "unyielding_spirit": {
+      "multiplier": {
+        "front_runner": 0.45,
+        "pace_chaser": 0.45,
+        "late_surger": 0.43,
+        "end_closer": 0.44
+      },
+      "sources": [
+        "Mejiro Ramonu (event)",
+        "Gold City (hint)",
+        "Yamanin Zephyr (hint)",
+        "Mejiro Dober (event)",
+        "Wonder Acute (hint)"
+      ]
+    },
+    "up_tempo": {
+      "multiplier": {
+        "front_runner": 0.56,
+        "pace_chaser": 0.49,
+        "late_surger": 0.54,
+        "end_closer": 0.49
+      },
+      "sources": [
+        "Agnes Tachyon (hint)",
+        "El Condor Pasa (hint)",
+        "Daiwa Scarlet (hint)",
+        "Yaeno Muteki (event via gold)",
+        "Special Week (hint)",
+        "Yaeno Muteki (hint)"
+      ]
+    },
+    "updrafters": {
+      "multiplier": {
+        "front_runner": 0.99,
+        "pace_chaser": 0.85,
+        "late_surger": 0.95,
+        "end_closer": 0.98
+      },
+      "sources": [
+        "K.S.Miracle (hint)",
+        "Mejiro Dober (hint)",
+        "Bamboo Memory (hint)"
+      ]
+    },
+    "wet_conditions": {
+      "multiplier": {
+        "front_runner": 0.77,
+        "pace_chaser": 0.88,
+        "late_surger": 0.96,
+        "end_closer": 0.97
+      },
+      "sources": [
+        "Mihono Bourbon (hint)",
+        "Mejiro McQueen (hint)",
+        "Taiki Shuttle (hint)",
+        "Mejiro Palmer (event)"
+      ]
+    },
+    "with_all_my_soul": {
+      "multiplier": {
+        "front_runner": 0.95,
+        "pace_chaser": 0.98,
+        "late_surger": 0.93,
+        "end_closer": 0.99
+      },
+      "sources": [
+        "Tokai Teio (hint)"
+      ]
+    }
+  }
+}

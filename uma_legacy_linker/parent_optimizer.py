@@ -27,6 +27,7 @@ from uma_legacy_linker.output_history import (
     written_output_provenance,
 )
 from uma_legacy_linker.paths import resource_base_dir
+from uma_legacy_linker.skill_catalog import white_skills_by_catalog_key
 
 from uma_legacy_linker.g1_race_planning import (
     build_pair_g1_diagnostic,
@@ -967,11 +968,7 @@ def _compare_condition(selected_values: Any, operator: str, expected: int | floa
 
 def _compile_static_condition_rules(skill_catalog: dict[str, Any]) -> dict[str, list[list[list[list[dict[str, Any]]]]]]:
     rules: dict[str, list[list[list[list[dict[str, Any]]]]]] = {}
-    for skill in skill_catalog.get("skills") or []:
-        white = skill.get("white_spark") or {}
-        key = str(white.get("catalog_key") or "")
-        if not key:
-            continue
+    for key, skill in white_skills_by_catalog_key(skill_catalog).items():
         activations: list[list[list[list[dict[str, Any]]]]] = []
         for activation in skill.get("activations") or []:
             fields: list[list[list[dict[str, Any]]]] = []
@@ -1102,9 +1099,11 @@ def _selected_weight_lookup(
     diagnostic_seen: set[str] = set()
 
     def lookup(catalog_key: str) -> float:
+        course_rule = False
         if course_skills is not None:
             cell = course_skills.get(catalog_key) or {}
             value = cell.get("weight")
+            course_rule = bool(cell.get("course_adjustments"))
         else:
             value = None
         if value is None:
@@ -1127,6 +1126,10 @@ def _selected_weight_lookup(
         if state == "mismatched":
             return 0.0
         if state == "matched":
+            if course_rule:
+                # An exact-course rule of the selected preset is authoritative: the
+                # fixed course-condition values only fill in when the preset has none.
+                return base
             contextual_value, mode = _matched_static_green_adjustment(
                 activations or [], course_conditions, green_floors, green_modes, active_green_floor
             )
@@ -1134,6 +1137,68 @@ def _selected_weight_lookup(
         return base
 
     return lookup, source_label, diagnostics
+
+
+def ace_kit_white_skills(
+    connection: sqlite3.Connection, card_id: int, skill_catalog: dict[str, Any]
+) -> dict[str, dict[str, Any]]:
+    """White Spark keys whose exact white skill is in the Ace card's own skill kit.
+
+    ``available_skill_set`` rows with ``need_rank`` 0 are the card's initial skills;
+    2-5 unlock with awakening. Only rarity-1 (white) skills count: a Gold skill in the
+    kit still needs its white prerequisite, so it does not make that Spark redundant.
+    """
+    try:
+        row = connection.execute(
+            "SELECT available_skill_set_id FROM card_data WHERE id = ?", (int(card_id),)
+        ).fetchone()
+        if row is None or not row[0]:
+            return {}
+        rows = connection.execute(
+            "SELECT skill_id, need_rank FROM available_skill_set WHERE available_skill_set_id = ?",
+            (int(row[0]),),
+        ).fetchall()
+    except sqlite3.Error:
+        return {}
+    by_id = {int(skill.get("skill_id") or 0): skill for skill in skill_catalog.get("skills") or []}
+    kit: dict[str, dict[str, Any]] = {}
+    for skill_id, need_rank in rows:
+        skill = by_id.get(int(skill_id))
+        if not skill or int(skill.get("rarity") or 0) != 1:
+            continue
+        key = (skill.get("white_spark") or {}).get("catalog_key")
+        if not key:
+            continue
+        kind = "innate" if int(need_rank or 0) == 0 else "awakening"
+        if key in kit and kit[key]["kind"] == "innate":
+            continue
+        kit[key] = {"kind": kind, "skill": skill.get("name"), "need_rank": int(need_rank or 0)}
+    return kit
+
+
+def ace_kit_weight_lookup(
+    lookup: Callable[[str], float],
+    kit: dict[str, dict[str, Any]],
+    config: dict[str, Any],
+) -> tuple[Callable[[str], float], dict[str, Any]]:
+    """Lower the White value of Sparks the Ace already gets from its own kit (optional)."""
+    settings = config.get("ace_kit") or {}
+    if not settings.get("enabled", False) or not kit:
+        return lookup, {"enabled": bool(settings.get("enabled", False)), "skills": {}}
+    # Initial and awakening skills are both bought with skill points during the
+    # run, so one multiplier covers the whole kit.
+    multiplier = float(settings.get("kit_multiplier", 0.4))
+
+    def modulated(catalog_key: str) -> float:
+        value = lookup(catalog_key)
+        return value * multiplier if catalog_key in kit else value
+
+    diagnostics = {
+        "enabled": True,
+        "multiplier": multiplier,
+        "skills": {key: dict(entry) for key, entry in sorted(kit.items())},
+    }
+    return modulated, diagnostics
 
 
 def _race_skill_map(race_catalog: dict[str, Any]) -> dict[str, list[str]]:
@@ -3218,6 +3283,9 @@ def optimize_parents(
             weights_payload, course_payload, skill_catalog, surface, distance, style,
             course_key, normalized_conditions, active_green_floor, green_floors, green_modes
         )
+        weight_lookup, ace_kit_diagnostics = ace_kit_weight_lookup(
+            weight_lookup, ace_kit_white_skills(resolver.connection, int(ace_card_id), skill_catalog), config
+        )
         race_skills = _race_skill_map(race_catalog)
         valid_veterans = [
             veteran
@@ -3562,6 +3630,7 @@ def optimize_parents(
                 "weight_source": weight_source,
                 "course_conditions": {key: sorted(values) for key, values in normalized_conditions.items()},
                 "course_condition_weight_diagnostics": condition_diagnostics,
+                "ace_kit_weight_modulation": ace_kit_diagnostics,
                 "active_green_floor": active_green_floor,
                 "course_green_floors": green_floors,
                 "course_green_modes": green_modes,

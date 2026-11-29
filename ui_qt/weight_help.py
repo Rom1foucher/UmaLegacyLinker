@@ -53,6 +53,7 @@ def _scope(path: Sequence[str], language: str) -> str:
         "white_saturation",
         "white_generation",
         "position_transmission",
+        "ace_kit",
     }:
         return "White Skills"
     if path and path[0] == "course_conditions":
@@ -89,6 +90,16 @@ def _scale_labels(path: Sequence[str], value: object, language: str) -> tuple[st
         return (
             _pick(language, "Plus permissif", "More permissive"),
             _pick(language, "Plus strict", "Stricter"),
+        )
+    if root == "ace_kit":
+        if leaf == "enabled":
+            return (
+                _pick(language, "Désactivée", "Disabled"),
+                _pick(language, "Activée", "Enabled"),
+            )
+        return (
+            _pick(language, "Spark ignorée", "Spark ignored"),
+            _pick(language, "Aucune réduction", "No reduction"),
         )
     if root == "course_conditions" and (
         leaf == "active_green_floor" or "floors" in path
@@ -822,6 +833,19 @@ def describe_weight(path: Sequence[str], value: Any, language: str) -> WeightHel
             "Increasing it rewards Greens that match the exact race conditions more strongly.",
         )
         return WeightHelp(summary, impact, scope, low, high)
+
+    if root == "ace_kit":
+        if leaf == "enabled":
+            return WeightHelp(
+                _pick(language, "Réduit la valeur des White Sparks que l’Ace sélectionné obtient déjà par son propre kit de skills.", "Lowers the value of White Sparks the selected Ace already gets from its own skill kit."),
+                _pick(language, "S’applique à la recherche de lignée (locale et uma.moe), pas au Transfer Helper. Seuls les skills blancs du kit comptent : une Gold du kit demande encore son skill blanc.", "Applies to lineage search (local and uma.moe), not to the Transfer Helper. Only white skills of the kit count: a Gold of the kit still needs its white skill."),
+                scope, low, high, True,
+            )
+        return WeightHelp(
+            _pick(language, "Multiplicateur appliqué à la White Spark d’un skill blanc du kit de la carte de l’Ace (skill initial ou d’éveil).", "Multiplier applied to the White Spark of a white skill in the Ace card’s kit (initial or awakening skill)."),
+            _pick(language, "Ces skills sont achetables pendant le run sans la Spark ; elle fait surtout économiser des points de skill. 100 % n’applique aucune réduction.", "These skills can be bought during the run without the Spark, which mostly saves skill points. 100% applies no reduction."),
+            scope, low, high,
+        )
 
     if root == "white_generation":
         if leaf == "bonus_per_lineage_copy":

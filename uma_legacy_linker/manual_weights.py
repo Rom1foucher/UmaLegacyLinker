@@ -7,6 +7,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from uma_legacy_linker.skill_catalog import white_skills_by_catalog_key
+
 SURFACES = ("turf", "dirt")
 DISTANCES = ("sprint", "mile", "medium", "long")
 STYLES = ("front_runner", "pace_chaser", "late_surger", "end_closer")
@@ -156,16 +158,14 @@ def generate_manual_skill_weights(
     configured = priorities.get("skills") or {}
     baseline = float(priorities.get("default_weight", 0.04))
 
-    skills_by_key: dict[str, dict[str, Any]] = {}
-    for skill in catalog.get("skills") or []:
-        white = skill.get("white_spark") or {}
-        key = str(white.get("catalog_key") or "")
-        if key and key not in skills_by_key:
-            skills_by_key[key] = skill
+    skills_by_key = white_skills_by_catalog_key(catalog)
+    groups_by_key: dict[str, dict[str, Any]] = {}
+    for group in catalog.get("white_skill_spark_groups") or []:
+        groups_by_key.setdefault(str(group.get("catalog_key") or ""), group)
 
     output_skills: dict[str, Any] = {}
     for key, skill in sorted(skills_by_key.items()):
-        white = skill.get("white_spark") or {}
+        white = groups_by_key.get(key) or skill.get("white_spark") or {}
         entry = configured.get(key) or {"base": baseline, "rarity": "common"}
         matrix: dict[str, Any] = {}
         for surface in SURFACES:

@@ -232,6 +232,11 @@
       "time": "override"
     }
   },
+  "ace_kit": {
+    "enabled": true,
+    "kit_multiplier": 0.4,
+    "description": "Lineage search only. A White Spark whose exact white skill is in the selected Ace card's own kit is worth less: its initial and awakening skills can be bought during the run without the Spark, which mostly saves skill points. Gold skills of the kit do not count, since they still need their white prerequisite."
+  },
   "white_generation": {
     "bonus_per_lineage_copy": 0.025,
     "max_lineage_copies": 6,

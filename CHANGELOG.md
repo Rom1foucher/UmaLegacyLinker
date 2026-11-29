@@ -6,6 +6,21 @@ This project uses feature-level semantic versioning. Small internal iterations a
 
 ### Changed
 
+- Regenerate the default White priorities and the CM presets' exact-course
+  skill rules from a uma.moe Skill Explorer snapshot (2026-11-27) with
+  `scripts/generate_white_priorities.py`: per Surface × Distance × Style
+  values, exact-course values for each CM, forced values for skills that need
+  a prepared build, a few documented expert corrections, and a per-style
+  access estimate: how often the typical Grand Masters decks of each style
+  already hint or give a skill (card hints and events, outings, golds), built
+  with `scripts/build_skill_access.py`.
+- Lower, in lineage search, the White value of Sparks whose white skill is in
+  the selected Ace's own skill kit (initial or awakening skills); configurable
+  under `ace_kit` in the scoring weights.
+- With a CM preset selected, an exact-course skill rule of that preset now
+  replaces the fixed course-condition value of a matched green skill (rotation,
+  racecourse, ground, weather, season); the fixed values only apply to greens
+  the preset does not set.
 - Keep Transfer Helper duel headers and Spark comparisons on the same role,
   course profile and Ace; avoid inferring a profile for an unscoped comparison.
 - Use six permanent surface/distance archetypes without repeated generic or
@@ -49,6 +64,13 @@ This project uses feature-level semantic versioning. Small internal iterations a
 - Show nearest role comparisons for portfolio-covered copies even when none
   qualify for the top band, distinguish missing role evidence from a failed
   score check and bump report format 13 for package and floor reasons.
+
+### Fixed
+
+- Link each White Spark to the skill its MDB hint effect grants instead of
+  assuming matching group IDs. Racing Spirit Sparks no longer borrow the
+  neighbouring skill's conditions, and Ignited Spirit "+" and Eyes on the Goal
+  Sparks now receive their configured White priority instead of zero.
 
 ## 1.9.0 - Desktop hardening and faster lineage searches
 

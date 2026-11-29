@@ -232,3 +232,33 @@ class ManualWeightsCourseMetadataTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExactCourseGreenTests(unittest.TestCase):
+    """An exact-course rule beats the fixed course-condition (green) values."""
+
+    def test_course_rule_overrides_fixed_green_value(self) -> None:
+        from uma_legacy_linker import parent_optimizer as po
+
+        atom = {"variable": "rotation", "operator": "==", "value": 1, "parsed": True,
+                "category": "course_static", "raw": "rotation==1"}
+        activation = {"precondition": {"or_groups": []}, "condition": {"or_groups": [[atom]]}}
+        catalog = {"skills": [
+            {"skill_id": 1, "activations": [activation], "white_spark": {"catalog_key": "right_handed"}},
+            {"skill_id": 2, "activations": [activation], "white_spark": {"catalog_key": "right_handed_copy"}},
+        ]}
+        generic_cell = {"weight": 0.3}
+        weights = {"skills": {key: {"weight_matrix": {"turf": {"medium": {"pace_chaser": generic_cell}}}}
+                              for key in ("right_handed", "right_handed_copy")}}
+        course_payload = {"courses": {"cm": {
+            "profile": {"surface": "turf", "distance": "medium"},
+            "style_weights": {"pace_chaser": {"skills": {
+                "right_handed": {"weight": 0.9, "course_adjustments": [{"operation": "override"}]},
+                "right_handed_copy": {"weight": 0.3, "course_adjustments": []},
+            }}},
+        }}}
+        lookup, _, _ = po._selected_weight_lookup(
+            weights, course_payload, catalog, "turf", "medium", "pace_chaser", "cm",
+            {"rotation": {1}}, 0.12, {"rotation_right": 0.45}, {"rotation_right": "override"})
+        self.assertEqual(lookup("right_handed"), 0.9)
+        self.assertEqual(lookup("right_handed_copy"), 0.45)

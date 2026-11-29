@@ -405,6 +405,16 @@ def validate_scoring_config(config: dict[str, Any]) -> None:
         if missing:
             raise ScoringConfigError(f"{'.'.join(path)} doit définir les étoiles {', '.join(missing)}.")
 
+    ace_kit = config.get("ace_kit")
+    if ace_kit is not None:
+        if not isinstance(ace_kit, dict):
+            raise ScoringConfigError("ace_kit doit être un objet.")
+        if not isinstance(ace_kit.get("enabled", False), bool):
+            raise ScoringConfigError("ace_kit.enabled doit être un booléen.")
+        value = ace_kit.get("kit_multiplier", 0.4)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0.0 <= float(value) <= 1.0:
+            raise ScoringConfigError("ace_kit.kit_multiplier doit être compris entre 0 et 1.")
+
     threshold_paths = (
         ("affinity", "parent_pair_thresholds"),
         ("affinity", "parent_branch_thresholds"),

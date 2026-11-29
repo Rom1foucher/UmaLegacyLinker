@@ -109,6 +109,9 @@ def weight_subcategory(path: Sequence[str]) -> tuple[str, str, int]:
     if root == "white_inheritance":
         return ("white.model", "Probabilité finale et diversité", 60)
 
+    if root == "ace_kit":
+        return ("white.ace_kit", "Kit de l’Ace", 70)
+
     if root == "course_conditions" and leaf == "active_green_floor":
         return ("course.general", "Plancher générique des Green Skills", 10)
     if root == "course_conditions" and "floors" in path:
@@ -395,6 +398,7 @@ def weight_category(path: Sequence[str]) -> str:
         "white_saturation",
         "white_generation",
         "position_transmission",
+        "ace_kit",
     }:
         return "white"
     if root == "unique_star_quality":
@@ -438,6 +442,8 @@ def is_percentage_setting(path: Sequence[str], value: object) -> bool:
         return True
     if root == "course_conditions":
         return leaf == "active_green_floor" or "floors" in path
+    if root == "ace_kit":
+        return leaf.endswith("multiplier")
     if root == "white_generation":
         return leaf in {"bonus_per_lineage_copy", "saturation"}
     if root == "uma_moe_pair":

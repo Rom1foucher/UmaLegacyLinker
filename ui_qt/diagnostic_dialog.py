@@ -110,11 +110,7 @@ class FlatDiagnosticView(QWidget):
                 widget.deleteLater()
 
         from ui_qt.diagnostic_sections import ParentSparkSummaryContent, RacePlanSection
-        from ui_qt.presentation import (
-            _g1_plan,
-            _spark_branch_entries,
-            _spark_recap_branches,
-        )
+        from ui_qt.presentation import _g1_plan
 
         styles = ''.join(re.findall(r'<style>.*?</style>', self.html, flags=re.S))
         headings = list(re.finditer(

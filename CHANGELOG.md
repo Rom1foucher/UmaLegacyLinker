@@ -4,6 +4,27 @@ This project uses feature-level semantic versioning. Small internal iterations a
 
 ## Unreleased
 
+### Added
+
+- Add a filter bar to every result table (pairs, branches, future GPs, uma.moe
+  parents and GPs): "+ Filter" opens a Spark/Costume dialog with a live count of
+  the rows kept, active criteria show as removable chips and a "shown of total"
+  counter appears while filtering. Filters read the Sparks and costumes already
+  stored in each ranked row, so they never recompute scores; Spark minimums
+  count over the whole lineage, one branch or one copy, and costumes can be
+  required or excluded. Filters are remembered per result family.
+- Let White skills be flagged as build defining per running style (e.g.
+  Groundwork for Front) from a new Weights section. A flagged skill is valued
+  by its expected procs instead of the concave probability curve and stays out
+  of the White saturation, in every White model (local search, uma.moe,
+  Transfer Helper, comparisons). Nothing is flagged by default.
+- Add opt-in UI profiling: `ULL_PROFILE=1` logs startup phases, first page
+  openings, UI-thread callbacks and freezes over 150 ms with sampled Python
+  stacks (`ULL_PROFILE_STACKS`); `scripts/summarize_profile.py` ranks the log.
+- Add a frozen-reference workflow for Transfer Helper
+  (`scripts/transfer_baseline.py`) with a report diff that fails on unexplained
+  protection losses.
+
 ### Changed
 
 - Regenerate the default White priorities and the CM presets' exact-course
@@ -58,15 +79,45 @@ This project uses feature-level semantic versioning. Small internal iterations a
   consolidate same-stat Blue totals across differing factor-group IDs in duel
   and lineage comparisons.
 - Add optional Transfer Helper protection for manually selected White Sparks
-  and Front/Pace/Late/End loop presets. Presets rank complete lineage branches,
-  protect best-presence sources when needed and report retained-copy costs;
-  manual skill selection remains available alongside presets.
+  and for White Spark loop projects: the four UmaLadder Front/Pace/Late/End
+  presets (editable and restorable) plus user projects, edited from the scope
+  dialog. A copy's loop level is read from its own lineage; each protected
+  project keeps its best lineages, each character's best lineage and the best
+  carriers of every needed skill ("+" Sparks are not carriers). A strict
+  transfer now also requires the replacement to cover the copy's loop skill by
+  skill, and the reason names the retained copy covering it or the loss.
+- Offer the racing utility floor in the Transfer Helper scope with its risk;
+  the default becomes strict (0.90). Label event roles race first.
 - Show nearest role comparisons for portfolio-covered copies even when none
   qualify for the top band, distinguish missing role evidence from a failed
-  score check and bump report format 13 for package and floor reasons.
+  score check. Transfer Helper reports move to format 15.
+
+- Compute result provenance in the worker and read each scoring file once on
+  the Transfer page instead of re-parsing result files on the UI thread.
+- Remove the candidate comparison and the Filters button from Search, the image
+  cache line from the lineage view and the legacy GameTora download cleanup.
 
 ### Fixed
 
+- Fix UI freezes found by the 1.10 audit on 220–430 MB result files: parsed
+  result files are cached (switching families or local revisions drops from
+  ~1 s to ~10 ms), theme, accent and text-size changes re-render only the
+  visible page (~5 s to ~1.6 s), modal comparison and lineage dialogs are
+  destroyed after use, combo avatars decode in slices and the Search auto-load
+  starts after the page paints.
+- Fix layout defects: long names keep their start visible, summary rows share
+  an icon gutter, the Search toolbar and online actions wrap instead of
+  clipping, the Weights page scrolls, and primary buttons match their
+  neighbours' height.
+- Stop the stack-sampling watchdog from crashing long sessions; it is now
+  opt-in.
+- Keep uma.moe pagination going when a broad cohort only returns parents
+  already collected by another cohort, and keep the pages already fetched when
+  a later page fails (reported as a partial result).
+- Decode game textures without loading UnityPy's audio exporter, so the
+  Windows bundle no longer needs FMOD's native library.
+- Start normally when a configured or detected game drive is offline or
+  locked.
 - Link each White Spark to the skill its MDB hint effect grants instead of
   assuming matching group IDs. Racing Spirit Sparks no longer borrow the
   neighbouring skill's conditions, and Ignited Spirit "+" and Eyes on the Goal

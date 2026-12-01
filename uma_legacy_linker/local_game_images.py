@@ -224,7 +224,7 @@ def _open_meta(meta_path: Path):
             connection.pragma("hexkey", _database_key(region).hex())
             connection.execute("SELECT n, h, e FROM a LIMIT 1").fetchone()
             return connection, region
-        except Exception as exc:
+        except Exception:
             if connection is not None:
                 try:
                     connection.close()
@@ -559,7 +559,7 @@ def extract_local_game_images(
     """
 
     try:
-        import UnityPy  # noqa: F401
+        importlib.import_module("UnityPy")
     except ImportError as exc:
         raise LocalGameImageError(
             "Le lecteur UnityPy requis pour décoder les textures n’est pas installé dans cette version de l’application."

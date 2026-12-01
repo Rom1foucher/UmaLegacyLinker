@@ -411,7 +411,6 @@ class TransferVersusDialog(QDialog):
                 )
             self.row_widgets = grouped_data["top"] + grouped_data["more"]
             kept_record = opponent.record if self.model_data.transferred else self.candidate
-            leaving_record = self.candidate if self.model_data.transferred else opponent.record
             def card(record, label, leaving, kept):
                 identity = self._lineage_members(record)
                 root = identity[0]

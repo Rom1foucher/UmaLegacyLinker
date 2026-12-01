@@ -2246,7 +2246,7 @@ class QtRuntimeSmokeTests(unittest.TestCase):
 
     def test_lineage_dialog_renders_complete_pair_without_network(self) -> None:
         from PySide6.QtCore import Qt
-        from PySide6.QtWidgets import QLabel, QPushButton, QTextBrowser
+        from PySide6.QtWidgets import QPushButton, QTextBrowser
 
         from ui_qt.context import AppContext
         from uma_legacy_linker.application import SettingsStore
@@ -2638,8 +2638,6 @@ class QtRuntimeSmokeTests(unittest.TestCase):
             dialog.close()
 
     def test_weight_page_uses_categories_and_typed_controls(self) -> None:
-        from PySide6.QtCore import Qt
-
         from ui_qt.context import AppContext
         from uma_legacy_linker.application import SettingsStore
         from ui_qt.pages_weights import WeightsPage

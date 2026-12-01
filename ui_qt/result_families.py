@@ -23,7 +23,7 @@ from typing import Any
 
 from uma_legacy_linker.output_history import OutputProvenance
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QHBoxLayout,

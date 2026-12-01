@@ -1,3 +1,4 @@
+import sqlite3
 import unittest
 
 from uma_legacy_linker.parent_optimizer import (
@@ -926,13 +927,14 @@ def test_online_parent_search_exports_canonical_pair_results(tmp_path, monkeypat
 
     class SearchResolver(FakeResolver):
         def __init__(self, _master):
-            pass
+            # Empty MDB: the Ace kit lookup finds no card and lowers nothing.
+            self.connection = sqlite3.connect(":memory:")
 
         def ace_details(self, _card_id, _surface, _distance, _style):
             return {"card_id": 100, "card_name": "Ace", **ace()}
 
         def close(self):
-            pass
+            self.connection.close()
 
     monkeypatch.setattr(uma_moe, "OnlineRecordNormalizer", FakeNormalizer)
     monkeypatch.setattr(uma_moe, "AffinityResolver", SearchResolver)

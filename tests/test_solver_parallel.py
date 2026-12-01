@@ -1,4 +1,3 @@
-import json
 import multiprocessing as mp
 import os
 from pathlib import Path
@@ -9,9 +8,8 @@ import pytest
 from tests.solver_fixtures import real_file_fixture
 from tests.solver_process_support import pair_job, nested_search
 from uma_legacy_linker.backend_process import ProcessTaskCancelled
-from uma_legacy_linker.parent_optimizer import optimize_parents
 from uma_legacy_linker.solver_parallel import parallel_pair_rows
-from uma_legacy_linker.solver_runtime import SolverRuntime, solver_scope, current_runtime
+from uma_legacy_linker.solver_runtime import SolverRuntime, solver_scope
 
 
 @pytest.mark.parametrize("failure", ["cancel", "exception", "crash"])

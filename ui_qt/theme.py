@@ -321,8 +321,6 @@ def application_stylesheet(
     radius_panel = _RADIUS["radius-0"]
     compact_height = int(_SIZES["control-h-s"].removesuffix("px"))
     space_1 = _SPACING["space-1"]
-    space_2 = _SPACING["space-2"]
-    space_3 = _SPACING["space-3"]
     return f"""
     * {{
         font-family: {FONT_FAMILY_QSS};

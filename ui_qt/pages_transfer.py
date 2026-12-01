@@ -90,7 +90,7 @@ from ui_qt.provenance import revision_menu_label
 from ui_qt.table_typography import NumericDelegate, enable_tabular_numbers
 from ui_qt.theme import COLORS
 from ui_qt.transfer_roster import (
-    PORTRAIT_RENDER_SIZE, PORTRAIT_SIZE, TRANSFER_TEXT_SCALE,
+    PORTRAIT_RENDER_SIZE, TRANSFER_TEXT_SCALE,
     TransferRosterDelegate, TransferRosterView,
 )
 from ui_qt.transfer_status import transfer_status_color

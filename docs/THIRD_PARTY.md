@@ -34,7 +34,9 @@ third-party material.
 | Domain badges | Project-maintained SVGs | Twelve SVG files | The same twelve SVG files | Project-authored; GPL-3.0-only |
 | Archivo and Martian Mono | UI typefaces from the shared v0.5 design tokens | Source variable TTFs, static instances and OFL notices | The same TTFs and notices | SIL Open Font License 1.1 |
 | Local game images | Selected user-installed Unity textures, decoded on demand | Not vendored | Not pre-bundled; decoded files remain in the user cache | Game rights and terms apply |
-| uma.moe | Remote API and optional imported data | No service code or dataset vendored | No service code or dataset pre-bundled | Service-controlled terms and availability |
+| uma.moe | Remote API, optional imported data, and source of the default White priorities | No service code; derived priority values in `resources/default_skill_priorities.json`; the raw Skill Explorer snapshot is not versioned | Derived priority values only; no raw dataset | Service-controlled terms and availability |
+| GameTora | Card hints and events behind the per-style access estimate | Derived multipliers in `data/skill_access.json`; inputs not versioned | Only through the derived priority values | GameTora's terms |
+| UmaLadder looping sheet | Reference for the four default loop presets | Skill lists in `resources/default_parent_scoring.json` | The same presets | Community resource; credited, not vendored |
 | UmaExtractor / umadump | Separately installed extraction tools | Not vendored | Not bundled | Each project's own licence and warnings |
 | `master.mdb` and game files | User-selected local inputs | Not vendored | Not bundled | Game rights and terms apply |
 
@@ -215,6 +217,44 @@ runtime files must not be mistaken for project-owned data or added to a release 
 - Service: <https://uma.moe/>
 - API documentation: <https://uma.moe/api/docs>
 
+### uma.moe Skill Explorer (default White priorities)
+
+The default White-Spark priorities shipped in
+[`resources/default_skill_priorities.json`](../resources/default_skill_priorities.json), and the
+exact-course skill rules of the CM presets in
+[`resources/default_course_overrides.json`](../resources/default_course_overrides.json), are
+derived from a snapshot of the uma.moe Skill Explorer taken by hand by the maintainer:
+
+- snapshot version `2d31174d59824aa1`, fetched on 2026-11-27 (16:52 UTC);
+- Explorer model `v5b-wide.v5`.
+
+The project computes its own values from it (win rate added × trigger rate, averaged per
+Surface × Distance × Style, then rescaled, corrected and weighted by access) with
+[`scripts/generate_white_priorities.py`](../scripts/generate_white_priorities.py); see
+[`WHITE_PRIORITIES_GENERATOR_SPEC.md`](WHITE_PRIORITIES_GENERATOR_SPEC.md). The snapshot
+metadata is also recorded under the `generator` key of the priorities file.
+
+The raw snapshot (`data/skill_explorer/<date>-<version>.json.gz`) is uma.moe's data. It is
+deliberately kept out of the repository and the release archive, so the generator can only be
+re-run by someone holding a snapshot. Thanks to uma.moe for the Skill Explorer.
+
+### GameTora and community deck guides (access estimate)
+
+[`data/skill_access.json`](../data/skill_access.json) estimates, per running style, how often
+the typical decks of the Grand Masters scenario already hint or give a skill. Card hints and
+events come from [GameTora](https://gametora.com/) support card pages; the typical decks come
+from community deck guides for CM #23 to #26 and LoH #1 and #2. Those inputs stay outside the
+repository; only the derived multipliers are versioned, built by
+[`scripts/build_skill_access.py`](../scripts/build_skill_access.py). The multipliers are not
+shipped as a separate file: they only reach the release through the generated priorities.
+
+### UmaLadder looping sheet
+
+The four default loop projects (Front, Pace, Late, End) of the Transfer Helper follow the
+community looping sheet of UmaLadder. Only the skill lists are reproduced, in
+[`resources/default_parent_scoring.json`](../resources/default_parent_scoring.json). Uma
+Legacy Linker reads no UmaLadder file and does not connect to it.
+
 ### Community inheritance reference
 
 The project has used
@@ -254,7 +294,7 @@ inputs. They are user-created runtime outputs, not datasets shipped by the proje
 
 Umamusume: Pretty Derby, its names, trademarks and game assets belong to Cygames, Inc. and/or
 their respective rights holders. Uma Legacy Linker is not affiliated with or endorsed by Cygames,
-GameTora, uma.moe, UmaExtractor or umadump.
+GameTora, uma.moe, UmaLadder, UmaExtractor or umadump.
 
 ## Release notice controls
 
@@ -275,6 +315,7 @@ required notice. Before each release:
 5. Confirm the SVG inventory still matches `ICON_FILES` and `FIXED_ICON_FILES`; update this file
    whenever a vendored icon is added, replaced or reclassified.
 6. Confirm the archive contains no `master.mdb`, extractor, veteran export, uma.moe response,
+   Skill Explorer snapshot,
    legacy remote-image cache, locally extracted game image or other game asset.
 7. Treat a missing notice, an unknown transitive binary or an unresolved licence as a release
    blocker.

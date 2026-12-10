@@ -122,9 +122,10 @@ class ReleaseConsistencyTests(unittest.TestCase):
 
     def test_tagged_workflow_ref_matches_application_version(self) -> None:
         if os.environ.get("GITHUB_REF_TYPE") == "tag":
-            self.assertEqual(
-                os.environ.get("GITHUB_REF_NAME"),
-                f"v{APP_VERSION}",
+            # Stable tags match exactly; preview tags add "-preview.N".
+            self.assertRegex(
+                os.environ.get("GITHUB_REF_NAME") or "",
+                rf"^v{re.escape(APP_VERSION)}(?:-preview\.\d+)?$",
             )
 
     def test_release_workflow_runs_the_visual_layout_audit(self) -> None:

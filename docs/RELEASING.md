@@ -105,6 +105,12 @@ existing release with `--clobber`, or creates a release with generated notes if
 none exists. Review its title, notes and prerelease state explicitly. Do not move
 an already published tag to silently replace different source code.
 
+A preview uses the same `APP_VERSION` with a `-preview.N` tag (for example
+`v1.10.0-preview.1`). The workflow does not mark releases as prereleases: create
+the GitHub release with `--prerelease` right after pushing the tag, before the
+build reaches its publish step, so `releases/latest` keeps pointing at the last
+stable version.
+
 Download and extract the published ZIP, then check:
 
 ```powershell

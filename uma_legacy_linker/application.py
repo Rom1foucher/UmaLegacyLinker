@@ -67,7 +67,7 @@ from uma_legacy_linker.veteran_identity import (
 
 
 APP_NAME = "Uma Legacy Linker"
-APP_VERSION = "1.9.0"
+APP_VERSION = "1.10.0"
 
 LogCallback = Callable[[str], None]
 ProgressCallback = Callable[[int, str], None]

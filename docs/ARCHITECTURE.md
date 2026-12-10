@@ -1,6 +1,6 @@
 # Architecture
 
-This is the implementation contract for the 1.9.0 tree. [Scoring](SCORING.md)
+This is the implementation contract for the 1.10.0 tree. [Scoring](SCORING.md)
 owns formulas and ranking semantics; [configuration](SCORING_CONFIGURATION.md)
 owns profiles; [releasing](RELEASING.md) owns build and publication commands.
 Paths below are relative to the repository root.

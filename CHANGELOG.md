@@ -2,7 +2,7 @@
 
 This project uses feature-level semantic versioning. Small internal iterations are consolidated into the nearest meaningful release instead of receiving their own public version.
 
-## Unreleased
+## 1.10.0 - White priorities from the Skill Explorer, loop protection and result filters
 
 ### Added
 

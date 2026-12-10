@@ -3,21 +3,21 @@
   "description": "Modern G1 parent scoring with probability-aware aptitude, white-skill and Scenario-Spark inheritance. Parent/final-pair modes evaluate all six visible members in the Ace run. Pink, White/Race and Scenario proc rates combine their type/star base rate with the carrier's individual affinity; GP rates are lower only insofar as GP individual affinity is lower. Generic future-GP mode keeps the simpler direct-factor heuristic; when an opposing parent is supplied, online GP pairs use the exact projected six-member final-pair engine. Distance-S remains the primary pair constraint; target-surface aptitude is scored separately with a configurable B minimum / A preferred policy. Scenario Sparks add expected same-star Blue-equivalent value for their actual stat targets and can lift Blue above 100.",
   "mode_weights": {
     "parent_branch": {
-      "distance_s": 0.22,
-      "surface_aptitude": 0.07,
+      "distance_s": 0.28,
+      "surface_aptitude": 0.05,
       "pink_other": 0.03,
-      "white_skill": 0.47,
+      "white_skill": 0.42,
       "race_scenario": 0.04,
-      "blue": 0.08,
-      "unique": 0.09
+      "blue": 0.13,
+      "unique": 0.05
     },
     "parent_pair": {
-      "distance_s": 0.29,
+      "distance_s": 0.31,
       "surface_aptitude": 0.05,
       "pink_other": 0.02,
-      "white_skill": 0.35,
+      "white_skill": 0.39,
       "race_scenario": 0.04,
-      "blue": 0.2,
+      "blue": 0.14,
       "unique": 0.05
     },
     "future_grandparent": {
@@ -32,37 +32,37 @@
   },
   "blue_stat_weights_by_distance": {
     "sprint": {
-      "Speed": 0.65,
+      "Speed": 0.7,
       "Stamina": 0.05,
       "Power": 1.0,
-      "Guts": 0.35,
-      "Wit": 0.45
+      "Guts": 0.65,
+      "Wit": 0.6
     },
     "mile": {
-      "Speed": 0.65,
-      "Stamina": 0.25,
+      "Speed": 0.5,
+      "Stamina": 0.55,
       "Power": 1.0,
-      "Guts": 0.4,
-      "Wit": 0.5
+      "Guts": 0.55,
+      "Wit": 0.45
     },
     "medium": {
-      "Speed": 0.65,
+      "Speed": 0.3,
       "Stamina": 1.0,
-      "Power": 0.8,
-      "Guts": 0.45,
-      "Wit": 0.5
+      "Power": 0.85,
+      "Guts": 0.4,
+      "Wit": 0.4
     },
     "long": {
-      "Speed": 0.65,
+      "Speed": 0.3,
       "Stamina": 1.0,
       "Power": 0.75,
-      "Guts": 0.45,
-      "Wit": 0.5
+      "Guts": 0.35,
+      "Wit": 0.35
     }
   },
   "blue_star_quality": {
     "1": 0.12,
-    "2": 0.78,
+    "2": 0.6,
     "3": 1.0
   },
   "scenario_inheritance": {
@@ -562,18 +562,16 @@
           "strong_min_total_stars": 3
         }
       ],
-      "build_defining_skill_keys": [
-        "straight_descent"
-      ],
+      "build_defining_skill_keys": [],
       "preserve_local_g1_pair_support": false
     },
     "branch_weights": {
-      "distance_s": 0.29,
+      "distance_s": 0.31,
       "surface_aptitude": 0.05,
       "pink_other": 0.02,
-      "white_skill": 0.35,
+      "white_skill": 0.39,
       "race_scenario": 0.04,
-      "blue": 0.2,
+      "blue": 0.14,
       "unique": 0.05
     },
     "grandparent_weights": {
@@ -711,9 +709,9 @@
     }
   },
   "blue_score_influence_by_distance": {
-    "sprint": 0.45,
-    "mile": 0.65,
-    "medium": 0.9,
+    "sprint": 0.35,
+    "mile": 0.55,
+    "medium": 0.8,
     "long": 1.0
   },
   "blue_neutral_score": 50.0,

@@ -126,7 +126,7 @@ For each evaluated lineage member, the Blue contribution is:
 blue_factor = star_quality(stars) * stat_relevance(stat, distance)
 ```
 
-The shipped star qualities are `0.12`, `0.78`, and `1.00` for 1★, 2★, and 3★. Stat relevance and the final distance influence are profile data.
+The shipped star qualities are `0.12`, `0.60`, and `1.00` for 1★, 2★, and 3★. Stat relevance and the final distance influence are profile data.
 
 ### 4.2 Scenario expected value
 
@@ -544,7 +544,7 @@ Power. Ordinary useful Whites, including Uma Stan, still contribute to score.
 ### 12.2 Same-costume portfolio
 
 A bounded exact set-cover search preserves each competitive role/context for
-**the same Ace**, within `portfolio_regret_tolerance` (2.5 index points by default).
+**the same Ace**, within `portfolio_regret_tolerance` (1.0 index point by default).
 It also retains at least one copy per costume/Unique signature, represented own
 3★ stat Blue and 3★ Distance/Surface Pink specialists, and every lock, memo or
 explicitly supplied protected ID. White Loop project files are not read on
@@ -554,7 +554,7 @@ explicitly supplied protected ID. White Loop project files are not read on
 Local-partner G1 overlap is not a default requirement. The advanced opt-in
 `preserve_local_g1_pair_support` restores the previous behavior. Ordinary White
 coverage and generic multi-White packages cannot impose retention. Only the
-explicit `build_defining_skill_keys` list (default: `straight_descent`) may create
+explicit `build_defining_skill_keys` list (default: empty) may create
 conditional White protection, subject to contextual utility and source quality.
 
 **Loop projects** (`transfer_helper.loop_protection.projects`, see

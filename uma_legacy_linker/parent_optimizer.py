@@ -1372,7 +1372,7 @@ def _blue_score(
     check = checkpoint or _noop_checkpoint
     check()
     stat_weights = (config.get("blue_stat_weights_by_distance") or {}).get(distance) or {}
-    quality_by_stars = config.get("blue_star_quality") or {"1": 0.12, "2": 0.78, "3": 1.0}
+    quality_by_stars = config.get("blue_star_quality") or {"1": 0.12, "2": 0.6, "3": 1.0}
     influence_by_distance = config.get("blue_score_influence_by_distance") or {
         "sprint": 0.45,
         "mile": 0.65,

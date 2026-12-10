@@ -25,13 +25,17 @@ def test_ordinary_white_protection_is_removed_but_score_factors_are_retained():
     heritage = {'skills': {key: {'protection_signals': [{'reason_code': 'rare'}], 'total_stars': 3}
                           for key in ('straightaway_adept', 'all_ive_got', 'straight_descent', 'uma_stan')},
                 'packages': [{'key': 'generic_core', 'protection_rank': 2}]}
-    restricted = restrict_heritage(heritage, {})
+    restricted = restrict_heritage(heritage, {'build_defining_skill_keys': ['straight_descent']})
     assert restricted['skills']['straight_descent']['protection_signals']
     for key in ('straightaway_adept', 'all_ive_got', 'uma_stan'):
         assert not restricted['skills'][key]['protection_signals']
         assert restricted['skills'][key]['total_stars'] == 3
     assert not restricted['packages']
     assert heritage['packages']  # Policy must not mutate upstream data.
+
+    default_restricted = restrict_heritage(heritage, {})
+    for key in ('straightaway_adept', 'all_ive_got', 'straight_descent', 'uma_stan'):
+        assert not default_restricted['skills'][key]['protection_signals']
 
 
 def test_gp_ancestry_cannot_improve_retention_score():
@@ -45,7 +49,7 @@ def test_gp_ancestry_cannot_improve_retention_score():
     assert first['score'] == pytest.approx(second['score'])
     assert first['contributions']['affinity'] == 0
     assert first['contributions']['white_generation'] == 0
-    assert model['config']['mode_weights']['parent_branch']['blue'] == .20
+    assert model['config']['mode_weights']['parent_branch']['blue'] == .14
 
 
 def test_transfer_policy_does_not_change_other_optimizers():

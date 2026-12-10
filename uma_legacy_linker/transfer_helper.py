@@ -888,7 +888,7 @@ def _portfolio_requirements(
             key
             for heritage in heritages.values()
             for key, skill in (heritage.get("skills") or {}).items()
-            if key in set(spark_protection_config.get("build_defining_skill_keys", ["straight_descent"]))
+            if key in set(spark_protection_config.get("build_defining_skill_keys", ()))
             and (skill.get("protection_signals")
             or (
                 int(skill.get("direct_white_max_stars") or 0)
@@ -1422,7 +1422,7 @@ def _strict_retained_replacement(
         )
         direct_assets_preserved = True
         for skill_key, candidate_skill in candidate_skills.items():
-            if skill_key not in set(spark_protection_config.get("build_defining_skill_keys", ["straight_descent"])):
+            if skill_key not in set(spark_protection_config.get("build_defining_skill_keys", ())):
                 continue
             if not (
                 int(candidate_skill.get("direct_white_max_stars") or 0)

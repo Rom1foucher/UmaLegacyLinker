@@ -82,15 +82,17 @@ class ScoringConfigTests(unittest.TestCase):
         self.assertEqual(
             config["mode_weights"]["parent_pair"],
             {
-                "distance_s": 0.29,
+                "distance_s": 0.31,
                 "surface_aptitude": 0.05,
                 "pink_other": 0.02,
-                "white_skill": 0.35,
+                "white_skill": 0.39,
                 "race_scenario": 0.04,
-                "blue": 0.20,
+                "blue": 0.14,
                 "unique": 0.05,
             },
         )
+        self.assertAlmostEqual(sum(config["mode_weights"]["parent_branch"].values()), 1.0)
+        self.assertAlmostEqual(sum(config["transfer_helper"]["branch_weights"].values()), 1.0)
 
     def test_minimal_overrides_round_trip(self) -> None:
         default = read_json_object(DEFAULT_SCORING)

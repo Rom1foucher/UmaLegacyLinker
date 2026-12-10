@@ -9,8 +9,8 @@ def transfer_scoring_config(source: dict[str, Any]) -> dict[str, Any]:
     # Explicit transfer weights; never infer a local pair composition.
     modes = config.setdefault('mode_weights', {})
     modes['parent_branch'] = dict(helper.get('branch_weights') or {
-        'distance_s': .29, 'surface_aptitude': .05, 'pink_other': .02,
-        'white_skill': .35, 'race_scenario': .04, 'blue': .20, 'unique': .05,
+        'distance_s': .31, 'surface_aptitude': .05, 'pink_other': .02,
+        'white_skill': .39, 'race_scenario': .04, 'blue': .14, 'unique': .05,
     })
     modes['future_grandparent'] = dict(helper.get('grandparent_weights') or {
         'g1_potential': .17, 'blue': .25, 'pink': .35, 'white_skill': .20,
@@ -25,7 +25,7 @@ def transfer_scoring_config(source: dict[str, Any]) -> dict[str, Any]:
 def restrict_heritage(heritage: dict[str, Any], policy: dict[str, Any]) -> dict[str, Any]:
     """Keep ordinary Whites in score/diagnostics, not in hard coverage guards."""
     result = deepcopy(heritage)
-    critical = set(policy.get('build_defining_skill_keys', ['straight_descent']))
+    critical = set(policy.get('build_defining_skill_keys', ()))
     for key, skill in result.get('skills', {}).items():
         if key not in critical:
             skill['protection_signals'] = []

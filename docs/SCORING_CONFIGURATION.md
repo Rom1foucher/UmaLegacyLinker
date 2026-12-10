@@ -1,6 +1,6 @@
 # Scoring configuration and generated weight artifacts
 
-Implementation: the 1.9.0 source tree. Paths are relative to the repository root.
+Implementation: the current source tree. Paths are relative to the repository root.
 
 This document defines UmaLegacyLinker's scoring configuration layers and the generated files that connect them to the ranking engines. Formulas, ranking order and model assumptions belong in [`SCORING.md`](SCORING.md).
 
@@ -11,7 +11,8 @@ This document defines UmaLegacyLinker's scoring configuration layers and the gen
 | Structural defaults | `resources/default_parent_scoring.json` | Component weights, curves, thresholds, retrieval policy, future-GP heuristics and Transfer Helper policy. |
 | Structural user override | `parent_scoring_overrides.json` | Minimal recursive differences from structural defaults. |
 | White priority defaults | `resources/default_skill_priorities.json` | Strategic value of each White Skill Spark by Surface, Distance and Style. |
-| White priority override | Selected JSON, commonly `skill_priorities_custom.json` | Complete or partial override merged over bundled White priorities. |
+| White priority override | Selected JSON (e.g. partial override file) | Complete or partial override merged over bundled White priorities. |
+| Per-search White adjustments | Persisted Search bar (`+ White skills`, 5 modes) | Search-only adjustments (`Ignore`, `Reduce`, `Boost`, `Priority`, `Build-defining`) applied after CM presets and Ace-kit modulation; ignored by Transfer Helper. |
 | Course presets | `resources/default_course_overrides.json` or a selected replacement | Static race metadata and optional per-skill exact-course adjustments. |
 
 Generated files under `output/` are execution artifacts. Regenerate them from these inputs rather than editing them as permanent configuration.
@@ -46,7 +47,7 @@ The bundled JSON is the source of truth for the current structural schema and ex
 
 White overrides are merged directly with `resources/default_skill_priorities.json`; there is no migration layer. The resulting complete profile is validated and written to `active_skill_priorities.json`.
 
-The desktop can create `skill_priorities_custom.json` as a full editable copy, but any selected JSON may be partial. For an existing `catalog_key`, omitted fields remain inherited from the bundled profile.
+Day-to-day per-skill tuning belongs in Search's **`+ White skills`** bar (which applies only to lineage Search after CM presets and Ace-kit modulation, leaving Transfer Helper isolated). In **Weights**, the custom White priorities JSON selector lives inside the collapsed expert section; when a full copy, deprecated custom file or missing path is active, Weights displays a visible warning banner with a one-click action to revert to the bundled priorities. Any selected JSON should be partial: for an existing `catalog_key`, omitted fields remain inherited from the bundled profile.
 
 ## 3. White priority schema
 

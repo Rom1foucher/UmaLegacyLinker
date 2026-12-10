@@ -54,13 +54,24 @@ Tous les critères actifs doivent passer (ET).
 
 ### Interface
 
-Une ligne au-dessus de chaque table : bouton « ＋ Filtrer », un chip par
-critère actif (clic = retirer), compteur « X affichés sur N », « Tout
-effacer ». Le bouton ouvre une petite fenêtre à deux onglets (Spark,
-Costume). Les listes ne proposent que les Sparks et costumes présents dans
-les résultats chargés, et la fenêtre affiche en direct combien de lignes
-resteraient. Les filtres sont mémorisés par famille et réappliqués aux
-résultats suivants ou rechargés depuis l'historique.
+Une barre compacte au-dessus de chaque table : bouton dépliable « Filtres »,
+split chips colorés par catégorie pour chaque critère actif (clic sur le label =
+ouvrir le panneau pour ajuster, clic sur `×` = retirer immédiatement), compteur
+« X affichés sur N », « Tout effacer ».
+
+Déplier le panneau ouvre un panneau multi-critères en grille 2×2 inspiré
+d’uma.moe dont chaque modification s’applique en direct sur la table :
+
+- **Blue Sparks** et **Pink Sparks** : pills cliquables en 1 clic (grisées si
+  absentes des résultats chargés), puis stepper `≥ N★`, raccourcis `3★/6★/9★`
+  et sélecteur de portée (`Lignée` / `Branche` / `Copie`) ;
+- **White / Race / Unique** : filtre rapide par catégorie (`Tous`, `White`,
+  `Race`, `Unique`) + recherche des Sparks présentes dans les résultats chargés ;
+- **Costumes** : recherche + ajout en `+ Inclure` / `− Exclure`, bascule
+  `Inclus`/`Exclu`, emplacement et origine (pour uma.moe).
+
+Les filtres sont mémorisés par famille et réappliqués aux résultats suivants ou
+rechargés depuis l’historique.
 
 ## 2. Skills build defining
 

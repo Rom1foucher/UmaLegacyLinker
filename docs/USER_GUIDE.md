@@ -37,6 +37,19 @@ Shared retrieval constraints and per-mode pairing options live in the context ra
 Configure the uma.moe API URL and optional key under **Settings**. Previously
 saved remote JSON can be ranked offline through the import action.
 
+Use **`+ White skills`** above the result tabs to fine-tune individual White
+skills for lineage searches across five modes (**Ignore**, **Reduce**,
+**Boost**, **Priority**, **Build-defining**). These adjustments persist across
+sessions, apply after CM presets and the Ace's own skill kit, support one-click
+re-ranking (reusing cached uma.moe pools when available), and never affect
+Transfer Helper.
+
+Use **`Filters`** above each result table to narrow already loaded rows live by
+Blue Sparks, Pink Sparks (with quick star presets), White/Race/Unique Sparks or
+Costumes (include/exclude, position and local/remote origin). Filters read the
+Sparks stored on each row without recomputing scores and persist per result
+family.
+
 Retrieval is capped at 2,000 candidates per search. Parent discovery combines
 aptitude and broad/White cohorts before scoring; constraints and pool limits
 still determine which candidates are considered. Verify a remote Friend ID's
@@ -79,8 +92,11 @@ and are not eligible. Check current racing use and the effort to refarm before
 acting on any recommendation. Upcoming CMs use Global MDB dates; unknown dates
 remain explicit and permanent roles stay in scope.
 
-The Weights page edits overrides over bundled defaults. **Save profile** persists
-and activates the draft. Structural weights and White priorities are separate.
+The Weights page edits overrides over bundled defaults and per-style
+**Build-defining** flags. **Save profile** persists and activates the draft.
+Structural weights and White priorities are separate: day-to-day White skill
+tuning lives in Search's **`+ White skills`** bar, while custom White priority
+JSON overrides sit under Weights' collapsed expert section.
 For unexpected results, inspect the run's `active_parent_scoring.json` and
 `active_skill_priorities.json` before editing generated weight files. See
 [Configuration](SCORING_CONFIGURATION.md) for merge rules and diagnostic outputs.

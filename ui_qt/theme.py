@@ -405,11 +405,63 @@ def application_stylesheet(
     QLabel#lineageRoleAxes {{ color: {c['text']}; font-size: {css_point_size('body')}; font-weight: 650; padding: 2px 4px; }}
     QLabel#lineageContext {{ background: {c['surface_hover']}; padding: 6px 10px; }}
     QLabel#lineageContextChip {{ color: {c['muted']}; background: {c['surface']}; border: 1px solid {c['line']}; border-radius: 9px; padding: 3px 8px; }}
-    QToolButton#resultFilterChip {{ color: {c['text']}; background: {c['surface_alt']}; border: 1px solid {c['blue']}; border-radius: 10px; padding: 2px 9px; font-weight: 650; }}
-    QToolButton#resultFilterChip:hover {{ background: {c['surface_hover']}; border-color: {c['text']}; }}
-    QToolButton#resultFilterChip[exclude="true"] {{ border-style: dashed; }}
+    QPushButton#resultFilterToggle {{ padding: 4px 10px; }}
+    QPushButton#resultFilterToggle[active="true"] {{ background: {c['selection']}; border-color: {c['accent']}; font-weight: 700; }}
+    QFrame#resultFilterChip {{ background: {c['surface_alt']}; border: 1px solid {c['border']}; border-radius: 10px; }}
+    QFrame#resultFilterChip[sparkType="blue_stat"] {{ border-color: {c['blue']}; }}
+    QFrame#resultFilterChip[sparkType="red_aptitude"] {{ border-color: {c['pink']}; }}
+    QFrame#resultFilterChip[sparkType="unique"] {{ border-color: {c['green']}; }}
+    QFrame#resultFilterChip[sparkType="white_skill"], QFrame#resultFilterChip[sparkType="white_race"] {{ border-color: {c['border']}; }}
+    QFrame#resultFilterChip[sparkType="costume"] {{ border-color: {c['accent']}; }}
+    QFrame#resultFilterChip[exclude="true"] {{ border: 1px dashed {c['danger']}; }}
+    QToolButton#resultFilterChipMain {{ color: {c['text']}; background: transparent; border: 0; padding: 2px 4px 2px 8px; font-weight: 650; }}
+    QToolButton#resultFilterChipMain:hover {{ color: {c['text']}; background: {c['surface_hover']}; }}
+    QToolButton#resultFilterChipClose {{ color: {c['muted']}; background: transparent; border: 0; padding: 2px 7px 2px 3px; font-weight: 700; }}
+    QToolButton#resultFilterChipClose:hover {{ color: {c['text']}; background: {c['surface_hover']}; }}
+    QFrame#resultFilterPanel {{ background: {c['raised']}; border: 1px solid {c['border']}; border-radius: {radius_panel}; }}
+    QFrame#resultFilterSection {{ background: {c['surface']}; border: 1px solid {c['line']}; border-left: 3px solid {c['border']}; border-radius: {radius_panel}; }}
+    QFrame#resultFilterSection[sparkType="blue_stat"] {{ border-left-color: {c['blue']}; }}
+    QFrame#resultFilterSection[sparkType="red_aptitude"] {{ border-left-color: {c['pink']}; }}
+    QFrame#resultFilterSection[sparkType="white_skill"] {{ border-left-color: {c['text']}; }}
+    QFrame#resultFilterSection[sparkType="costume"] {{ border-left-color: {c['accent']}; }}
+    QLabel#resultFilterSectionTitle {{ font-size: {css_point_size('micro')}; font-weight: 750; letter-spacing: 0.04em; color: {c['text']}; }}
+    QLabel#resultFilterSectionTitle[sparkType="blue_stat"] {{ color: {c['blue']}; }}
+    QLabel#resultFilterSectionTitle[sparkType="red_aptitude"] {{ color: {c['pink']}; }}
+    QToolButton#filterSparkPill {{ color: {c['text']}; background: {c['raised']}; border: 1px solid {c['border']}; border-radius: {radius_control}; padding: 3px 9px; font-weight: 600; }}
+    QToolButton#filterSparkPill:hover:!disabled {{ background: {c['surface_hover']}; border-color: {c['text']}; }}
+    QToolButton#filterSparkPill[sparkType="blue_stat"]:checked {{ background: {_mix(c['blue'], c['raised'], 0.22)}; border: 2px solid {c['blue']}; font-weight: 700; }}
+    QToolButton#filterSparkPill[sparkType="red_aptitude"]:checked {{ background: {_mix(c['pink'], c['raised'], 0.22)}; border: 2px solid {c['pink']}; font-weight: 700; }}
+    QToolButton#filterSparkPill:disabled {{ color: {c['subtle']}; background: {c['surface']}; border-color: {c['line']}; }}
+    QFrame#resultFilterActiveRow {{ background: {c['raised']}; border: 1px solid {c['line']}; border-radius: {radius_control}; }}
+    QFrame#resultFilterActiveRow[sparkType="blue_stat"] {{ border-left: 3px solid {c['blue']}; }}
+    QFrame#resultFilterActiveRow[sparkType="red_aptitude"] {{ border-left: 3px solid {c['pink']}; }}
+    QFrame#resultFilterActiveRow[sparkType="unique"] {{ border-left: 3px solid {c['green']}; }}
+    QFrame#resultFilterActiveRow[sparkType="costume"] {{ border-left: 3px solid {c['accent']}; }}
+    QFrame#resultFilterActiveRow[sparkType="costume"][exclude="true"] {{ border-left: 3px solid {c['danger']}; }}
+    QLabel#filterRowName {{ color: {c['text']}; font-weight: 650; }}
+    QLabel#filterTypeBadge {{ font-size: {css_point_size('micro')}; font-weight: 700; padding: 1px 6px; border: 1px solid {c['border']}; border-radius: {radius_control}; background: {c['surface']}; color: {c['text']}; }}
+    QLabel#filterTypeBadge[sparkType="unique"] {{ border-color: {c['green']}; color: {c['green']}; }}
+    QToolButton#filterStarPreset {{ color: {c['muted']}; background: {c['surface']}; border: 1px solid {c['line']}; border-radius: {radius_control}; padding: 2px 6px; font-weight: 650; }}
+    QToolButton#filterStarPreset:hover:!disabled {{ color: {c['text']}; border-color: {c['border']}; }}
+    QToolButton#filterStarPreset:checked {{ color: {c['on_accent']}; background: {c['accent']}; border-color: {c['accent']}; }}
+    QToolButton#filterStarPreset:disabled {{ color: {c['subtle']}; border-color: {c['line']}; }}
+    QToolButton#filterCostumeMode {{ color: {c['on_accent']}; background: {c['accent']}; border: 1px solid {c['accent']}; border-radius: {radius_control}; padding: 2px 8px; font-weight: 700; }}
+    QToolButton#filterCostumeMode[exclude="true"] {{ color: {c['on_danger']}; background: {c['danger']}; border-color: {c['danger']}; }}
+    QToolButton#resultFilterRowRemove {{ color: {c['muted']}; background: transparent; border: 0; padding: 2px 6px; font-weight: 700; }}
+    QToolButton#resultFilterRowRemove:hover {{ color: {c['text']}; background: {c['surface_hover']}; }}
+    QFrame#searchSkillChip {{ background: {c['surface_alt']}; border: 1px solid {c['border']}; border-radius: 10px; }}
+    QFrame#searchSkillChip[mode="build_defining"] {{ background: {c['selection']}; border: 1px solid {c['accent']}; }}
+    QFrame#searchSkillChip[mode="priority"] {{ border: 2px solid {c['success']}; }}
+    QFrame#searchSkillChip[mode="boost"] {{ border: 1px solid {c['success']}; }}
+    QFrame#searchSkillChip[mode="reduce"] {{ border: 1px dashed {c['warning']}; }}
+    QFrame#searchSkillChip[mode="ignore"] {{ border: 1px dashed {c['danger']}; }}
+    QToolButton#searchSkillChipMain {{ color: {c['text']}; background: transparent; border: 0; padding: 2px 4px 2px 8px; font-weight: 650; }}
+    QToolButton#searchSkillChipMain:hover {{ color: {c['text']}; background: {c['surface_hover']}; }}
+    QToolButton#searchSkillChipClose {{ color: {c['muted']}; background: transparent; border: 0; padding: 2px 7px 2px 3px; font-weight: 700; }}
+    QToolButton#searchSkillChipClose:hover {{ color: {c['text']}; background: {c['surface_hover']}; }}
     QLabel#resultFilterCount {{ color: {c['muted']}; font-weight: 650; padding: 0 4px; }}
     QLabel#resultFilterCount[narrowed="true"] {{ color: {c['blue']}; }}
+    QLabel#resultFilterCount[empty="true"] {{ color: {c['danger']}; }}
     QCheckBox#lineageDetailsToggle {{ color: {c['muted']}; spacing: 6px; padding: 2px 4px; }}
     QCheckBox#lineageDetailsToggle::indicator {{ width: 14px; height: 14px; border: 1px solid {c['border']}; background: {c['surface']}; }}
     QCheckBox#lineageDetailsToggle::indicator:checked {{ background: {c['blue']}; border-color: {c['blue']}; }}

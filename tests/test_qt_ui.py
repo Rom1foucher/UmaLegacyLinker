@@ -274,7 +274,7 @@ class QtUiCoreTests(unittest.TestCase):
         shares = relative_group_shares(config, path)
         self.assertEqual(len(paths), 7)
         self.assertAlmostEqual(sum(share for _path, share in shares), 1.0)
-        self.assertAlmostEqual(dict(shares)[path], 0.29)
+        self.assertAlmostEqual(dict(shares)[path], 0.31)
 
         original_values = {item: config[item[0]][item[1]][item[2]] for item in paths}
         preview = relative_group_shares_with_value(config, path, 0.40)
@@ -1404,6 +1404,142 @@ class QtUiCoreTests(unittest.TestCase):
                             f"translation: {english[:80]}"
                         )
         self.assertEqual(missing, [], "Missing Qt translations:\n" + "\n".join(missing))
+
+    def test_online_retrieval_section_has_no_widget_overlap(self) -> None:
+        from ui_qt.context import AppContext
+        from ui_qt.layout_audit import _dispose_widget
+        from ui_qt.online_options import OnlineRetrievalSection
+
+        app = QApplication.instance() or QApplication([])
+        with tempfile.TemporaryDirectory() as temp_dir:
+            context = AppContext(SettingsStore(Path(temp_dir) / "config.json"))
+            section = OnlineRetrievalSection(context)
+            section.toggle.setChecked(True)
+            section.resize(290, 660)
+            section.show()
+            app.processEvents()
+            self.assertFalse(
+                section.pink_label.geometry().intersects(section.pink_spin.geometry())
+            )
+            self.assertFalse(
+                section.lineage_blue_combo.geometry().intersects(
+                    section.lineage_blue_stars.geometry()
+                )
+            )
+            self.assertFalse(
+                section.lineage_pink_combo.geometry().intersects(
+                    section.lineage_pink_stars.geometry()
+                )
+            )
+            _dispose_widget(section, app)
+
+    def test_gp_target_parent_aptitudes_render_in_inspector_and_html(self) -> None:
+        from PySide6.QtWidgets import QFrame
+        from ui_qt.context import AppContext
+        from ui_qt.layout_audit import _dispose_widget
+        from ui_qt.result_inspector import ResultInspector
+        from uma_legacy_linker.parent_optimizer import compute_parent_training_aptitudes
+
+        app = QApplication.instance() or QApplication([])
+        target_parent = {
+            "training_aptitudes": {
+                "surface": {"turf": {"base_rank": 7}, "dirt": {"base_rank": 1}},
+                "distance": {
+                    "sprint": {"base_rank": 5},
+                    "mile": {"base_rank": 7},
+                    "medium": {"base_rank": 7},
+                    "long": {"base_rank": 6},
+                },
+                "style": {
+                    "front_runner": {"base_rank": 6},
+                    "pace_chaser": {"base_rank": 7},
+                    "late_surger": {"base_rank": 5},
+                    "end_closer": {"base_rank": 3},
+                },
+            }
+        }
+        gp1 = {
+            "card_id": 100101,
+            "card_name": "GP1",
+            "factors": {"by_type": {"red_aptitude": [{"name": "Long", "stars": 2}]}},
+            "when_used_as_parent": {"grandparent_1": None, "grandparent_2": None},
+        }
+        gp2 = {
+            "card_id": 100201,
+            "card_name": "GP2",
+            "factors": {
+                "by_type": {"red_aptitude": [{"name": "Front Runner", "stars": 1}]}
+            },
+            "when_used_as_parent": {"grandparent_1": None, "grandparent_2": None},
+        }
+        aptitudes = compute_parent_training_aptitudes(target_parent, (gp1, gp2))
+        row = {
+            "score": 66.5,
+            "fixed_grandparent": {"card_id": 100101, "card_name": "GP1"},
+            "candidate": {
+                "card_id": 100201,
+                "card_name": "GP2",
+                "online": {"friend_code": "123", "trainer_name": "Trainer"},
+            },
+            "final_parent_affinity": {
+                "base": 80,
+                "planned_g1_bonus": 18,
+                "potential_total": 98,
+                "common_g1_count": 3,
+                "independent_training_aptitudes": aptitudes,
+            },
+            "parent_training_aptitudes": aptitudes,
+            "race_affinity_plan": {},
+            "components": {"blue": 50.0, "pink": 60.0, "white_skill": 70.0},
+            "score_breakdown": {"components": {}},
+        }
+        profile = {"surface": "turf", "distance": "medium", "style": "front_runner"}
+        rendered = online_detail_html(row, "grandparent", "en", profile)
+        self.assertIn("Target parent aptitudes — Pink roll", rendered)
+        self.assertIn("Front Runner", rendered)
+        self.assertIn("Ace target", rendered)
+        self.assertIn("Raised to A", rendered)
+        self.assertIn("16.7%", rendered)
+        self.assertIn("6 A aptitudes · 16.7% per Pink", rendered)
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            context = AppContext(SettingsStore(Path(temp_dir) / "config.json"))
+            inspector = ResultInspector(
+                context,
+                lambda: row,
+                lambda: "online_grandparent",
+                lambda: profile,
+            )
+            inspector.resize(390, 800)
+            inspector.setHtml(rendered)
+            inspector.show()
+            app.processEvents()
+            table = inspector.findChild(QFrame, "parentAptitudeTable")
+            self.assertIsNotNone(table)
+            _dispose_widget(inspector, app)
+
+        # Legacy payload lacking style still renders surface & distance gracefully.
+        legacy_row = {
+            "score": 55.0,
+            "affinity_raw": 24,
+            "g1_count": 4,
+            "card_id": 100101,
+            "card_name": "Legacy GP",
+            "final_parent_affinity": {
+                "independent_training_aptitudes": {
+                    "surface": {
+                        "turf": {"base_rank": 7, "initial_rank": 7, "base_rank_label": "A", "initial_rank_label": "A"}
+                    },
+                    "distance": {
+                        "long": {"base_rank": 6, "initial_rank": 7, "base_rank_label": "B", "initial_rank_label": "A", "inherited_stars": 3}
+                    },
+                }
+            },
+        }
+        future_html = result_detail_html(legacy_row, "future", "fr", profile)
+        self.assertIn("Aptitudes du parent à entraîner", future_html)
+        self.assertIn("50.0%", future_html)
+        self.assertIn("Passée A", future_html)
 
 
 if __name__ == "__main__":

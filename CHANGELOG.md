@@ -6,13 +6,21 @@ This project uses feature-level semantic versioning. Small internal iterations a
 
 ### Added
 
-- Add a filter bar to every result table (pairs, branches, future GPs, uma.moe
-  parents and GPs): "+ Filter" opens a Spark/Costume dialog with a live count of
-  the rows kept, active criteria show as removable chips and a "shown of total"
-  counter appears while filtering. Filters read the Sparks and costumes already
-  stored in each ranked row, so they never recompute scores; Spark minimums
-  count over the whole lineage, one branch or one copy, and costumes can be
-  required or excluded. Filters are remembered per result family.
+- Add an inline collapsible uma.moe-inspired `Filters` panel directly above
+  every result table (pairs, branches, future GPs, uma.moe parents and GPs):
+  live 2×2 grid for Blue Sparks, Pink Sparks (with quick `3★/6★/9★` presets),
+  White/Race/Unique Sparks (category filter + search) and Costumes (include or
+  exclude, position, local/remote origin). Active criteria show as
+  colour-coded split chips (click label to open and adjust, click `×` to
+  remove) alongside a "shown of total" counter, reading the Sparks and
+  costumes already stored in each ranked row without recomputing scores and
+  persisting per result family.
+- Add a persisted `+ White skills` bar and modal editor above the Search result
+  tabs for quick per-search fine-tuning across five modes (`Ignore`, `Reduce`,
+  `Boost`, `Priority`, `Build-defining`). Adjustments apply after CM presets
+  and Ace-kit modulation across local searches, uma.moe auto-UQL queries and
+  remote reranking (reusing cached remote pools on disk), while remaining
+  strictly isolated from Transfer Helper.
 - Let White skills be flagged as build defining per running style (e.g.
   Groundwork for Front) from a new Weights section. A flagged skill is valued
   by its expected procs instead of the concave probability curve and stays out
@@ -27,6 +35,19 @@ This project uses feature-level semantic versioning. Small internal iterations a
 
 ### Changed
 
+- Rebalance `resources/default_parent_scoring.json` for Grand Masters: lower
+  the overall Blue share in favour of Distance S and White skills in
+  `parent_pair` / `transfer_helper.branch_weights` (`distance_s` 0.31,
+  `white_skill` 0.39, `blue` 0.14) and align `parent_branch` (`distance_s`
+  0.28, `white_skill` 0.42, `blue` 0.13, `unique` 0.05); adjust `blue_star_quality`
+  2★ from 0.78 to 0.60, tune per-distance Blue stat weights and distance
+  influences for Sprint/Mile/Medium/Long, and clear the legacy
+  `straight_descent` entry from `transfer_helper.spark_protection.build_defining_skill_keys`.
+- Clean up the Weights page custom White priorities workflow: remove the
+  full-copy generator button, keep the custom JSON override selector inside
+  the collapsed expert section, and surface a visible warning banner with a
+  one-click reset to bundled priorities when a full copy, deprecated custom
+  file or missing path is active.
 - Regenerate the default White priorities and the CM presets' exact-course
   skill rules from a uma.moe Skill Explorer snapshot (2026-11-27) with
   `scripts/generate_white_priorities.py`: per Surface × Distance × Style
@@ -122,6 +143,12 @@ This project uses feature-level semantic versioning. Small internal iterations a
   assuming matching group IDs. Racing Spirit Sparks no longer borrow the
   neighbouring skill's conditions, and Ignited Spirit "+" and Eyes on the Goal
   Sparks now receive their configured White priority instead of zero.
+- Prevent `"+"` White Spark variants (e.g. `Racing Spirit: Stamina +`) from
+  colliding with their base Spark key across Transfer Helper scope selection,
+  heritage diagnostics, white-generation scoring (`_white_generation_support_score`
+  and `white_generation_carrier_count`), `skill_weights_template.json`
+  generation and loop-project autocomplete, while keeping their Ace
+  skill-hint probability contribution intact.
 
 ## 1.9.0 - Desktop hardening and faster lineage searches
 

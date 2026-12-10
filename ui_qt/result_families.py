@@ -112,6 +112,7 @@ class ResultFamilyView(QWidget):
         # for a result read from disk: its inputs are unknown, and claiming
         # freshness would be a guess.
         self.fingerprint = ""
+        self.retrieval_fingerprint = ""
         self.provenance: OutputProvenance | None = None
 
         layout = QVBoxLayout(self)
@@ -140,12 +141,14 @@ class ResultFamilyView(QWidget):
         kind: str,
         profile: dict[str, Any] | None,
         fingerprint: str = "",
+        retrieval_fingerprint: str = "",
         provenance: OutputProvenance | None = None,
     ) -> None:
         self.state = STATE_LOADED if loaded else STATE_READY
         self.result_kind = kind
         self.profile = dict(profile or {})
         self.fingerprint = "" if loaded else fingerprint
+        self.retrieval_fingerprint = "" if loaded else retrieval_fingerprint
         self.provenance = provenance
         self.stack.setCurrentWidget(self.pane)
 

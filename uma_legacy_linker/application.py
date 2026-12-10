@@ -278,6 +278,9 @@ class OptimizationRequest:
     use_custom_scoring: bool = False
     skill_priorities_path: Path | None = None
     search_kind: str = "all"
+    skill_adjustments: tuple[tuple[str, str], ...] = ()
+    boosted_skills: tuple[str, ...] = ()
+    reduced_skills: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -342,6 +345,9 @@ class OnlineSearchRequest:
     local_pair_mode: bool = False
     lineage_blue_filter: tuple[str, int] | None = None
     lineage_pink_filter: tuple[str, int] | None = None
+    skill_adjustments: tuple[tuple[str, str], ...] = ()
+    boosted_skills: tuple[str, ...] = ()
+    reduced_skills: tuple[str, ...] = ()
     deferred_options: dict[str, Any] | None = None
 
 
@@ -539,6 +545,9 @@ def run_optimization(
         scoring_config_path=scoring_config,
         top_n=request.top_n,
         search_kind=request.search_kind,
+        skill_adjustments=request.skill_adjustments,
+        boosted_skills=request.boosted_skills,
+        reduced_skills=request.reduced_skills,
         logger=logger,
         checkpoint=checkpoint,
     )
@@ -878,6 +887,9 @@ def run_online_search(
             checkpoint=checkpoint,
             lineage_blue_filter=request.lineage_blue_filter,
             lineage_pink_filter=request.lineage_pink_filter,
+            skill_adjustments=request.skill_adjustments,
+            boosted_skills=request.boosted_skills,
+            reduced_skills=request.reduced_skills,
             logger=logger,
         )
         progress(100, "Paires de GP locales classées.")
@@ -924,6 +936,9 @@ def run_online_search(
         search_mode=request.search_mode,
         opposing_parent=opposing_context,
         fixed_local_parent=fixed_local_context,
+        skill_adjustments=request.skill_adjustments,
+        boosted_skills=request.boosted_skills,
+        reduced_skills=request.reduced_skills,
     )
     search_filters = dict(generated_meta.get("search_filters") or {})
     lineage_api_filters, lineage_api_diagnostics = build_lineage_factor_api_filters(
@@ -1051,6 +1066,12 @@ def run_online_search(
         operation["generated_uql_metadata"] = generated_meta
         operation["effective_uql"] = effective_uql
         write_json_with_history(output / "uma_moe_api_response.json", raw_payload)
+        mode_cache = (
+            "uma_moe_parent_api_response.json"
+            if request.search_mode == "parent"
+            else "uma_moe_gp_api_response.json"
+        )
+        write_json_with_history(output / mode_cache, raw_payload)
 
     progress(72, "Calcul des meilleures paires — toutes les paires compatibles…")
     common: dict[str, Any] = {
@@ -1071,6 +1092,9 @@ def run_online_search(
         "effective_uql": effective_uql,
         "lineage_blue_filter": request.lineage_blue_filter,
         "lineage_pink_filter": request.lineage_pink_filter,
+        "skill_adjustments": request.skill_adjustments,
+        "boosted_skills": request.boosted_skills,
+        "reduced_skills": request.reduced_skills,
         "logger": logger,
     }
     if request.search_mode == "parent":

@@ -27,6 +27,10 @@ from uma_legacy_linker.output_history import (
     written_output_provenance,
 )
 from uma_legacy_linker.paths import resource_base_dir
+from uma_legacy_linker.search_skill_adjustments import (
+    config_with_search_skill_adjustments,
+    search_skill_adjustments_weight_lookup,
+)
 from uma_legacy_linker.skill_catalog import white_skills_by_catalog_key
 
 from uma_legacy_linker.g1_race_planning import (
@@ -3277,6 +3281,9 @@ def optimize_parents(
     scoring_config_path: str | Path | None = None,
     top_n: int = 30,
     search_kind: str = "all",
+    skill_adjustments: Mapping[str, str] | Iterable[tuple[str, str]] | None = None,
+    boosted_skills: Iterable[str] | None = None,
+    reduced_skills: Iterable[str] | None = None,
     logger: Callable[[str], None] | None = None,
     checkpoint: Callable[[], None] | None = None,
 ) -> OptimizerResult:
@@ -3322,7 +3329,9 @@ def optimize_parents(
     weights_payload = _read_json(weights_path)
     race_catalog = _read_json(race_catalog_path)
     skill_catalog = _read_json(skill_catalog_path_resolved)
-    config = _read_json(config_path)
+    config = config_with_search_skill_adjustments(
+        _read_json(config_path), skill_adjustments, reduced_skills=reduced_skills
+    )
     course_payload = _read_json(course_path) if course_path and course_path.is_file() else None
     veterans = list(linked_payload.get("veterans") or [])
     if not veterans:
@@ -3388,6 +3397,12 @@ def optimize_parents(
         )
         weight_lookup, ace_kit_diagnostics = ace_kit_weight_lookup(
             weight_lookup, ace_kit_white_skills(resolver.connection, int(ace_card_id), skill_catalog), config
+        )
+        weight_lookup, search_skill_diagnostics = search_skill_adjustments_weight_lookup(
+            weight_lookup,
+            skill_adjustments,
+            boosted_skills=boosted_skills,
+            reduced_skills=reduced_skills,
         )
         race_skills = _race_skill_map(race_catalog)
         valid_veterans = [
@@ -3743,6 +3758,7 @@ def optimize_parents(
                 "course_conditions": {key: sorted(values) for key, values in normalized_conditions.items()},
                 "course_condition_weight_diagnostics": condition_diagnostics,
                 "ace_kit_weight_modulation": ace_kit_diagnostics,
+                "search_skill_adjustments": search_skill_diagnostics,
                 "active_green_floor": active_green_floor,
                 "course_green_floors": green_floors,
                 "course_green_modes": green_modes,

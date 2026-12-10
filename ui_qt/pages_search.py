@@ -107,6 +107,7 @@ from ui_qt.result_families import (
 )
 from ui_qt.result_cache import OutputCache, busy_cursor
 from ui_qt.result_panes import OnlineResultsPane, ResultPane
+from ui_qt.search_skill_bar import SearchSkillAdjustmentsBar, load_white_skill_catalog
 from ui_qt.view_state import bind_collapsible_state
 from ui_qt.presentation import online_detail_html, profile_summary, result_detail_html
 from ui_qt.provenance import (
@@ -351,6 +352,10 @@ class SearchPage(QWidget):
         status.addWidget(self.online_badge)
         main_layout.addLayout(status)
 
+        self.skill_bar = SearchSkillAdjustmentsBar(context)
+        self.skill_bar.set_catalog(load_white_skill_catalog(context.output_dir))
+        main_layout.addWidget(self.skill_bar)
+
         result_frame = QFrame()
         result_frame.setObjectName("panel")
         result_layout = QVBoxLayout(result_frame)
@@ -392,6 +397,8 @@ class SearchPage(QWidget):
         self.ace_combo.currentIndexChanged.connect(self._ace_changed)
         self.target_combo.currentIndexChanged.connect(self._lineage_selection_changed)
         self.top_spin.valueChanged.connect(self._lineage_selection_changed)
+        self.skill_bar.changed.connect(self._skill_adjustments_changed)
+        self.skill_bar.rerank_requested.connect(self.rerank_current_family)
         self.race_editor.changed.connect(self._refresh_context)
         self.families.current_changed.connect(self._family_changed)
         self.run_button.clicked.connect(self.run_current_family)
@@ -565,6 +572,7 @@ class SearchPage(QWidget):
         self.section_retrieval.set_ace_options(self._ace_options)
         for section in (self.section_online_parent, self.section_online_gp):
             section.set_options(self._ace_options, self._local_options)
+        self.skill_bar.set_catalog(load_white_skill_catalog(self.context.output_dir))
         self._refresh_online_validation()
         self._lineage_selection_changed()
         self._refresh_source_badges()
@@ -623,12 +631,21 @@ class SearchPage(QWidget):
             self.top_spin.blockSignals(True)
             self.top_spin.setValue(state.top_n)
             self.top_spin.blockSignals(False)
+            self.skill_bar.set_adjustments(state.search_skill_adjustments)
         finally:
             self._syncing_lineage = False
         if corrected_parent and corrected_parent != state.future_parent_card_id:
             self.context.update_lineage(future_parent_card_id=corrected_parent)
         else:
             self._refresh_context()
+
+    def _skill_adjustments_changed(
+        self,
+        adjustments: tuple[tuple[str, str], ...],
+    ) -> None:
+        if self._syncing_lineage:
+            return
+        self.context.update_lineage(search_skill_adjustments=adjustments)
 
     def _refresh_context(self, *_args: object) -> None:
         state = self.context.lineage_state()
@@ -842,6 +859,7 @@ class SearchPage(QWidget):
                 "L'Ace et le parent à produire doivent être deux personnages différents."
             )
         profile = self.race_editor.current_profile()
+        state = self.context.lineage_state()
         return OptimizationRequest(
             master_path=Path(self.context.master_path).expanduser(),
             veterans_json_path=Path(self.context.veterans_json_path).expanduser(),
@@ -858,6 +876,7 @@ class SearchPage(QWidget):
             use_custom_scoring=self.race_editor.custom_scoring.isChecked(),
             skill_priorities_path=self.race_editor.skill_priorities_path(),
             search_kind=kind,
+            skill_adjustments=state.search_skill_adjustments,
         )
 
     def start_local(self, kind: str) -> None:
@@ -908,6 +927,7 @@ class SearchPage(QWidget):
                 self._last_profile,
                 lineage_root=self._last_future_parent,
             )
+        self.skill_bar.set_catalog(load_white_skill_catalog(self.context.output_dir))
         self._show_results(
             family_for_local_kind(kind),
             f"local:{kind}",
@@ -934,6 +954,15 @@ class SearchPage(QWidget):
         values.update(self._mode_section(mode).snapshot_values())
         return values
 
+    def _cached_online_response_path(self, mode: str) -> Path:
+        output_dir = Path(self.context.output_dir).expanduser()
+        filename = (
+            "uma_moe_parent_api_response.json"
+            if mode == "parent"
+            else "uma_moe_gp_api_response.json"
+        )
+        return output_dir / filename
+
     def start_online_import(self, mode: str | None = None) -> None:
         mode = mode or self.context.store.get("uma_moe_search_mode", "parent")
         self.start_online(mode, use_import=True)
@@ -953,7 +982,16 @@ class SearchPage(QWidget):
             if mode == "grandparent" and target_id <= 0:
                 raise UmaMoeError("Sélectionne le parent à produire.")
             options = self._online_options_snapshot(mode)
+            if use_import and not str(options.get("response_path") or "").strip():
+                output_dir = Path(self.context.output_dir).expanduser()
+                mode_cached = self._cached_online_response_path(mode)
+                legacy_cached = output_dir / "uma_moe_api_response.json"
+                if mode_cached.is_file():
+                    options["response_path"] = str(mode_cached)
+                elif legacy_cached.is_file():
+                    options["response_path"] = str(legacy_cached)
             profile = self.race_editor.current_profile()
+            state = self.context.lineage_state()
             request = OnlineSearchRequest(
                 search_mode=mode,
                 master_path=Path(self.context.master_path).expanduser(),
@@ -984,6 +1022,7 @@ class SearchPage(QWidget):
                 use_custom_scoring=self.race_editor.custom_scoring.isChecked(),
                 skill_priorities_path=self.race_editor.skill_priorities_path(),
                 local_pair_mode=local_pairs,
+                skill_adjustments=state.search_skill_adjustments,
                 deferred_options=options,
             )
         except (UmaMoeError, OptimizerError, ValueError) as exc:
@@ -993,12 +1032,7 @@ class SearchPage(QWidget):
                 actionable_error(exc, translate=self.context.t),
             )
             return
-        self.context.store.update(
-            {
-                "uma_moe_search_mode": mode,
-                "uma_moe_response_path": options["response_path"],
-            }
-        )
+        self.context.store.update({"uma_moe_search_mode": mode})
         updates: dict[str, object] = {
             "ace_card_id": request.ace_card_id,
             "top_n": request.top_n,
@@ -1030,16 +1064,19 @@ class SearchPage(QWidget):
             else self.online_gp_results
         )
         pane.set_result(result, profile)
+        self.skill_bar.set_catalog(load_white_skill_catalog(self.context.output_dir))
         source = "local" if request.local_pair_mode else "uma.moe"
         self._show_results(
             family,
             f"{source}:online_{request.search_mode}",
             profile,
             provenance=self._result_provenance(result),
+            retrieval_fingerprint=(
+                ""
+                if request.local_pair_mode
+                else self.context.online_retrieval_fingerprint(family)
+            ),
         )
-        response = request.output_dir / "uma_moe_api_response.json"
-        if not request.use_import and response.is_file():
-            self.context.store.update({"uma_moe_response_path": str(response)})
 
     def _show_results(
         self,
@@ -1049,6 +1086,7 @@ class SearchPage(QWidget):
         *,
         loaded: bool = False,
         provenance: OutputProvenance | None = None,
+        retrieval_fingerprint: str = "",
     ) -> None:
         """Record a family's result and bring it forward.
 
@@ -1062,6 +1100,7 @@ class SearchPage(QWidget):
             kind=kind,
             profile=profile,
             fingerprint=self.context.family_fingerprint(family),
+            retrieval_fingerprint=retrieval_fingerprint,
             provenance=provenance,
         )
         self.families.set_current_family(family)
@@ -1150,6 +1189,9 @@ class SearchPage(QWidget):
         self.run_button.setEnabled(not self._busy)
         stale = view.is_stale()
         self.stale_badge.setVisible(stale)
+        self.skill_bar.set_rerank_available(
+            view.has_result() and stale and not self._busy
+        )
         self.results_context.setToolTip(
             t("Le contexte a changé depuis ce calcul") if stale else ""
         )
@@ -1170,6 +1212,31 @@ class SearchPage(QWidget):
             self.start_local(local_kind_for_family(family))
         else:
             self.start_online(online_mode_for_family(family))
+
+    def rerank_current_family(self) -> None:
+        """Re-run ranking for the active tab using cached online JSON when valid."""
+        if self._busy:
+            return
+        family = self.families.current_family()
+        if family in LOCAL_FAMILIES:
+            self.start_local(local_kind_for_family(family))
+            return
+        view = self.families.view(family)
+        mode = online_mode_for_family(family)
+        if view.result_kind == "local:online_grandparent":
+            self.start_online(mode, local_pairs=True)
+            return
+        configured = self._mode_section(mode).import_picker.text().strip()
+        cached = self._cached_online_response_path(mode)
+        retrieval_matches = bool(
+            view.retrieval_fingerprint
+            and view.retrieval_fingerprint == self.context.online_retrieval_fingerprint(family)
+        )
+        has_saved_json = bool(
+            (configured and Path(configured).expanduser().is_file())
+            or (cached.is_file() and retrieval_matches)
+        )
+        self.start_online(mode, use_import=has_saved_json)
 
     def import_current_family(self) -> None:
         family = self.families.current_family()
@@ -1498,6 +1565,7 @@ class SearchPage(QWidget):
             self.load_button,
         ):
             widget.setEnabled(not busy)
+        self.skill_bar.set_busy(busy)
         if not busy:
             for family in FAMILY_ORDER:
                 self.families.view(family).clear_running()
@@ -1570,6 +1638,7 @@ class SearchPage(QWidget):
             self.results_context.text(),
         )
         self.families.retranslate()
+        self.skill_bar.retranslate()
         self._refresh_toolbar()
         self.section_retrieval.retranslate()
         self.section_online_parent.retranslate()

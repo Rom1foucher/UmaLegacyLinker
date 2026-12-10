@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any, Callable, Iterable, Mapping
 
 from uma_legacy_linker.g1_race_planning import (
     apply_independent_training_cutoff,
@@ -38,8 +38,11 @@ from uma_legacy_linker.output_history import (
     written_output_provenance,
 )
 from uma_legacy_linker.paths import resource_base_dir
+from uma_legacy_linker.search_skill_adjustments import (
+    config_with_search_skill_adjustments,
+    search_skill_adjustments_weight_lookup,
+)
 from uma_legacy_linker.parent_optimizer import (
-    APTITUDE_LABELS,
     AffinityResolver,
     DISTANCE_FACTOR_NAMES,
     STYLE_FACTOR_NAMES,
@@ -1839,6 +1842,9 @@ def generate_auto_uql(
     search_mode: str = "grandparent",
     opposing_parent: dict[str, Any] | None = None,
     fixed_local_parent: dict[str, Any] | None = None,
+    skill_adjustments: Mapping[str, str] | Iterable[tuple[str, str]] | None = None,
+    boosted_skills: Iterable[str] | None = None,
+    reduced_skills: Iterable[str] | None = None,
 ) -> tuple[str, dict[str, Any]]:
     """Build a broad UQL with optional user-selected hard constraints.
 
@@ -1880,6 +1886,12 @@ def generate_auto_uql(
         with sqlite3.connect(Path(master_path)) as kit_connection:
             kit = ace_kit_white_skills(kit_connection, int(ace_card_id), skill_catalog)
         lookup, _ace_kit_diag = ace_kit_weight_lookup(lookup, kit, config)
+    lookup, _search_skill_diag = search_skill_adjustments_weight_lookup(
+        lookup,
+        skill_adjustments,
+        boosted_skills=boosted_skills,
+        reduced_skills=reduced_skills,
+    )
 
     static_rules = _compile_static_condition_rules(skill_catalog)
     opposing_coverage = _opposing_white_coverage(opposing_parent)
@@ -3454,6 +3466,9 @@ def rank_online_grandparent_pairs(
     local_pair_mode: bool = False,
     lineage_blue_filter: tuple[str, int] | None = None,
     lineage_pink_filter: tuple[str, int] | None = None,
+    skill_adjustments: Mapping[str, str] | Iterable[tuple[str, str]] | None = None,
+    boosted_skills: Iterable[str] | None = None,
+    reduced_skills: Iterable[str] | None = None,
     logger: Callable[[str], None] | None = None,
     checkpoint: Callable[[], None] | None = None,
 ) -> OnlineSearchResult:
@@ -3480,7 +3495,9 @@ def rank_online_grandparent_pairs(
     race_catalog = _read_json(race_factor_catalog_path) if race_factor_catalog_path and race_factor_catalog_path.is_file() else {"race_factors": []}
     race_skills = _race_skill_map(race_catalog)
     course_payload = _read_json(course_weights_path) if course_weights_path and course_weights_path.is_file() else None
-    config = _read_json(scoring_config_path)
+    config = config_with_search_skill_adjustments(
+        _read_json(scoring_config_path), skill_adjustments, reduced_skills=reduced_skills
+    )
     veterans = list(linked.get("veterans") or [])
 
     contextual_opposing_parent: dict[str, Any] | None = None
@@ -3611,6 +3628,12 @@ def rank_online_grandparent_pairs(
         )
         weight_lookup, ace_kit_diag = ace_kit_weight_lookup(
             weight_lookup, ace_kit_white_skills(resolver.connection, int(ace_card_id), skill_catalog), config
+        )
+        weight_lookup, search_skill_diag = search_skill_adjustments_weight_lookup(
+            weight_lookup,
+            skill_adjustments,
+            boosted_skills=boosted_skills,
+            reduced_skills=reduced_skills,
         )
 
         online_cfg = config.get("uma_moe_pair") or {}
@@ -4078,6 +4101,7 @@ def rank_online_grandparent_pairs(
             "normalization": normalization_diag,
             "condition_diagnostics": condition_diag,
             "ace_kit_weight_modulation": ace_kit_diag,
+            "search_skill_adjustments": search_skill_diag,
             "future_grandparent_factor_model": {
                 "meaning": (
                     "With a fixed opposing parent, GP1/GP2 are inserted below a projected empty-factor future parent and scored by the canonical six-member final-pair engine. Without one, direct factors keep the simple future-grandparent quality model. Current GP ancestors only contribute to separate white-generation support."
@@ -4570,6 +4594,9 @@ def rank_online_parent_pairs(
     effective_uql: str = "",
     lineage_blue_filter: tuple[str, int] | None = None,
     lineage_pink_filter: tuple[str, int] | None = None,
+    skill_adjustments: Mapping[str, str] | Iterable[tuple[str, str]] | None = None,
+    boosted_skills: Iterable[str] | None = None,
+    reduced_skills: Iterable[str] | None = None,
     logger: Callable[[str], None] | None = None,
     checkpoint: Callable[[], None] | None = None,
 ) -> OnlineParentSearchResult:
@@ -4605,7 +4632,9 @@ def rank_online_parent_pairs(
     race_catalog = _read_json(race_factor_catalog_path)
     skill_catalog = _read_json(skill_catalog_path)
     course_payload = _read_json(course_weights_path) if course_weights_path and course_weights_path.is_file() else None
-    config = _read_json(scoring_config_path)
+    config = config_with_search_skill_adjustments(
+        _read_json(scoring_config_path), skill_adjustments, reduced_skills=reduced_skills
+    )
     veterans = list(linked.get("veterans") or [])
     if not veterans:
         raise UmaMoeError("Aucun parent local dans veterans_legacy_linked.json.")
@@ -4704,6 +4733,12 @@ def rank_online_parent_pairs(
         )
         weight_lookup, ace_kit_diag = ace_kit_weight_lookup(
             weight_lookup, ace_kit_white_skills(resolver.connection, int(ace_card_id), skill_catalog), config
+        )
+        weight_lookup, search_skill_diag = search_skill_adjustments_weight_lookup(
+            weight_lookup,
+            skill_adjustments,
+            boosted_skills=boosted_skills,
+            reduced_skills=reduced_skills,
         )
         race_skills = _race_skill_map(race_catalog)
         affinity_cfg = config.get("affinity") or {}
@@ -5013,6 +5048,7 @@ def rank_online_parent_pairs(
             },
             "condition_diagnostics": condition_diag,
             "ace_kit_weight_modulation": ace_kit_diag,
+            "search_skill_adjustments": search_skill_diag,
             "scoring_engine": "parent_optimizer.evaluate_parent_pair",
             "lineage_model": (
                 "Exact same six-member final-parent pair formula as the local optimizer: "

@@ -3,7 +3,6 @@ from __future__ import annotations
 import copy
 import json
 import math
-import shutil
 from pathlib import Path
 from typing import Any
 
@@ -87,8 +86,8 @@ from uma_legacy_linker.application import (
     default_skill_priorities_path,
     open_path,
     user_scoring_overrides_path,
-    user_skill_priorities_path,
 )
+from uma_legacy_linker.search_skill_adjustments import detect_full_priority_copy
 from ui_qt.view_state import bind_collapsible_state, bind_splitter_state
 from ui_qt.weight_controls import (
     CATEGORY_SOURCES,
@@ -517,6 +516,25 @@ class WeightsPage(QWidget):
         root.addWidget(self.build_defining)
         self.build_defining_editor.changed.connect(self._build_defining_changed)
 
+        self.priority_warning_frame = QFrame()
+        self.priority_warning_frame.setObjectName("infoCallout")
+        warning_layout = QVBoxLayout(self.priority_warning_frame)
+        warning_layout.setContentsMargins(13, 11, 13, 11)
+        warning_layout.setSpacing(6)
+        self.priority_warning_title = QLabel("")
+        self.priority_warning_title.setObjectName("calloutTitle")
+        self.priority_warning_label = QLabel("")
+        self.priority_warning_label.setWordWrap(True)
+        warning_actions = QHBoxLayout()
+        self.priority_warning_reset_button = QPushButton("")
+        warning_actions.addWidget(self.priority_warning_reset_button)
+        warning_actions.addStretch(1)
+        warning_layout.addWidget(self.priority_warning_title)
+        warning_layout.addWidget(self.priority_warning_label)
+        warning_layout.addLayout(warning_actions)
+        self.priority_warning_frame.setVisible(False)
+        root.addWidget(self.priority_warning_frame)
+
         self.priorities = CollapsibleSection("")
         self.priority_status = muted_label("")
         self.priorities.content_layout.addWidget(self.priority_status)
@@ -529,14 +547,12 @@ class WeightsPage(QWidget):
             title="Choisir un profil de priorités white",
             file_filter="JSON (*.json);;Tous les fichiers (*)",
         )
-        self.create_priority_button = QPushButton("")
         self.open_priority_button = QPushButton("")
         self.reset_priority_button = QPushButton("")
         priority_row.addWidget(self.priority_picker, 1)
         self.priorities.content_layout.addLayout(priority_row)
         priority_actions = QHBoxLayout()
         priority_actions.addStretch(1)
-        priority_actions.addWidget(self.create_priority_button)
         priority_actions.addWidget(self.open_priority_button)
         priority_actions.addWidget(self.reset_priority_button)
         self.priorities.content_layout.addLayout(priority_actions)
@@ -561,7 +577,7 @@ class WeightsPage(QWidget):
         self.export_button.clicked.connect(self.export_profile)
         self.active_check.toggled.connect(self._active_changed)
         self.priority_picker.path_changed.connect(self._priority_changed)
-        self.create_priority_button.clicked.connect(self.create_priority_copy)
+        self.priority_warning_reset_button.clicked.connect(self.reset_priority)
         self.open_priority_button.clicked.connect(self.open_priority)
         self.reset_priority_button.clicked.connect(self.reset_priority)
         self.percent_slider.valueChanged.connect(self._percentage_slider_changed)
@@ -1784,38 +1800,60 @@ class WeightsPage(QWidget):
         self._refresh_status()
 
     def _refresh_priority_status(self) -> None:
-        text = self.priority_picker.text()
-        if text and Path(text).expanduser().is_file():
-            status = self.context.t("Profil personnalisé actif") + f" · {Path(text).name}"
-        elif text:
-            status = self.context.t("Fichier introuvable") + f" · {text}"
-        else:
-            status = self.context.t("Profil par défaut actif") + f" · {default_skill_priorities_path().name}"
-        self.priority_status.setText(status)
+        t = self.context.t
+        text = self.priority_picker.text().strip()
+        if not text:
+            self.priority_status.setText(
+                t("Priorités livrées actives") + f" · {default_skill_priorities_path().name}"
+            )
+            self.priority_warning_frame.setVisible(False)
+            self.reset_priority_button.setEnabled(False)
+            return
 
-    def create_priority_copy(self) -> None:
-        destination = user_skill_priorities_path()
-        if destination.exists():
-            answer = QMessageBox.question(
-                self,
-                self.context.t("Copie personnalisée"),
-                self.context.t("Écraser la copie personnalisée existante ?"),
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No,
+        candidate = Path(text).expanduser()
+        self.reset_priority_button.setEnabled(True)
+        if not candidate.is_file():
+            self.priority_status.setText(t("Fichier introuvable") + f" · {text}")
+            self.priority_warning_title.setText(t("Fichier de priorités White introuvable"))
+            self.priority_warning_label.setText(
+                t(
+                    "Le fichier configuré est introuvable. Reviens aux priorités livrées pour utiliser les valeurs de la version 1.10."
+                )
             )
-            if answer != QMessageBox.StandardButton.Yes:
-                return
-        try:
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(default_skill_priorities_path(), destination)
-            self.priority_picker.set_text(str(destination))
-            self._priority_changed(str(destination))
-        except OSError as exc:
-            QMessageBox.critical(
-                self,
-                self.context.t("Erreur"),
-                actionable_error(exc, translate=self.context.t),
+            self.priority_warning_frame.setVisible(True)
+            describe_control(
+                self.priority_warning_reset_button,
+                self.priority_warning_reset_button.text(),
+                self.priority_warning_label.text(),
             )
+            return
+
+        self.priority_status.setText(t("Profil personnalisé actif") + f" · {candidate.name}")
+        full_copy = detect_full_priority_copy(candidate, default_skill_priorities_path())
+        if full_copy is not None:
+            self.priority_warning_title.setText(
+                t("Copie complète des priorités White détectée")
+            )
+            self.priority_warning_label.setText(
+                t(
+                    "Votre fichier personnalisé copie l’ensemble des skills et masque les nouvelles priorités White de la version 1.10 (ainsi que les prochaines mises à jour). Le fichier reste intact sur le disque."
+                )
+            )
+        else:
+            self.priority_warning_title.setText(
+                t("Fichier JSON personnalisé actif (déprécié)")
+            )
+            self.priority_warning_label.setText(
+                t(
+                    "Ce format JSON personnalisé est déprécié : les presets de CM remplacent ses valeurs génériques. Pour ajuster un build, utilise plutôt « + White skills » directement dans la page Recherche."
+                )
+            )
+        self.priority_warning_frame.setVisible(True)
+        describe_control(
+            self.priority_warning_reset_button,
+            self.priority_warning_reset_button.text(),
+            self.priority_warning_label.text(),
+        )
 
     def open_priority(self) -> None:
         path = Path(self.priority_picker.text()).expanduser() if self.priority_picker.text() else default_skill_priorities_path()
@@ -1867,7 +1905,7 @@ class WeightsPage(QWidget):
         self.build_defining_editor.retranslate()
         self.priority_help.setText(
             t(
-                "Même source que dans Recherche de lignées, pour les calculs locaux et uma.moe. Un JSON partiel est fusionné avec default_skill_priorities.json avant chaque calcul."
+                "Réglage avancé déprécié : même source que dans Recherche de lignées. Pour ajuster des White skills sur un build, privilégie « + White skills » dans Recherche."
             )
         )
         self.priority_picker.dialog_title = t("Choisir un profil de priorités white")
@@ -1878,9 +1916,14 @@ class WeightsPage(QWidget):
                 "Ce fichier règle la valeur de chaque white skill par surface, distance et style. Un profil partiel est accepté : il est fusionné avec default_skill_priorities.json avant chaque calcul."
             )
         )
-        self.create_priority_button.setText(t("Créer une copie modifiable"))
+        self.priority_warning_reset_button.setText(t("Revenir aux priorités livrées"))
         self.open_priority_button.setText(t("Ouvrir le fichier"))
         self.reset_priority_button.setText(t("Rétablir le défaut"))
+        describe_control(
+            self.priority_warning_reset_button,
+            self.priority_warning_reset_button.text(),
+            self.priority_warning_label.text(),
+        )
         describe_control(
             self.search,
             self.search.placeholderText(),

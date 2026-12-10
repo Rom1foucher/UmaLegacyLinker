@@ -10,6 +10,11 @@ from pathlib import Path
 from PySide6.QtCore import QObject, Signal
 
 from uma_legacy_linker.i18n import normalise_language, translate_text
+from uma_legacy_linker.search_skill_adjustments import (
+    dump_stored_skill_adjustments,
+    normalize_skill_adjustments_map,
+    parse_stored_skill_adjustments,
+)
 from uma_legacy_linker.secret_store import resolve_api_key, save_api_key
 from uma_legacy_linker.uma_moe import DEFAULT_API_BASE
 from ui_qt.theme import ACCENT_PRESETS
@@ -101,12 +106,18 @@ class LineageContextState:
     ground_condition: str = "Non précisé"
     use_custom_scoring: bool = False
     skill_priorities_path: str = ""
+    search_skill_adjustments: tuple[tuple[str, str], ...] = ()
 
     @classmethod
     def from_store(cls, store: SettingsStore) -> LineageContextState:
         surface = store.get("optimizer_surface", "turf")
         distance = store.get("optimizer_distance", "medium")
         style = store.get("optimizer_style", "pace_chaser")
+        skill_adjustments = parse_stored_skill_adjustments(
+            store.get("search_skill_adjustments", ""),
+            legacy_boosted=store.get("search_boosted_skills", ""),
+            legacy_reduced=store.get("search_reduced_skills", ""),
+        )
         return cls(
             ace_card_id=_stored_integer(store.get("optimizer_ace_card_id")),
             future_parent_card_id=_stored_integer(
@@ -145,6 +156,7 @@ class LineageContextState:
             or "Non précisé",
             use_custom_scoring=_stored_boolean(store.get("use_custom_scoring")),
             skill_priorities_path=store.get("skill_priorities_path"),
+            search_skill_adjustments=skill_adjustments,
         )
 
     def normalized(self) -> LineageContextState:
@@ -165,6 +177,9 @@ class LineageContextState:
             }
             else "pace_chaser"
         )
+        skill_adjustments = normalize_skill_adjustments_map(
+            self.search_skill_adjustments
+        )
         return replace(
             self,
             ace_card_id=_stored_integer(self.ace_card_id),
@@ -181,9 +196,13 @@ class LineageContextState:
             ground_condition=str(self.ground_condition or "Non précisé"),
             use_custom_scoring=bool(self.use_custom_scoring),
             skill_priorities_path=str(self.skill_priorities_path or "").strip(),
+            search_skill_adjustments=skill_adjustments,
         )
 
     def store_values(self) -> dict[str, object]:
+        skill_adjustments = normalize_skill_adjustments_map(
+            self.search_skill_adjustments
+        )
         return {
             "optimizer_ace_card_id": self.ace_card_id,
             "optimizer_future_parent_card_id": self.future_parent_card_id,
@@ -199,6 +218,9 @@ class LineageContextState:
             "optimizer_ground": self.ground_condition,
             "use_custom_scoring": "1" if self.use_custom_scoring else "0",
             "skill_priorities_path": self.skill_priorities_path,
+            "search_skill_adjustments": dump_stored_skill_adjustments(
+                skill_adjustments
+            ),
         }
 
 
@@ -414,6 +436,33 @@ class AppContext(QObject):
             payload["options"] = {
                 key: self.store.get(key, "") for key in sorted(option_keys)
             }
+        canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+        return hashlib.sha1(canonical.encode("utf-8")).hexdigest()
+
+    def online_retrieval_fingerprint(self, family: str) -> str:
+        """Digest only the inputs that govern which candidates uma.moe API fetches."""
+        state = self.lineage_state().normalized()
+        limit_key = (
+            "uma_moe_parent_limit"
+            if family == "online_parent"
+            else "uma_moe_gp_limit"
+        )
+        option_keys = SHARED_ONLINE_KEYS + (limit_key,)
+        payload: dict[str, object] = {
+            "family": family,
+            "ace_card_id": state.ace_card_id,
+            "future_parent_card_id": (
+                state.future_parent_card_id if family == "online_gp" else 0
+            ),
+            "surface": state.surface,
+            "distance": state.distance,
+            "style": state.style,
+            "course_key": state.course_key,
+            "master": self._file_signature(self.master_path),
+            "options": {
+                key: self.store.get(key, "") for key in sorted(option_keys)
+            },
+        }
         canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False)
         return hashlib.sha1(canonical.encode("utf-8")).hexdigest()
 

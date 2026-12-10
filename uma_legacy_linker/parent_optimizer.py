@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from uma_legacy_linker.output_history import (
     OutputProvenance,
@@ -676,12 +676,13 @@ class AffinityResolver:
             (int(card_id),),
         ).fetchone()
         if row is None:
-            return {"surface": {}, "distance": {}}
+            return {"surface": {}, "distance": {}, "style": {}}
         result: dict[str, dict[str, dict[str, Any]]] = {
             "surface": {},
             "distance": {},
+            "style": {},
         }
-        for dimension in ("surface", "distance"):
+        for dimension in ("surface", "distance", "style"):
             for key, column in APTITUDE_COLUMNS[dimension].items():
                 try:
                     rank = int(row[column])
@@ -713,7 +714,7 @@ class AffinityResolver:
             "uma_name": self.chara_names.get(resolved_chara, f"Chara {resolved_chara}"),
             "card_name": self.chara_names.get(resolved_chara, f"Chara {resolved_chara}"),
             "costume_name": "",
-            "training_aptitudes": {"surface": {}, "distance": {}},
+            "training_aptitudes": {"surface": {}, "distance": {}, "style": {}},
         }
 
     def objective_races(self, chara_id: int) -> list[dict[str, Any]]:
@@ -1531,6 +1532,103 @@ def _initial_rank_gain(total_stars: int) -> int:
 def _initial_aptitude_rank(base_rank: int, total_stars: int) -> int:
     # Initial inheritance cannot start an aptitude at S.
     return min(7, max(1, int(base_rank)) + _initial_rank_gain(total_stars))
+
+
+_PARENT_TRAINING_APTITUDE_ORDER: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
+    ("surface", (("turf", "Turf"), ("dirt", "Dirt"))),
+    (
+        "distance",
+        (
+            ("sprint", "Sprint"),
+            ("mile", "Mile"),
+            ("medium", "Medium"),
+            ("long", "Long"),
+        ),
+    ),
+    (
+        "style",
+        (
+            ("front_runner", "Front Runner"),
+            ("pace_chaser", "Pace Chaser"),
+            ("late_surger", "Late Surger"),
+            ("end_closer", "End Closer"),
+        ),
+    ),
+)
+
+
+def compute_parent_training_aptitudes(
+    target_parent: dict[str, Any],
+    gp_members: Sequence[dict[str, Any]],
+) -> dict[str, Any]:
+    """Resolve the target parent's training aptitudes and uniform Pink roll odds."""
+    base = copy.deepcopy(target_parent.get("training_aptitudes") or {})
+    result: dict[str, Any] = {
+        dimension: dict(base.get(dimension) or {})
+        for dimension, _ in _PARENT_TRAINING_APTITUDE_ORDER
+    }
+    members: list[tuple[dict[str, Any], str, str]] = []
+    for index, gp in enumerate(gp_members, 1):
+        if isinstance(gp, dict) and gp:
+            members.extend(_lineage_members(gp, f"gp{index}"))
+
+    stars_by_name: dict[str, int] = {}
+    for member, _position, _role in members:
+        for factor in ((member.get("factors") or {}).get("by_type") or {}).get(
+            "red_aptitude", []
+        ):
+            name = str(factor.get("name") or "").strip()
+            if name:
+                stars_by_name[name] = stars_by_name.get(name, 0) + max(
+                    0, int(factor.get("stars") or 0)
+                )
+
+    eligible_entries: list[dict[str, Any]] = []
+    for dimension, items in _PARENT_TRAINING_APTITUDE_ORDER:
+        for key, factor_name in items:
+            payload = result[dimension].get(key)
+            if not isinstance(payload, dict):
+                continue
+            base_rank = int(
+                payload.get("base_rank", payload.get("initial_rank", 0)) or 0
+            )
+            inherited_stars = int(stars_by_name.get(factor_name, 0))
+            initial_rank = _initial_aptitude_rank(base_rank, inherited_stars)
+            is_a = initial_rank >= 7
+            promoted_to_a = base_rank < 7 and initial_rank >= 7
+            entry = {
+                **payload,
+                "factor_name": factor_name,
+                "base_rank": base_rank,
+                "base_rank_label": APTITUDE_LABELS.get(base_rank, str(base_rank)),
+                "inherited_stars": inherited_stars,
+                "initial_rank": initial_rank,
+                "initial_rank_label": APTITUDE_LABELS.get(
+                    initial_rank, str(initial_rank)
+                ),
+                "is_a": is_a,
+                "promoted_to_a": promoted_to_a,
+                "pink_roll_probability": 0.0,
+            }
+            result[dimension][key] = entry
+            if is_a:
+                eligible_entries.append(entry)
+
+    eligible_count = len(eligible_entries)
+    per_eligible = (1.0 / eligible_count) if eligible_count > 0 else 0.0
+    for entry in eligible_entries:
+        entry["pink_roll_probability"] = per_eligible
+
+    promoted = [entry for entry in eligible_entries if entry["promoted_to_a"]]
+    result["pink_roll_summary"] = {
+        "eligible_count": eligible_count,
+        "per_eligible_probability": per_eligible,
+        "promoted_to_a_count": len(promoted),
+        "promoted_to_a_names": [entry["factor_name"] for entry in promoted],
+        "eligible_names": [entry["factor_name"] for entry in eligible_entries],
+        "is_single_gp_preview": len(gp_members) == 1,
+    }
+    return result
 
 
 def _stars_required_to_start_at_a(base_rank: int) -> int | None:
@@ -3509,6 +3607,15 @@ def optimize_parents(
                     "future_parent_base_affinity": future_branch_base,
                     "future_branch_base_total": (future_branch_base + affinity_raw if future_branch_base is not None else affinity_raw),
                     "g1_count": g1_count,
+                    **(
+                        {
+                            "parent_training_aptitudes": compute_parent_training_aptitudes(
+                                future_parent, (veteran,)
+                            )
+                        }
+                        if future_parent is not None
+                        else {}
+                    ),
                     "components": {
                         "blue": blue,
                         "pink": pink,

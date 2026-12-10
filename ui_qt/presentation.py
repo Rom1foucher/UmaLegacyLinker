@@ -575,6 +575,222 @@ def _s_chance(probability: object) -> str:
     return f"<span class='{css}'>{escape(_percent(probability))}</span>"
 
 
+_PARENT_TRAINING_APTITUDE_ORDER: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
+    ("surface", (("turf", "Turf"), ("dirt", "Dirt"))),
+    (
+        "distance",
+        (
+            ("sprint", "Sprint"),
+            ("mile", "Mile"),
+            ("medium", "Medium"),
+            ("long", "Long"),
+        ),
+    ),
+    (
+        "style",
+        (
+            ("front_runner", "Front Runner"),
+            ("pace_chaser", "Pace Chaser"),
+            ("late_surger", "Late Surger"),
+            ("end_closer", "End Closer"),
+        ),
+    ),
+)
+
+_APTITUDE_RANK_LABELS = {1: "G", 2: "F", 3: "E", 4: "D", 5: "C", 6: "B", 7: "A", 8: "S"}
+
+
+def extract_parent_training_aptitudes(
+    row: dict[str, Any] | None,
+    profile: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    """Normalise target-parent aptitudes & uniform Pink roll odds for UI views."""
+    if not isinstance(row, dict):
+        return None
+    raw = (
+        row.get("parent_training_aptitudes")
+        or (row.get("final_parent_affinity") or {}).get("independent_training_aptitudes")
+        or (row.get("final_branch_affinity") or {}).get("independent_training_aptitudes")
+    )
+    if not isinstance(raw, dict):
+        return None
+    profile = profile or {}
+    entries: list[dict[str, Any]] = []
+    for dimension, items in _PARENT_TRAINING_APTITUDE_ORDER:
+        dim_map = raw.get(dimension)
+        if not isinstance(dim_map, dict):
+            continue
+        ace_key = str(profile.get(dimension) or "")
+        first_in_group = True
+        for key, factor_name in items:
+            payload = dim_map.get(key)
+            if not isinstance(payload, dict):
+                continue
+            base_rank = int(payload.get("base_rank", payload.get("initial_rank", 0)) or 0)
+            initial_rank = int(payload.get("initial_rank", base_rank) or 0)
+            base_label = str(
+                payload.get("base_rank_label")
+                or _APTITUDE_RANK_LABELS.get(base_rank, "—")
+            )
+            initial_label = str(
+                payload.get("initial_rank_label")
+                or _APTITUDE_RANK_LABELS.get(initial_rank, base_label)
+            )
+            is_a = (
+                bool(payload["is_a"])
+                if "is_a" in payload
+                else (initial_rank >= 7 or initial_label in {"A", "S"})
+            )
+            promoted_to_a = (
+                bool(payload["promoted_to_a"])
+                if "promoted_to_a" in payload
+                else (
+                    (base_rank < 7 and initial_rank >= 7)
+                    if base_rank > 0 and initial_rank > 0
+                    else (base_label != initial_label and initial_label in {"A", "S"})
+                )
+            )
+            stars = max(0, int(payload.get("inherited_stars") or 0))
+            entries.append(
+                {
+                    "dimension": dimension,
+                    "key": key,
+                    "factor_name": str(payload.get("factor_name") or factor_name),
+                    "base_rank": base_rank,
+                    "base_rank_label": base_label,
+                    "initial_rank": initial_rank,
+                    "initial_rank_label": initial_label,
+                    "inherited_stars": stars,
+                    "is_a": is_a,
+                    "promoted_to_a": promoted_to_a,
+                    "pink_roll_probability": payload.get("pink_roll_probability"),
+                    "is_ace_target": bool(ace_key and key == ace_key),
+                    "group_start": first_in_group,
+                }
+            )
+            first_in_group = False
+    if not entries:
+        return None
+
+    eligible_count = sum(1 for item in entries if item["is_a"])
+    per_eligible = (1.0 / eligible_count) if eligible_count > 0 else 0.0
+    for item in entries:
+        if not item["is_a"]:
+            item["pink_roll_probability"] = 0.0
+        elif item["pink_roll_probability"] is None:
+            item["pink_roll_probability"] = per_eligible
+        else:
+            item["pink_roll_probability"] = float(item["pink_roll_probability"])
+
+    summary = raw.get("pink_roll_summary") or {}
+    promoted_count = sum(1 for item in entries if item["promoted_to_a"])
+    ace_target_roll = sum(
+        float(item["pink_roll_probability"])
+        for item in entries
+        if item["is_ace_target"] and item["is_a"]
+    )
+    return {
+        "rows": entries,
+        "eligible_count": int(summary.get("eligible_count", eligible_count)),
+        "promoted_count": int(summary.get("promoted_to_a_count", promoted_count)),
+        "per_eligible_probability": float(
+            summary.get("per_eligible_probability", per_eligible)
+        ),
+        "ace_target_roll_probability": ace_target_roll,
+        "has_ace_targets": any(item["is_ace_target"] for item in entries),
+        "is_single_gp_preview": bool(summary.get("is_single_gp_preview")),
+    }
+
+
+def _parent_training_aptitudes_block(
+    row: dict[str, Any],
+    language: str,
+    profile: dict[str, Any] | None = None,
+) -> str:
+    summary = extract_parent_training_aptitudes(row, profile)
+    if not summary:
+        return ""
+    eligible_count = int(summary["eligible_count"])
+    per_chance = _percent(summary["per_eligible_probability"], 1) if eligible_count else "—"
+    meta_parts = [
+        _t("{count} aptitudes A · {chance} par Pink", language)
+        .replace("{count}", str(eligible_count))
+        .replace("{chance}", per_chance)
+    ]
+    if summary["promoted_count"] > 0:
+        meta_parts.append(
+            _t("dont {promoted} passée(s) A", language).replace(
+                "{promoted}", str(summary["promoted_count"])
+            )
+        )
+    if summary["has_ace_targets"] and eligible_count > 0:
+        meta_parts.append(
+            f"{_t('Chance Pink cible Ace', language)} : {_percent(summary['ace_target_roll_probability'], 1)}"
+        )
+
+    table_rows: list[str] = []
+    for item in summary["rows"]:
+        is_ace = bool(item["is_ace_target"])
+        is_promoted = bool(item["promoted_to_a"])
+        is_a = bool(item["is_a"])
+        classes: list[str] = []
+        if is_ace:
+            classes.append("aptitude-ace")
+        elif is_promoted:
+            classes.append("aptitude-promoted")
+        elif not is_a:
+            classes.append("aptitude-dim")
+        if item["group_start"]:
+            classes.append("aptitude-group-start")
+        class_attr = f" class='{' '.join(classes)}'" if classes else ""
+
+        badges = ""
+        if is_ace:
+            badges += f" <span class='ace-chip'>{escape(_t('Cible Ace', language))}</span>"
+        if is_promoted:
+            badges += f" <span class='promoted-chip'>{escape(_t('Passée A', language))}</span>"
+        name_html = (
+            f"<b>{escape(item['factor_name'])}</b>"
+            if (is_ace or is_promoted or is_a)
+            else escape(item["factor_name"])
+        ) + badges
+        transition = _rank_transition(item["base_rank_label"], item["initial_rank_label"])
+        stars = int(item["inherited_stars"])
+        stars_html = f"{stars}★" if stars > 0 else "<span class='no-chance'>&mdash;</span>"
+        if is_a:
+            roll_cls = "pink-roll-accent" if (is_ace or is_promoted) else "s-chance-value"
+            roll_html = f"<span class='{roll_cls}'>{escape(_percent(item['pink_roll_probability'], 1))}</span>"
+        else:
+            roll_html = "<span class='no-chance'>&mdash;</span>"
+        table_rows.append(
+            f"<tr{class_attr}>"
+            f"<td class='aptitude-name' width='40%'>{name_html}</td>"
+            f"<td class='aptitude-ranks' width='26%' align='center'>{transition}</td>"
+            f"<td class='aptitude-stars numeric-value' width='12%' align='right'>{stars_html}</td>"
+            f"<td class='aptitude-chance' width='22%' align='right'>{roll_html}</td>"
+            "</tr>"
+        )
+
+    preview_note = (
+        f"<p class='diagnostic-note'>{escape(_t('Aperçu avec ce GP seul (GP2 non inclus)', language))}</p>"
+        if summary["is_single_gp_preview"]
+        else ""
+    )
+    return (
+        f"<p class='muted'>{escape(' · '.join(meta_parts))}</p>"
+        + preview_note
+        + "<table class='aptitude-table parent-training-table' width='100%' cellspacing='0' cellpadding='0'>"
+        "<tr class='aptitude-heading'>"
+        f"<th width='40%'>{escape(_t('Aptitude', language).upper())}</th>"
+        f"<th width='26%' align='center'>{escape(_t('Départ', language).upper())}</th>"
+        f"<th width='12%' align='right'>★</th>"
+        f"<th width='22%' align='right'>{escape(_t('Roll Pink', language).upper())}</th>"
+        "</tr>"
+        + "".join(table_rows)
+        + "</table>"
+    )
+
+
 def _aptitude_block(
     row: dict[str, Any],
     language: str,
@@ -1072,7 +1288,15 @@ def _detail_styles() -> str:
       .aptitude-table .rank-badge-table td {{ border:0; padding:0; }}
       .s-chance-value {{ color:{soft}; font-size:{FONT_SIZE['body']}; font-weight:600; }}
       .s-chance-strong {{ color:{text}; font-size:{FONT_SIZE['body']}; font-weight:600; }}
+      .pink-roll-accent {{ color:{PANEL['pink']}; font-family:"{FONT_FAMILY_MONO}"; font-size:{FONT_SIZE['body']}; font-weight:750; }}
       .no-chance {{ color:{faint}; }}
+      .parent-training-table tr.aptitude-dim td {{ color:{muted}; }}
+      .parent-training-table tr.aptitude-dim .aptitude-name {{ color:{muted}; font-weight:500; }}
+      .parent-training-table tr.aptitude-ace td {{ background-color:{surface}; }}
+      .parent-training-table tr.aptitude-promoted td {{ background-color:{surface}; }}
+      .parent-training-table tr.aptitude-group-start td {{ border-top:1px solid {border}; }}
+      .ace-chip {{ color:{PANEL['pink']}; font-size:{FONT_SIZE['micro']}; font-weight:800; }}
+      .promoted-chip {{ color:{PANEL['accent']}; font-size:{FONT_SIZE['micro']}; font-weight:750; }}
 
       .facts-table {{ margin:0 0 4px 0; }}
       .facts-table th {{ width:52%; color:{muted}; text-align:left; font-size:{FONT_SIZE['caption']}; font-weight:600; padding:6px 2px 6px 1px; border-bottom:1px solid {border_soft}; }}
@@ -1226,6 +1450,10 @@ def result_detail_html(
             (_t("G1 différentes", language), int(row.get("g1_count") or 0))
         )
         html += _affinity_summary(affinity_items)
+        parent_aptitudes_html = _parent_training_aptitudes_block(row, language, profile)
+        if parent_aptitudes_html:
+            html += _section(_t("Aptitudes du parent à entraîner (avec ce GP)", language))
+            html += parent_aptitudes_html
     html += _spark_recap(row, kind, language)
     generation_html = _white_generation_block(row, language)
     if generation_html:
@@ -1325,6 +1553,10 @@ def online_detail_html(
         if g1_html:
             html += _section(_t("Planning G1 d’affinité", language))
             html += g1_html
+        parent_aptitudes_html = _parent_training_aptitudes_block(row, language, profile)
+        if parent_aptitudes_html:
+            html += _section(_t("Aptitudes du parent à entraîner — roll Pink", language))
+            html += parent_aptitudes_html
         aptitude_html = _aptitude_block(row, language, profile)
         if aptitude_html:
             html += _section(_t("Projection de la paire finale", language))

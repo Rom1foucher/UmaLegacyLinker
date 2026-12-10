@@ -17,7 +17,7 @@ from uma_legacy_linker.veteran_identity import veteran_name, technical_veteran_t
 from ui_qt.lineage_nodes import build_result_lineage_nodes
 from ui_qt.presentation import (
     _g1_plan, _spark_branch_entries, _spark_probability_text,
-    _spark_recap_branches, profile_summary,
+    _spark_recap_branches, extract_parent_training_aptitudes, profile_summary,
 )
 from ui_qt.theme import COLORS
 from ui_qt.typography import (
@@ -401,6 +401,8 @@ class ResultInspector(QWidget):
         if profile and profile != '—':
             self.header_layout.addWidget(_label(profile, color=COLORS['muted'], role='micro'))
         self._render_aptitudes(row)
+        if mode in {'online_grandparent', 'future'}:
+            self._render_parent_training_aptitudes(row, mode=mode)
         self._render_plan(row)
         self._render_sparks(families)
         self.body.addWidget(_label(t('P1/P2 : Spark présente sur le parent direct · étoiles cumulées entre les deux branches'), color=COLORS['muted'], role='micro'))
@@ -499,19 +501,218 @@ class ResultInspector(QWidget):
                 grid.addWidget(cell, index, column)
         self.body.addWidget(table)
 
-    def _rank_transition_widget(self, base, initial):
+    def _render_parent_training_aptitudes(self, row, *, mode: str = 'online_grandparent'):
+        summary = extract_parent_training_aptitudes(row, self.profile_provider())
+        if not summary:
+            return
+        t = self.context.t
+        title_key = (
+            'Aptitudes du parent à entraîner (avec ce GP)'
+            if mode == 'future'
+            else 'Aptitudes du parent à entraîner — roll Pink'
+        )
+        self.body.addWidget(_label(t(title_key), bold=True))
+
+        eligible_count = int(summary['eligible_count'])
+        per_chance = self._probability_text(summary['per_eligible_probability']) if eligible_count else '—'
+        meta_parts = [
+            t('{count} aptitudes A · {chance} par Pink')
+            .replace('{count}', str(eligible_count))
+            .replace('{chance}', per_chance)
+        ]
+        if summary['promoted_count'] > 0:
+            meta_parts.append(
+                t('dont {promoted} passée(s) A').replace(
+                    '{promoted}', str(summary['promoted_count'])
+                )
+            )
+        if summary['has_ace_targets'] and eligible_count > 0:
+            meta_parts.append(
+                f"{t('Chance Pink cible Ace')} : {self._probability_text(summary['ace_target_roll_probability'])}"
+            )
+        meta_label = _label(' · '.join(meta_parts), color=COLORS['muted'], role='micro')
+        meta_label.setMinimumWidth(0)
+        meta_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.body.addWidget(meta_label)
+
+        if summary['is_single_gp_preview']:
+            preview_label = _label(
+                t('Aperçu avec ce GP seul (GP2 non inclus)'),
+                color=COLORS['muted'],
+                role='micro',
+            )
+            preview_label.setMinimumWidth(0)
+            preview_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            self.body.addWidget(preview_label)
+
+        table = QFrame()
+        table.setObjectName('parentAptitudeTable')
+        table.setStyleSheet(
+            f"QFrame#parentAptitudeTable {{ border:1px solid {COLORS['border']}; }}"
+        )
+        grid = QGridLayout(table)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setSpacing(0)
+
+        headings = (
+            (t('Aptitude').upper(), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
+            (t('Départ').upper(), Qt.AlignmentFlag.AlignCenter),
+            ('★', Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter),
+            (t('Roll Pink').upper(), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter),
+        )
+        for column, (text, alignment) in enumerate(headings):
+            cell = _label(text, color=COLORS['muted'], role='micro', bold=True)
+            cell.setAlignment(alignment)
+            cell.setStyleSheet(
+                f"background:{COLORS['surface']};border-right:1px solid {COLORS['border']};"
+                f"border-bottom:1px solid {COLORS['border']};padding:5px 7px;"
+                f"color:{COLORS['muted']};font-size:{css_point_size('micro')};font-weight:600;"
+            )
+            cell.setMinimumWidth(0)
+            cell.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            grid.addWidget(cell, 0, column)
+        for column, stretch in enumerate((40, 26, 12, 22)):
+            grid.setColumnStretch(column, stretch)
+
+        for row_index, item in enumerate(summary['rows'], start=1):
+            is_ace = bool(item['is_ace_target'])
+            is_promoted = bool(item['promoted_to_a'])
+            is_a = bool(item['is_a'])
+            row_bg = COLORS['surface'] if (is_ace or is_promoted) else COLORS['raised']
+            top_border = (
+                f"border-top:1px solid {COLORS['border']};"
+                if item['group_start'] and row_index > 1
+                else ""
+            )
+
+            name_cell = QWidget()
+            name_cell.setObjectName('parentAptitudeNameCell')
+            name_cell.setMinimumWidth(0)
+            name_cell.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            left_accent = (
+                f"border-left:3px solid {COLORS['pink']};"
+                if is_ace
+                else (f"border-left:3px solid {COLORS['accent']};" if is_promoted else "")
+            )
+            name_cell.setStyleSheet(
+                f"QWidget#parentAptitudeNameCell {{ background:{row_bg};{left_accent}{top_border}"
+                f"border-right:1px solid {COLORS['line']};"
+                f"border-bottom:1px solid {COLORS['line']}; }}"
+            )
+            name_layout = QHBoxLayout(name_cell)
+            name_layout.setContentsMargins(7, 4, 6, 4)
+            name_layout.setSpacing(4)
+            name_color = COLORS['text'] if (is_ace or is_promoted or is_a) else COLORS['muted']
+            name_label = _label(
+                item['factor_name'],
+                color=name_color,
+                role='caption',
+                bold=(is_ace or is_promoted or is_a),
+            )
+            name_label.setWordWrap(False)
+            name_label.setMinimumWidth(0)
+            name_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            tip_parts = [
+                f"{item['factor_name']} : {item['base_rank_label']} → {item['initial_rank_label']}"
+            ]
+            if is_ace:
+                tip_parts.append(t('Cible Ace'))
+            if is_promoted:
+                tip_parts.append(t('Aptitude passée à A grâce aux GP'))
+            if item['inherited_stars']:
+                tip_parts.append(f"{t('Étoiles Pink héritées')} : {item['inherited_stars']}★")
+            if is_a:
+                tip_parts.append(f"{t('Roll Pink')} : {self._probability_text(item['pink_roll_probability'])}")
+            row_tip = '\n'.join(tip_parts)
+            name_cell.setToolTip(row_tip)
+            name_layout.addWidget(name_label, 1)
+            if is_ace:
+                ace_badge = _label('Ace', color=COLORS['pink'], role='micro', bold=True)
+                ace_badge.setWordWrap(False)
+                name_layout.addWidget(ace_badge)
+            if is_promoted:
+                up_badge = _label('↑A', color=COLORS['accent'], role='micro', bold=True)
+                up_badge.setWordWrap(False)
+                name_layout.addWidget(up_badge)
+            grid.addWidget(name_cell, row_index, 0)
+
+            rank_cell = self._rank_transition_widget(
+                item['base_rank_label'],
+                item['initial_rank_label'],
+                badge_size=20,
+            )
+            rank_cell.setObjectName('aptitudeRankCell')
+            rank_cell.setToolTip(row_tip)
+            rank_cell.setStyleSheet(
+                f"QWidget#aptitudeRankCell {{ background:{row_bg};{top_border}"
+                f"border-right:1px solid {COLORS['line']};"
+                f"border-bottom:1px solid {COLORS['line']};padding:0; }}"
+            )
+            grid.addWidget(rank_cell, row_index, 1)
+
+            stars = int(item['inherited_stars'])
+            stars_text = f"{stars}★" if stars > 0 else '—'
+            stars_color = (
+                COLORS['pink']
+                if is_promoted
+                else (COLORS['text'] if stars > 0 else COLORS['subtle'])
+            )
+            stars_cell = _label(stars_text, color=stars_color, role='caption', bold=is_promoted)
+            stars_cell.setWordWrap(False)
+            stars_cell.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            stars_cell.setToolTip(row_tip)
+            stars_cell.setMinimumWidth(0)
+            stars_cell.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            stars_cell.setStyleSheet(
+                stars_cell.styleSheet()
+                + f'font-family:"{FONT_FAMILY_MONO}";background:{row_bg};{top_border}'
+                + f"border-right:1px solid {COLORS['line']};"
+                + f"border-bottom:1px solid {COLORS['line']};padding:4px 6px;"
+            )
+            grid.addWidget(stars_cell, row_index, 2)
+
+            roll_text = self._probability_text(item['pink_roll_probability']) if is_a else '—'
+            roll_color = (
+                COLORS['pink']
+                if (is_ace or is_promoted)
+                else (COLORS['text'] if is_a else COLORS['subtle'])
+            )
+            roll_cell = _label(
+                roll_text,
+                color=roll_color,
+                role='caption',
+                bold=(is_ace or is_promoted),
+            )
+            roll_cell.setWordWrap(False)
+            roll_cell.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            roll_cell.setToolTip(row_tip)
+            roll_cell.setMinimumWidth(0)
+            roll_cell.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            roll_cell.setStyleSheet(
+                roll_cell.styleSheet()
+                + f'font-family:"{FONT_FAMILY_MONO}";background:{row_bg};{top_border}'
+                + f"border-right:1px solid {COLORS['line']};"
+                + f"border-bottom:1px solid {COLORS['line']};padding:4px 7px;"
+            )
+            grid.addWidget(roll_cell, row_index, 3)
+
+        self.body.addWidget(table)
+
+    def _rank_transition_widget(self, base, initial, *, badge_size: int = 24):
         widget = QWidget()
         layout = QHBoxLayout(widget)
         layout.setContentsMargins(2, 2, 2, 2)
-        layout.setSpacing(3)
+        layout.setSpacing(2 if badge_size < 24 else 3)
         layout.addStretch(1)
         for index, rank in enumerate((base,) if base == initial else (base, initial)):
             if index:
                 arrow = _RankArrow()
+                if badge_size < 24:
+                    arrow.setFixedSize(12, badge_size)
                 layout.addWidget(arrow)
             badge = QLabel()
-            badge.setPixmap(rank_pixmap(rank, 24, self.devicePixelRatioF()))
-            badge.setFixedSize(24, 24)
+            badge.setPixmap(rank_pixmap(rank, badge_size, self.devicePixelRatioF()))
+            badge.setFixedSize(badge_size, badge_size)
             badge.setToolTip(self.context.t('Rang') + f': {rank}')
             badge.setAccessibleName(self.context.t('Rang') + f' {rank}')
             layout.addWidget(badge)

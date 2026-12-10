@@ -172,6 +172,62 @@ def test_future_parent_training_aptitudes_include_selected_gp_lineage_sparks():
     assert profile["distance"]["medium"]["initial_rank_label"] == "A"
 
 
+def test_future_parent_training_aptitudes_cover_style_promotions_and_pink_roll_odds():
+    target = {
+        "training_aptitudes": {
+            "surface": {
+                "turf": {"base_rank": 7, "initial_rank": 7},
+                "dirt": {"base_rank": 1, "initial_rank": 1},
+            },
+            "distance": {
+                "sprint": {"base_rank": 5, "initial_rank": 5},
+                "mile": {"base_rank": 7, "initial_rank": 7},
+                "medium": {"base_rank": 7, "initial_rank": 7},
+                "long": {"base_rank": 6, "initial_rank": 6},
+            },
+            "style": {
+                "front_runner": {"base_rank": 6, "initial_rank": 6},
+                "pace_chaser": {"base_rank": 7, "initial_rank": 7},
+                "late_surger": {"base_rank": 5, "initial_rank": 5},
+                "end_closer": {"base_rank": 2, "initial_rank": 2},
+            },
+        }
+    }
+    gp1 = member(3, [])
+    gp2 = member(4, [])
+    gp1["factors"] = {
+        "by_type": {
+            "red_aptitude": [
+                {"name": "Long", "stars": 1},
+                {"name": "Pace Chaser", "stars": 3},
+            ]
+        }
+    }
+    gp2["factors"] = {
+        "by_type": {
+            "red_aptitude": [
+                {"name": "Front Runner", "stars": 1},
+                {"name": "Late Surger", "stars": 3},  # C + 3★ -> only B, not A
+            ]
+        }
+    }
+
+    profile = _future_parent_training_aptitudes(target, gp1, gp2)
+    summary = profile["pink_roll_summary"]
+
+    # Native A: Turf, Mile, Medium, Pace Chaser (4) + Promoted A: Long, Front Runner (2) = 6 A aptitudes.
+    assert summary["eligible_count"] == 6
+    assert summary["promoted_to_a_count"] == 2
+    assert summary["promoted_to_a_names"] == ["Long", "Front Runner"]
+    assert abs(summary["per_eligible_probability"] - (1.0 / 6.0)) < 1e-9
+    assert profile["distance"]["long"]["promoted_to_a"] is True
+    assert profile["style"]["front_runner"]["promoted_to_a"] is True
+    assert profile["style"]["late_surger"]["initial_rank_label"] == "B"
+    assert profile["style"]["late_surger"]["is_a"] is False
+    assert profile["style"]["late_surger"]["pink_roll_probability"] == 0.0
+    assert abs(profile["distance"]["medium"]["pink_roll_probability"] - (1.0 / 6.0)) < 1e-9
+
+
 def test_future_gp_pink_uses_simple_quality_model_without_s_probability():
     candidate = scored_member(3)
     score, detail = _future_grandparent_pink_score(

@@ -63,6 +63,7 @@ from uma_legacy_linker.parent_optimizer import (
     _white_generation_support_score,
     ace_kit_weight_lookup,
     ace_kit_white_skills,
+    compute_parent_training_aptitudes,
     cooperative_checkpoint,
     evaluate_parent_branch,
     evaluate_parent_pair,
@@ -136,48 +137,8 @@ def _future_parent_training_aptitudes(
     gp1: dict[str, Any],
     gp2: dict[str, Any],
 ) -> dict[str, Any]:
-    """Resolve the trainee's Independent Training aptitudes for every G1 type."""
-
-    base = copy.deepcopy(target_parent.get("training_aptitudes") or {})
-    result: dict[str, Any] = {
-        "surface": dict(base.get("surface") or {}),
-        "distance": dict(base.get("distance") or {}),
-    }
-    factor_names = {
-        "surface": {"turf": "Turf", "dirt": "Dirt"},
-        "distance": {
-            "sprint": "Sprint",
-            "mile": "Mile",
-            "medium": "Medium",
-            "long": "Long",
-        },
-    }
-    members = _lineage_members(gp1, "gp1") + _lineage_members(gp2, "gp2")
-    for dimension, names in factor_names.items():
-        for key, factor_name in names.items():
-            payload = result[dimension].get(key)
-            if not isinstance(payload, dict):
-                continue
-            base_rank = int(payload.get("base_rank", payload.get("initial_rank", 0)) or 0)
-            total_stars = sum(
-                max(0, int(factor.get("stars") or 0))
-                for member, _position, _role in members
-                for factor in ((member.get("factors") or {}).get("by_type") or {}).get(
-                    "red_aptitude", []
-                )
-                if str(factor.get("name") or "") == factor_name
-            )
-            initial_rank = _initial_aptitude_rank(base_rank, total_stars)
-            result[dimension][key] = {
-                **payload,
-                "factor_name": factor_name,
-                "base_rank": base_rank,
-                "base_rank_label": APTITUDE_LABELS.get(base_rank, str(base_rank)),
-                "inherited_stars": total_stars,
-                "initial_rank": initial_rank,
-                "initial_rank_label": APTITUDE_LABELS.get(initial_rank, str(initial_rank)),
-            }
-    return result
+    """Resolve the trainee's Independent Training aptitudes and Pink roll odds."""
+    return compute_parent_training_aptitudes(target_parent, (gp1, gp2))
 
 
 def _matching_factor_stars(
@@ -3380,6 +3341,9 @@ def _evaluate_gp_pair(context, gp1, gp2, *, detailed) -> dict[str, Any]:
         row.update({
             "candidate": _identity(gp2),
             "fixed_grandparent": _identity(gp1),
+            "parent_training_aptitudes": final_parent_affinity.get(
+                "independent_training_aptitudes"
+            ),
             "final_branch_affinity": {**final_parent_affinity, "total": final_parent_affinity["potential_total"]},
             "component_details": {
                 "affinity": {

@@ -374,3 +374,38 @@ def test_scoring_override_migration_converts_legacy_presets():
     assert migrated["transfer_helper"]["loop_protection"] == {
         "projects": {"umaladder_front": {"protect": True}}
     }
+
+
+def test_white_generation_support_score_ignores_plus_variants():
+    from uma_legacy_linker.parent_optimizer import _white_generation_support_score
+
+    plus_member = {"factors": {"by_type": {"white_skill": [
+        {"name": "Racing Spirit: Stamina +", "stars": 3},
+        {"name": "Ignited Spirit: Wit", "stars": 2, "is_plus": True},
+    ]}}}
+    base_member = {"factors": {"by_type": {"white_skill": [
+        {"name": "Racing Spirit: Stamina", "stars": 2},
+    ]}}}
+    cfg = {"white_generation": {"bonus_per_lineage_copy": 0.025, "max_lineage_copies": 6, "saturation": 0.18}}
+    score, details = _white_generation_support_score(
+        [(plus_member, "grandparent", "gp1"), (base_member, "parent", "parent")],
+        lambda _key: 1.0,
+        cfg,
+        include_details=True,
+    )
+    assert score > 0.0
+    assert len(details["skills"]) == 1
+    entry = details["skills"][0]
+    assert entry["catalog_key"] == "racing_spirit_stamina"
+    assert entry["name"] == "Racing Spirit: Stamina"
+    assert entry["lineage_copy_count"] == 1
+
+
+def test_canonical_white_groups_prefers_base_over_plus_regardless_of_order():
+    from uma_legacy_linker.skill_catalog import _canonical_white_groups
+
+    base = {"catalog_key": "racing_spirit_stamina", "spark_name": "Racing Spirit: Stamina", "factor_group_id": 100}
+    plus = {"catalog_key": "racing_spirit_stamina", "spark_name": "Racing Spirit: Stamina +", "factor_group_id": 200}
+
+    assert _canonical_white_groups([base, plus]) == [base]
+    assert _canonical_white_groups([plus, base]) == [base]

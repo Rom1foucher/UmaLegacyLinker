@@ -29,6 +29,13 @@ GENERATIONS = ("any", "direct", "ancestor")
 ORIGINS = ("any", "local", "remote")
 
 
+def _normalize_factor_name(factor_type: str, name: str) -> str:
+    cleaned = str(name or "").strip()
+    if factor_type == "white_skill":
+        cleaned = cleaned.rstrip("+").strip()
+    return cleaned
+
+
 @dataclass(frozen=True)
 class Slot:
     position: str
@@ -44,7 +51,8 @@ class Slot:
         return self.position.split("-", 1)[0]
 
     def stars(self, factor_type: str, name: str) -> int:
-        return self.stars_by_factor.get((factor_type, name.casefold()), 0)
+        normalized = _normalize_factor_name(factor_type, name)
+        return self.stars_by_factor.get((factor_type, normalized.casefold()), 0)
 
 
 @dataclass(frozen=True)
@@ -134,7 +142,7 @@ def criterion_from_payload(payload: object) -> Criterion | None:
     try:
         if payload.get("kind") == "spark":
             factor_type = str(payload.get("factor_type") or "")
-            name = str(payload.get("name") or "").strip()
+            name = _normalize_factor_name(factor_type, str(payload.get("name") or ""))
             scope = str(payload.get("scope") or "total")
             if factor_type not in SPARK_TYPES or not name or scope not in SPARK_SCOPES:
                 return None
@@ -199,10 +207,11 @@ def _stars_by_factor(
     stars: dict[tuple[str, str], int] = {}
     names: dict[tuple[str, str], str] = {}
     for factor in _factors(member):
-        name = str(factor.get("name") or "").strip()
+        factor_type = str(factor.get("type") or "other")
+        name = _normalize_factor_name(factor_type, str(factor.get("name") or ""))
         if not name:
             continue
-        key = (str(factor.get("type") or "other"), name.casefold())
+        key = (factor_type, name.casefold())
         stars[key] = stars.get(key, 0) + max(0, _integer(factor.get("stars")) or 0)
         names.setdefault(key, name)
     return stars, names

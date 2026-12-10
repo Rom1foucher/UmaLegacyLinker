@@ -129,3 +129,26 @@ def test_options_and_payload_round_trip() -> None:
     )
     assert criteria_from_payload(criteria_to_payload(criteria)) == criteria
     assert criteria_from_payload([{"kind": "spark", "factor_type": "bogus", "name": "x"}, 3]) == ()
+
+
+def test_white_plus_sparks_merge_with_base_name() -> None:
+    plus_only = {
+        "lineage_preview": {
+            "p1": {
+                "card_id": 100101,
+                "card_name": "Spe",
+                "sparks": [{"type": "white_skill", "name": "Groundwork+", "stars": 2}],
+            },
+            "p1-1": {
+                "card_id": TAIKI,
+                "card_name": "Taiki",
+                "sparks": [{"type": "white_skill", "name": "Groundwork", "stars": 1}],
+            },
+        }
+    }
+    opts = filter_options([plus_only], "branch")
+    assert opts.sparks[("white_skill", "Groundwork")] == 3
+    assert ("white_skill", "Groundwork+") not in opts.sparks
+    assert filter_rows([plus_only], "branch", [SparkCriterion("white_skill", "Groundwork", 3)]) == [plus_only]
+    loaded = criteria_from_payload([{"kind": "spark", "factor_type": "white_skill", "name": "Groundwork+", "min_stars": 2}])
+    assert loaded == (SparkCriterion("white_skill", "Groundwork", 2, "total"),)

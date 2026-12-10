@@ -51,6 +51,10 @@ def skill_catalog_metadata(skill_catalog: dict[str, Any]) -> dict[str, dict[str,
         key = str(group.get("catalog_key") or "")
         if not key:
             continue
+        name = str(group.get("spark_name") or key)
+        existing = metadata.get(key)
+        if existing is not None and not str(existing.get("name") or "").endswith("+") and name.endswith("+"):
+            continue
         raw_count = group.get("direct_support_hint_card_count")
         support_count = (
             int(raw_count)
@@ -58,7 +62,7 @@ def skill_catalog_metadata(skill_catalog: dict[str, Any]) -> dict[str, dict[str,
             else None
         )
         metadata[key] = {
-            "name": str(group.get("spark_name") or key),
+            "name": name,
             "direct_support_hint_card_count": support_count,
         }
     return metadata
@@ -164,18 +168,28 @@ def build_spark_heritage(
         source_factor_name: str,
         stars: int,
         base_rate: float,
+        is_plus: bool = False,
     ) -> None:
         if not skill_key:
             return
+        initial_name = (
+            catalog_metadata.get(skill_key, {}).get("name")
+            or (
+                skill_name[:-1].rstrip()
+                if is_plus and skill_name.endswith("+")
+                else skill_name
+            )
+            or skill_key
+        )
         bucket = grouped.setdefault(
             skill_key,
             {
                 "catalog_key": skill_key,
-                "name": skill_name or catalog_metadata.get(skill_key, {}).get("name") or skill_key,
+                "name": initial_name,
                 "sources": [],
             },
         )
-        if source_type == "white_skill" and skill_name:
+        if source_type == "white_skill" and skill_name and not is_plus:
             bucket["name"] = skill_name
         bucket["sources"].append(
             {
@@ -185,13 +199,15 @@ def build_spark_heritage(
                 "source_factor_name": source_factor_name,
                 "stars": stars,
                 "base_proc_rate": round(base_rate, 8),
+                "is_plus": bool(is_plus),
             }
         )
 
     for member, position, role in _lineage_members(veteran):
         for factor in _factor_list(member, "white_skill"):
             stars = max(0, int(factor.get("stars") or 0))
-            name = str(factor.get("name") or "")
+            name = str(factor.get("name") or "").strip()
+            is_plus = bool(factor.get("is_plus")) or name.endswith("+")
             register(
                 skill_key=slugify(name),
                 skill_name=name,
@@ -201,6 +217,7 @@ def build_spark_heritage(
                 source_factor_name=name,
                 stars=stars,
                 base_rate=max(0.0, float(white_rates.get(str(stars), 0.0))),
+                is_plus=is_plus,
             )
         for factor in _race_factors(member):
             stars = max(0, int(factor.get("stars") or 0))
@@ -342,7 +359,11 @@ def build_spark_heritage(
                 "direct_white_max_stars": direct_white_max_stars,
                 "direct_neutral_probability": round(direct_probability, 8),
                 "white_generation_carrier_count": len(
-                    {str(source["member_role"]) for source in white_sources}
+                    {
+                        str(source["member_role"])
+                        for source in white_sources
+                        if not source.get("is_plus")
+                    }
                 ),
                 "max_context_weight": round(max_weight, 6),
                 "max_context": utility.get("context"),

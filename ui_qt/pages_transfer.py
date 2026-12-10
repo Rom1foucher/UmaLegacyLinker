@@ -7,7 +7,7 @@ from functools import lru_cache, partial
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -828,9 +828,21 @@ class TransferPage(QWidget):
         for group in catalog:
             name = str(group.get("spark_name") or group.get("name") or group["catalog_key"])
             catalog_by_name.setdefault(name, group)
-            catalog_by_key[str(group["catalog_key"])] = group
+            key = str(group["catalog_key"])
+            # "+" variants share the base key: always prefer the base Spark.
+            if key not in catalog_by_key or str(
+                catalog_by_key[key].get("spark_name") or ""
+            ).endswith("+"):
+                catalog_by_key[key] = group
+        canonical_names = sorted(
+            {
+                str(group.get("spark_name") or group.get("name") or key)
+                for key, group in catalog_by_key.items()
+            }
+        )
         initial_keys = list(current.get("loop_protection_skills") or [])
         selected_loop_list = QListWidget()
+        selected_loop_list.setObjectName("transferProtectedSparksList")
         selected_loop_list.setMaximumHeight(112)
         for key in initial_keys:
             group = catalog_by_key.get(key)
@@ -844,7 +856,7 @@ class TransferPage(QWidget):
         loop_entry.setPlaceholderText(t("Rechercher une White Spark…"))
         loop_entry.setEnabled(bool(catalog))
         loop_entry.setToolTip(individual_label.toolTip())
-        completer = QCompleter(sorted(catalog_by_name), dialog)
+        completer = QCompleter(canonical_names, dialog)
         completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         completer.setFilterMode(Qt.MatchFlag.MatchContains)
         loop_entry.setCompleter(completer)
@@ -867,23 +879,28 @@ class TransferPage(QWidget):
         describe_control(loop_entry, loop_entry.placeholderText(), loop_entry.toolTip())
         describe_control(catalog_hint, catalog_hint.text())
 
-        def add_loop_skill(_text: str = "") -> None:
-            group = catalog_by_name.get(loop_entry.text().strip())
+        def add_loop_skill(text: str = "") -> None:
+            raw = (text or loop_entry.text()).strip()
+            group = catalog_by_name.get(raw)
             if group is None:
-                group = catalog_by_key.get(loop_entry.text().strip())
+                group = catalog_by_key.get(raw)
             if group is None:
                 return
             key = str(group["catalog_key"])
+            canonical = catalog_by_key.get(key, group)
             if any(selected_loop_list.item(i).data(Qt.ItemDataRole.UserRole) == key
                    for i in range(selected_loop_list.count())):
+                loop_entry.clear()
+                QTimer.singleShot(0, loop_entry, loop_entry.clear)
                 return
-            name = str(group.get("spark_name") or group.get("name") or key)
-            if group.get("direct_support_hint_card_count") == 0:
+            name = str(canonical.get("spark_name") or canonical.get("name") or key)
+            if canonical.get("direct_support_hint_card_count") == 0:
                 name = f"{name} · {t('Aucune carte Support')}"
             item = QListWidgetItem(name)
             item.setData(Qt.ItemDataRole.UserRole, key)
             selected_loop_list.addItem(item)
             loop_entry.clear()
+            QTimer.singleShot(0, loop_entry, loop_entry.clear)
 
         def remove_loop_skill() -> None:
             row = selected_loop_list.currentRow()

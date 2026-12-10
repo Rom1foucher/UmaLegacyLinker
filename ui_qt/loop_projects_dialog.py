@@ -171,7 +171,13 @@ class SkillListEditor(QWidget):
         self.entry = QLineEdit()
         self.entry.setPlaceholderText(t("Rechercher une White Spark…"))
         self.entry.setEnabled(bool(catalog))
-        completer = QCompleter(sorted(self._by_name), self)
+        completer_names = sorted(
+            {
+                str(group.get("spark_name") or group.get("name") or key)
+                for key, group in self._by_key.items()
+            }
+        )
+        completer = QCompleter(completer_names, self)
         completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         completer.setFilterMode(Qt.MatchFlag.MatchContains)
         self.entry.setCompleter(completer)

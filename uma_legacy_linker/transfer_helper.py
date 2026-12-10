@@ -1989,11 +1989,17 @@ def analyze_transfer_candidates(
     affinity_cache: dict[tuple[int, int], dict[str, Any]] = {}
     inheritance_cache: dict[tuple[int, int], dict[str, float]] = {}
     ace_cache: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
+    skill_labels: dict[str, str] = {}
+    for row in skill_catalog.get("white_skill_spark_groups") or []:
+        key = str(row.get("catalog_key") or "")
+        name = str(row.get("spark_name") or "")
+        if not key or not name:
+            continue
+        if key not in skill_labels or skill_labels[key].endswith("+"):
+            skill_labels[key] = name
     comparison_model: dict[str, Any] = {
         "config": config, "race_skills": race_skills, "contexts": {},
-        "skill_labels": {str(row["catalog_key"]): str(row["spark_name"])
-                         for row in skill_catalog.get("white_skill_spark_groups") or []
-                         if row.get("catalog_key") and row.get("spark_name")},
+        "skill_labels": skill_labels,
     }
     parent_weight_text = ", ".join(
         f"{key}={float(value):.1%}" for key, value in parent_weights.items()

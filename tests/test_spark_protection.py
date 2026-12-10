@@ -383,6 +383,101 @@ class SparkProtectionTests(unittest.TestCase):
         self.assertEqual(unprotected["reason_code"], "strictly_dominated_same_card")
         self.assertEqual(unprotected["dominated_by"]["trained_chara_id"], 2)
 
+    def test_skill_catalog_metadata_prefers_base_spark_over_plus_variant(self) -> None:
+        from uma_legacy_linker.spark_protection import skill_catalog_metadata
+
+        metadata = skill_catalog_metadata(
+            {
+                "white_skill_spark_groups": [
+                    {
+                        "catalog_key": "racing_spirit_stamina",
+                        "spark_name": "Racing Spirit: Stamina",
+                        "direct_support_hint_card_count": 2,
+                    },
+                    {
+                        "catalog_key": "racing_spirit_stamina",
+                        "spark_name": "Racing Spirit: Stamina +",
+                        "direct_support_hint_card_count": 0,
+                    },
+                    {
+                        "catalog_key": "ignited_spirit_wit",
+                        "spark_name": "Ignited Spirit: Wit +",
+                        "direct_support_hint_card_count": 0,
+                    },
+                    {
+                        "catalog_key": "ignited_spirit_wit",
+                        "spark_name": "Ignited Spirit: Wit",
+                        "direct_support_hint_card_count": 1,
+                    },
+                ]
+            }
+        )
+        self.assertEqual(
+            metadata["racing_spirit_stamina"]["name"], "Racing Spirit: Stamina"
+        )
+        self.assertEqual(
+            metadata["racing_spirit_stamina"]["direct_support_hint_card_count"], 2
+        )
+        self.assertEqual(metadata["ignited_spirit_wit"]["name"], "Ignited Spirit: Wit")
+        self.assertEqual(
+            metadata["ignited_spirit_wit"]["direct_support_hint_card_count"], 1
+        )
+
+    def test_build_spark_heritage_keeps_base_name_and_excludes_plus_from_generation_carriers(self) -> None:
+        catalog = {
+            "white_skill_spark_groups": [
+                {
+                    "catalog_key": "racing_spirit_stamina",
+                    "spark_name": "Racing Spirit: Stamina",
+                    "direct_support_hint_card_count": 2,
+                },
+                {
+                    "catalog_key": "racing_spirit_stamina",
+                    "spark_name": "Racing Spirit: Stamina +",
+                    "direct_support_hint_card_count": 0,
+                },
+            ]
+        }
+        active = {
+            "racing_spirit_stamina": {
+                "weight": 1.0,
+                "context": {"context_key": "course:test:pace_chaser", "profile": "Test"},
+            }
+        }
+        # Veteran has base 2★ directly, GP1 has "+" 3★.
+        heritage = build_spark_heritage(
+            veteran(
+                whites=[("Racing Spirit: Stamina", 2)],
+                gp1=member(whites=[("Racing Spirit: Stamina +", 3)]),
+            ),
+            {},
+            catalog,
+            active,
+            self.config,
+        )
+        skill = heritage["skills"]["racing_spirit_stamina"]
+        self.assertEqual(skill["name"], "Racing Spirit: Stamina")
+        self.assertEqual(skill["white_generation_carrier_count"], 1)
+        # Ace inheritance still benefits from both carriers as skill hints.
+        self.assertEqual(skill["carrier_count"], 2)
+        self.assertGreater(skill["neutral_probability"], 0.0)
+        self.assertEqual(skill["direct_white_max_stars"], 2)
+
+        # Even if only a "+" variant exists on the direct parent, name stays canonical base
+        # and generation carrier count stays 0, while direct Ace hint still counts.
+        plus_only = build_spark_heritage(
+            veteran(whites=[("Racing Spirit: Stamina +", 3)]),
+            {},
+            catalog,
+            active,
+            self.config,
+        )
+        plus_skill = plus_only["skills"]["racing_spirit_stamina"]
+        self.assertEqual(plus_skill["name"], "Racing Spirit: Stamina")
+        self.assertEqual(plus_skill["white_generation_carrier_count"], 0)
+        self.assertEqual(plus_skill["carrier_count"], 1)
+        self.assertEqual(plus_skill["direct_white_max_stars"], 3)
+
 
 if __name__ == "__main__":
     unittest.main()

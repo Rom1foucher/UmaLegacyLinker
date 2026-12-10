@@ -1236,11 +1236,16 @@ def _white_generation_support_score(
     for member, _position, role in lineage_members:
         seen_for_member: set[str] = set()
         for factor in _factor_list(member, "white_skill"):
-            key = slugify(str(factor.get("name") or ""))
+            name = str(factor.get("name") or "").strip()
+            if factor.get("is_plus") or name.endswith("+"):
+                # "+" variants give the skill hint on inspiration, but do not
+                # count as carriers when generating the base White Spark.
+                continue
+            key = slugify(name)
             if not key or key in seen_for_member:
                 continue
             seen_for_member.add(key)
-            item = presence.setdefault(key, {"count": 0, "roles": [], "name": factor.get("name")})
+            item = presence.setdefault(key, {"count": 0, "roles": [], "name": name})
             item["count"] += 1
             item["roles"].append(role)
 

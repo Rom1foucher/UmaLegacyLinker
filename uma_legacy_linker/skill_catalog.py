@@ -285,6 +285,26 @@ def direct_support_hint_sources(
     }
 
 
+def _canonical_white_groups(white_groups: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Deduplicate White Spark groups by catalog_key, preferring base over '+'."""
+    selected: dict[str, dict[str, Any]] = {}
+    for group in white_groups:
+        key = str(group.get("catalog_key") or "")
+        if not key:
+            continue
+        name = str(group.get("spark_name") or group.get("name") or "").strip()
+        is_plus = bool(group.get("is_plus")) or name.endswith("+")
+        existing = selected.get(key)
+        if existing is None:
+            selected[key] = group
+            continue
+        existing_name = str(existing.get("spark_name") or existing.get("name") or "").strip()
+        existing_plus = bool(existing.get("is_plus")) or existing_name.endswith("+")
+        if existing_plus and not is_plus:
+            selected[key] = group
+    return list(selected.values())
+
+
 SKILL_HINT_EFFECT_TARGET = 41
 
 
@@ -803,7 +823,7 @@ def generate_skill_catalogs(
             ],
         }
         weight_entries: dict[str, Any] = {}
-        for group in white_group_payload:
+        for group in _canonical_white_groups(white_group_payload):
             matrix = {
                 surface: {
                     distance: {style: None for style in axes["styles"]}
